@@ -1,0 +1,335 @@
+using WuMgr.Core.Management;
+
+namespace WuMgr.Cli;
+internal sealed record Invocation(Request? Request, string? Workspace, bool Json, bool Verbose, bool NonInteractive, bool Help);
+internal enum StartupMode
+{
+    Cli,
+    Tui,
+    TerminalRequired
+}
+
+internal static class Arguments
+{
+    internal static StartupMode Route(int count, bool terminal) => count > 0 ? StartupMode.Cli : terminal ? StartupMode.Tui : StartupMode.TerminalRequired;
+    internal static readonly string[] Usage = ["overview | diagnostics | sources list | sources register/remove GUID", "updates|drivers|installed|hidden|history|apps list | search | show ID", "download|install|uninstall|hide|unhide ID [ID ...] [--id ID] [--manual] [--accept-eula]", "policies list | plan/apply NAME VALUE | restore NAME", "settings get [NAME] | set NAME VALUE | import PATH", "service status|enable|disable | jobs list | schedule daily|weekly|monthly|logon | clear | check", "tools list | run ID | hook OnStart|OnClose | session elevate", "--json --verbose --dry-run --non-interactive --yes --workspace PATH", "--source NAME_OR_GUID --local --cab --refresh-cab --superseded --cached", "--filter TEXT --sort title|date|size|kb|state|kind|source|current|available|category --desc --group", "No arguments open the TUI. A full offer ID includes source/update/revision/scope/SID."];
+    internal static Invocation Parse(string[] args)
+    {
+        var words = new List<string>();
+        var ids = new List<string>();
+        var flags = new HashSet<string>(StringComparer.Ordinal);
+        var values = new Dictionary<string, string>(StringComparer.Ordinal);
+        bool legacySearch = false, positional = false;
+        for (int i = 0; i < args.Length; i++)
+        {
+            string part = args[i];
+            if (positional)
+            {
+                words.Add(part);
+                continue;
+            }
+
+            if (part == "--")
+            {
+                positional = true;
+                continue;
+            }
+
+            string flag = part.ToLowerInvariant();
+            string Take()
+            {
+                if (i + 1 >= args.Length || args[i + 1].StartsWith("--", StringComparison.Ordinal))
+                    throw new ArgumentException("Missing value for " + part);
+                return args[++i];
+            }
+
+            switch (flag)
+            {
+                case "-h":
+                case "-help":
+                case "/?":
+                case "--help":
+                    flags.Add("--help");
+                    break;
+                case "-console":
+                    break;
+                case "-update":
+                    legacySearch = true;
+                    break;
+                case "-manual":
+                    flags.Add("--manual");
+                    break;
+                case "-online":
+                    legacySearch = true;
+                    if (i + 1 < args.Length && !args[i + 1].StartsWith('-'))
+                        values["--source"] = Take();
+                    break;
+                case "-offline":
+                    legacySearch = true;
+                    flags.Add("--cab");
+                    if (i + 1 < args.Length && args[i + 1].Equals("download", StringComparison.OrdinalIgnoreCase))
+                    {
+                        i++;
+                        flags.Add("--refresh-cab");
+                    }
+                    else if (i + 1 < args.Length && args[i + 1].Equals("no_download", StringComparison.OrdinalIgnoreCase))
+                        i++;
+                    break;
+                case "-tray":
+                    words.AddRange(["jobs", "check"]);
+                    break;
+                case "-onclose":
+                    words.AddRange(["tools", "hook", "OnClose"]);
+                    break;
+                case "--id":
+                    ids.Add(Take());
+                    break;
+                case "--workspace":
+                case "--source":
+                case "--filter":
+                case "--sort":
+                    if (!values.TryAdd(flag, Take()))
+                        throw new ArgumentException("Duplicate option " + flag);
+                    break;
+                case "--json":
+                case "--verbose":
+                case "--yes":
+                case "--non-interactive":
+                case "--dry-run":
+                case "--manual":
+                case "--accept-eula":
+                case "--local":
+                case "--cab":
+                case "--refresh-cab":
+                case "--superseded":
+                case "--cached":
+                case "--group":
+                case "--desc":
+                case "--scheduled":
+                    flags.Add(flag);
+                    break;
+                default:
+                    if (part.StartsWith('-'))
+                        throw new ArgumentException("Unknown option " + part);
+                    words.Add(part);
+                    break;
+            }
+        }
+
+        bool Has(string key) => flags.Contains(key);
+        string? Val(string key) => values.GetValueOrDefault(key);
+        Invocation Make(Request? request, bool help = false) => new(request, Val("--workspace"), Has("--json"), Has("--verbose"), Has("--non-interactive"), help);
+        if (Has("--help") || words.SequenceEqual(["help"]))
+            return Make(null, true);
+        if (legacySearch && words.Count == 0)
+            words.AddRange(["updates", "search"]);
+        if (words.Count == 0)
+            throw new ArgumentException("A CLI command is required. Try --help.");
+        string command = words[0].ToLowerInvariant();
+        string sub = words.ElementAtOrDefault(1)?.ToLowerInvariant() ?? "";
+        var rest = words.Skip(2).ToArray();
+        string? name = null, value = null;
+        var area = Section.Overview;
+        ActionId action;
+        bool plan = false;
+        void Arity(int min, int max)
+        {
+            if (rest.Length < min || rest.Length > max)
+                throw new ArgumentException("Wrong number of arguments for " + command + " " + sub + ".");
+        }
+
+        ActionId UpdateAction(string verb) => verb switch
+        {
+            "download" => ActionId.Download,
+            "install" => ActionId.Install,
+            "uninstall" => ActionId.Uninstall,
+            "hide" => ActionId.Hide,
+            "unhide" => ActionId.Unhide,
+            "export" => ActionId.Export,
+            "renew" => ActionId.Renew,
+            _ => throw new ArgumentException("Unknown action: " + verb)};
+        switch (command)
+        {
+            case "overview":
+            case "diagnostics":
+                if (words.Count != 1)
+                    throw new ArgumentException("Unexpected argument.");
+                action = ActionId.List;
+                break;
+            case "updates":
+            case "drivers":
+            case "apps":
+            case "installed":
+            case "hidden":
+            case "history":
+                area = command switch
+                {
+                    "updates" => Section.Updates,
+                    "drivers" => Section.Drivers,
+                    "apps" => Section.Applications,
+                    "installed" => Section.Installed,
+                    "hidden" => Section.Hidden,
+                    _ => Section.History
+                };
+                action = sub switch
+                {
+                    "" or "list" => ActionId.List,
+                    "show" => ActionId.Show,
+                    "search" => ActionId.Search,
+                    _ => UpdateAction(sub)};
+                if (action is ActionId.List or ActionId.Search)
+                    Arity(0, 0);
+                else
+                    ids.AddRange(rest);
+                break;
+            case "download":
+            case "install":
+            case "uninstall":
+            case "hide":
+            case "unhide":
+            case "export":
+            case "renew":
+                action = UpdateAction(command);
+                ids.AddRange(words.Skip(1));
+                area = Section.Updates;
+                break;
+            case "sources":
+                action = sub switch
+                {
+                    "" or "list" => ActionId.Sources,
+                    "register" => ActionId.RegisterSource,
+                    "remove" => ActionId.RemoveSource,
+                    _ => throw Bad()};
+                if (action != ActionId.Sources)
+                {
+                    Arity(1, 1);
+                    name = rest[0];
+                }
+                else
+                    Arity(0, 0);
+                break;
+            case "policies":
+                area = Section.Policies;
+                action = sub switch
+                {
+                    "" or "list" => ActionId.List,
+                    "apply" or "plan" => ActionId.SetPolicy,
+                    "restore" => ActionId.RestorePolicy,
+                    _ => throw Bad()};
+                plan = sub == "plan";
+                if (action == ActionId.SetPolicy)
+                {
+                    Arity(2, 2);
+                    name = rest[0].ToLowerInvariant();
+                    value = rest[1].ToLowerInvariant();
+                }
+                else if (action == ActionId.RestorePolicy)
+                {
+                    Arity(1, 1);
+                    name = rest[0];
+                }
+                else
+                    Arity(0, 0);
+                break;
+            case "settings":
+                area = Section.Settings;
+                action = sub switch
+                {
+                    "" or "get" or "list" => rest.Length == 0 ? ActionId.List : ActionId.Show,
+                    "set" => ActionId.SetSetting,
+                    "import" => ActionId.ImportSettings,
+                    _ => throw Bad()};
+                if (action == ActionId.SetSetting)
+                {
+                    Arity(2, 2);
+                    name = rest[0].ToLowerInvariant();
+                    value = rest[1];
+                }
+                else if (action == ActionId.ImportSettings)
+                {
+                    Arity(1, 1);
+                    name = rest[0];
+                }
+                else if (action == ActionId.Show)
+                {
+                    Arity(1, 1);
+                    ids.Add(rest[0]);
+                }
+
+                break;
+            case "jobs":
+                action = sub switch
+                {
+                    "" or "list" or "status" => ActionId.Jobs,
+                    "check" => ActionId.BackgroundScan,
+                    "schedule" => ActionId.Schedule,
+                    "clear" => ActionId.CancelSchedule,
+                    _ => throw Bad()};
+                if (action == ActionId.Schedule)
+                {
+                    Arity(1, 1);
+                    name = rest[0].ToLowerInvariant();
+                }
+                else
+                    Arity(0, 0);
+                break;
+            case "tools":
+                action = sub switch
+                {
+                    "" or "list" => ActionId.Tools,
+                    "run" => ActionId.RunTool,
+                    "hook" => ActionId.RunHook,
+                    _ => throw Bad()};
+                if (action != ActionId.Tools)
+                {
+                    Arity(1, 1);
+                    name = rest[0];
+                }
+                else
+                    Arity(0, 0);
+                break;
+            case "service":
+                action = sub switch
+                {
+                    "" or "status" => ActionId.ServiceStatus,
+                    "enable" => ActionId.EnableService,
+                    "disable" => ActionId.DisableService,
+                    _ => throw Bad()};
+                Arity(0, 0);
+                break;
+            case "session" when sub == "elevate":
+                action = ActionId.Elevate;
+                Arity(0, 0);
+                break;
+            default:
+                throw Bad();
+        }
+
+        ArgumentException Bad() => new("Unknown command: " + command + " " + sub);
+        var req = new Request(action, area)
+        {
+            Ids = [..ids.Distinct()],
+            Name = name,
+            Value = value,
+            Source = Val("--source"),
+            Local = Has("--local"),
+            Offline = Has("--cab") || Has("--refresh-cab"),
+            RefreshCab = Has("--refresh-cab"),
+            Superseded = Has("--superseded"),
+            Cached = Has("--cached"),
+            Manual = Has("--manual"),
+            AcceptEula = Has("--accept-eula"),
+            Filter = Val("--filter") ?? "",
+            Sort = Val("--sort")?.ToLowerInvariant() ?? "title",
+            Descending = Has("--desc"),
+            Group = Has("--group"),
+            DryRun = plan || Has("--dry-run"),
+            Confirmed = Has("--yes"),
+            Scheduled = Has("--scheduled")
+        };
+        bool mutation = ManagementSession.IsUpdateAction(action), scan = action is ActionId.Search or ActionId.BackgroundScan;
+        if ((req.Ids.Length > 0 && !mutation && action is not (ActionId.Show or ActionId.Export or ActionId.Renew)) || (req.RefreshCab && !scan) || (req.Manual || req.AcceptEula) && action is not (ActionId.Install or ActionId.Download) || req.Scheduled && action != ActionId.BackgroundScan || (req.Source != null || req.Local || req.Offline || req.Superseded) && !scan && !mutation || req.Cached && action is not (ActionId.List or ActionId.Show) || (req.Filter.Length > 0 || Val("--sort") != null || req.Descending || req.Group) && action is not (ActionId.List or ActionId.Search or ActionId.Show))
+            throw new ArgumentException("An option does not apply to this command.");
+        return Make(req);
+    }
+}

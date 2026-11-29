@@ -34,7 +34,7 @@ internal static class Program
             ("Server-supplied paths and Windows device names remain inside the package folder", DownloadNames),
             ("Installer failure, restart required and restart initiated retain their exit codes", InstallerExitCodes),
             ("Only confirmed per-revision WUA results change the displayed state", ConfirmedState)
-        };
+        }.Concat(TerminalContracts.Cases()).ToArray();
         int failed = 0;
         foreach (var test in tests)
         {

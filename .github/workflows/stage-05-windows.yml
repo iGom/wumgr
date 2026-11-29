@@ -1,14 +1,17 @@
-name: WuMgr Stage 04 Windows x64
+name: WuMgr Stage 05 Windows x64
 on:
   push:
     paths:
-      - '.github/workflows/stage-04-windows.yml'
-      - 'build/stage-04/**'
+      - '.github/workflows/stage-05-windows.yml'
+      - 'build/stage-05/**'
       - 'WuMgr.Core/**'
       - 'WuMgr.UnitTests/**'
       - 'baseline/stage-02/fixtures/updates.ini'
       - 'interop/**'
-      - 'wumgr/**'
+      - 'WuMgr.Cli/**'
+      - 'WuMgr.Tui/**'
+      - 'wumgr/wu.ico'
+      - 'wumgr/app.manifest'
       - 'WuMgr.Tests/**'
       - 'wumgr.sln'
       - 'Directory.Build.*'
@@ -28,22 +31,22 @@ jobs:
       - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1
         with:
           global-json-file: global.json
-      - name: Build Stage 04, run managed unit tests and package the owner kit
+      - name: Build Stage 05, run managed unit tests and package the owner kit
         shell: pwsh
-        run: ./build/stage-04/Build.ps1
+        run: ./build/stage-05/Build.ps1
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: stage04-build-evidence
-          path: artifacts/stage-04/evidence/
+          name: stage05-build-evidence
+          path: artifacts/stage-05/evidence/
           if-no-files-found: warn
           retention-days: 90
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: WuMgr-Stage04-win-x64
+          name: WuMgr-Stage05-win-x64
           path: |
-            artifacts/stage-04/WuMgr-Stage04-win-x64.zip
-            artifacts/stage-04/SHA256SUMS.txt
+            artifacts/stage-05/WuMgr-Stage05-win-x64.zip
+            artifacts/stage-05/SHA256SUMS.txt
           compression-level: 0
           if-no-files-found: error
           retention-days: 90

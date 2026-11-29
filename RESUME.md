@@ -1,6 +1,6 @@
 # WuMgr · punkt wznowienia
 
-**Stage 04 zakończony i odebrany w zakresie backendu. Walidacja właściciela 11/11 PASS na głównym LTSC/ReFS. Testy jednostkowe 13/13 PASS. Stage 03 zakończony i odebrany na 26300.10075.** Punkty wejścia to [checkpoint Stage 02](https://github.com/iGom/wumgr/commit/0ca0c1e6c76aa9e45a06d95a997dee8a5fb5e004) i [decyzja architektoniczna 0eaba9e](https://github.com/iGom/wumgr/commit/0eaba9ef306af2a0a1978d279a9661704c08aa55).
+**Stage 05 wdrożony w gałęzi `feature/stage-05`. Stage 04 zakończony i odebrany w zakresie backendu. Walidacja właściciela 11/11 PASS na głównym LTSC/ReFS. Testy jednostkowe 13/13 PASS. Stage 03 zakończony i odebrany na 26300.10075.** Punkty wejścia to [checkpoint Stage 02](https://github.com/iGom/wumgr/commit/0ca0c1e6c76aa9e45a06d95a997dee8a5fb5e004) i [decyzja architektoniczna 0eaba9e](https://github.com/iGom/wumgr/commit/0eaba9ef306af2a0a1978d279a9661704c08aa55).
 
 | Element | Trwały punkt odniesienia |
 |---|---|
@@ -78,8 +78,10 @@ Gałąź `refactor/stage-04` wychodzi z [zapisu pomiarów fe1d123](https://githu
 
 [Wyniki i metadane PE](validation/stage-04/results.json) · [Logi kompilacji i jednostek](validation/stage-04/build-logs.zip) · [Przebieg CI](https://github.com/iGom/wumgr/actions/runs/46314149954) · [Binaria i SHA-256](https://github.com/iGom/wumgr/actions/runs/46314149954/artifacts/15331340780) · [Instrukcja właściciela](build/stage-04/MANUAL.md)
 
-### Wznowienie od Stage 05
+## Stage 05 · CLI and TUI
 
-Implementować CLI i TUI korzystające bezpośrednio z Core. Wykorzystać mapę F01–F15 jako kryterium parzystości przed wycofaniem WinForms. Przyjęto wyniki dla 6944aa7 na 26300.10075. Szczegóły F01–F15 sprawdzać na CLI/TUI w odpowiednich etapach i w Stage 10. Uzupełnić niepotwierdzone przypadki bez powtarzania potwierdzonych prób Stage 03. Do następnych pomiarów kierować nowe mechanizmy i konkretne regresje na głównym kliencie. Powtórka na NTFS lub systemie bez eKB jest opcjonalnym porównaniem.
+Punktem wejścia jest [odbiór backendu b3ec6f5](https://github.com/iGom/wumgr/commit/b3ec6f572bc16637a5191c48e3e479d2cf233d6b). Przeniesiono produkcyjny punkt wejścia na konsolowy `wumgr.exe`. CLI i TUI korzystają bezpośrednio z `WuMgr.Core`. Wycofany formularz jest dostępny w historii. Polecenia, przykłady, kody procesu, obsługa potoków, katalogów danych i skrótów są zebrane w [CLI.md](build/stage-05/CLI.md).
 
-Na późniejsze etapy pozostają działanie CSP na konkretnym stanie zarządzania LTSC, pełna weryfikacja zaufania podpisu na Windows, inne pakiety na `win-x64` i działanie obu interfejsów na rzeczywistym systemie. W R1 zakończono ustalanie źródła Gaming Services oraz odzyskanie archiwum. Wrócić do tego przypadku przy testowaniu nowego backendu, korzystając z zapisanej tożsamości, grafu i hashy.
+Nowe próby Windows otrzymują status `PENDING_MANUAL_VALIDATION`. Jedna sesja właściciela na głównym LTSC/ReFS obejmuje 15 prób CLI oraz 6 obserwacji TUI. Pełna regresja F01–F15 jest przypisana do końcowych interfejsów i właściwych etapów. [Instrukcja](build/stage-05/MANUAL.md) · [Zakres odbioru](ROADMAP.md#dalsza-walidacja-f01f15)
+
+Po zamknięciu checkpointu Stage 05 kolejnym etapem przewidzianym w roadmapie jest Stage 06. Jego podstawą pozostaje istniejący raport R1 z tożsamością, grafem i hashami pakietów. W tym checkpoincie zapisano interfejs dostępności Applications.

@@ -1,6 +1,25 @@
 # WuMgr
 
-## Overview
+## Windows terminal edition
+
+This branch builds the x64 terminal edition for Windows 11 24H2 / LTSC 2024 and later supported builds. Launch `app\wumgr.exe` to open the keyboard-driven terminal interface. Arguments select the CLI. Both use the native WuMgr backend. The primary deployment has a ReFS system volume and runs without Microsoft Store or Store Purchase App.
+
+```powershell
+.\app\wumgr.exe
+.\app\wumgr.exe sources list --json
+.\app\wumgr.exe drivers list --cached --sort available --desc
+```
+
+[Commands and keyboard controls](build/stage-05/CLI.md) · [Stage 05 owner validation](build/stage-05/MANUAL.md) · [Build checkpoints and binaries](RESUME.md) · [Compatibility and measured results](COMPATIBILITY.md)
+
+Build the portable kit from the repository root with PowerShell 7 and .NET SDK 11.0.100 on Windows x64.
+
+```powershell
+.\build\stage-05\Build.ps1
+```
+
+## Original WuMgr
+
 WuMgr (Update Manager for Windows) is a tool to manage updates of Microsoft products on the Windows operating system.
 It uses the ["Windows Update Agent API"](https://docs.microsoft.com/en-us/windows/win32/wua_sdk/portal-client) to identify as well as download and install missing updates.
 It allows the user fine control of updates on modern (Windows 10) operating system versions, comparable to what windows 7 and 8.1 offered.

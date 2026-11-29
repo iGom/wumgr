@@ -1,0 +1,220 @@
+using System.ComponentModel;
+using System.Globalization;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace WuMgr.Core.Management;
+public enum Section
+{
+    Overview,
+    Updates,
+    Drivers,
+    Applications,
+    Installed,
+    Hidden,
+    History,
+    Policies,
+    Settings
+}
+
+public enum ActionId
+{
+    List,
+    Search,
+    Show,
+    Download,
+    Install,
+    Uninstall,
+    Hide,
+    Unhide,
+    Sources,
+    RegisterSource,
+    RemoveSource,
+    SetPolicy,
+    SetSetting,
+    ImportSettings,
+    ServiceStatus,
+    EnableService,
+    DisableService,
+    Jobs,
+    Schedule,
+    CancelSchedule,
+    BackgroundScan,
+    Tools,
+    RunTool,
+    RunHook,
+    Elevate,
+    Export,
+    Renew,
+    RestorePolicy
+}
+
+public sealed record Request(ActionId Action, Section Section = Section.Overview)
+{
+    public string[] Ids { get; init; } = [];
+    public string? Name { get; init; }
+    public string? Value { get; init; }
+    public string? Source { get; init; }
+    public bool Local { get; init; }
+    public bool Offline { get; init; }
+    public bool RefreshCab { get; init; }
+    public bool Superseded { get; init; }
+    public bool Manual { get; init; }
+    public bool AcceptEula { get; init; }
+    public bool Scheduled { get; init; }
+    public bool Cached { get; init; }
+    public string Filter { get; init; } = "";
+    public string Sort { get; init; } = "title";
+    public bool Descending { get; init; }
+    public bool Group { get; init; }
+    public bool DryRun { get; init; }
+    public bool Confirmed { get; init; }
+}
+
+public sealed record Reply(int ExitCode, string Code, string Message, object? Data = null, bool RebootRequired = false)
+{
+    public int SchemaVersion => 1;
+    public OperationResult? Operation { get; init; }
+
+    public static Reply Ok(object? data, string message = "") => new(0, "ok", message, data);
+    public static Reply Invalid(string message) => new(2, "invalid_arguments", message);
+    public static Reply Unavailable(string code, string message) => new(4, code, message);
+    public static Reply Error(Exception error)
+    {
+        if (error is InvalidOperationException { InnerException: Win32Exception native })
+            return Error(native);
+        int hr = error is Win32Exception win && win.NativeErrorCode is> 0 and <= 65535 ? unchecked((int)0x80070000) | win.NativeErrorCode : error.HResult;
+        if (error is OperationCanceledException || hr == unchecked((int)0x800704C7))
+            return new(130, "canceled", "Operation canceled.");
+        if (error is UnauthorizedAccessException || hr == unchecked((int)0x80070005))
+            return new(3, "access_denied", error.Message, new { hResult = $"0x{hr:X8}" });
+        if (ServiceUnavailable(hr))
+            return Unavailable("service_unavailable", error.Message)with
+            {
+                Data = new
+                {
+                    hResult = $"0x{hr:X8}"}
+            };
+        if (error is ArgumentException or FormatException)
+            return Invalid(error.Message);
+        return new(1, "error", error.Message, new { hResult = $"0x{hr:X8}" });
+    }
+
+    private static bool ServiceUnavailable(int? hr) => hr is unchecked((int)0x80070422) or unchecked((int)0x80040154) or unchecked((int)0x80070424);
+    public static Reply From(OperationResult result, object? data = null)
+    {
+        var(exit, code) = result.Status switch
+        {
+            Outcome.Succeeded => (0, "ok"),
+            Outcome.Partial => (5, "partial"),
+            Outcome.Busy => (6, "busy"),
+            Outcome.Canceled => (130, "canceled"),
+            Outcome.Skipped when result.Items.Any(i => i.Detail == "EULA acceptance is required.") => (2, "eula_required"),
+            Outcome.Skipped => (4, "unavailable"),
+            _ when result.HResult == unchecked((int)0x80070005) || (result.Items.Length > 0 && result.Items.All(r => r.HResult == unchecked((int)0x80070005))) => (3, "access_denied"),
+            _ when ServiceUnavailable(result.HResult) => (4, "service_unavailable"),
+            _ => (1, "operation_failed")};
+        return new Reply(exit, code, result.Detail ?? result.Status.ToString(), data ?? result, result.Reboot)
+        {
+            Operation = data == null ? null : result
+        };
+    }
+}
+
+public static class OutputFormat
+{
+    public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
+    {
+        Converters =
+        {
+            new JsonStringEnumConverter()
+        }
+    };
+    public static readonly JsonSerializerOptions Pretty = new(Json)
+    {
+        WriteIndented = true
+    };
+}
+
+public static class OfferKey
+{
+    public static string Format(UpdateIdentity id) => string.Join('/', id.Service.ToLowerInvariant(), id.UpdateId.ToString("D"), id.Revision.ToString(CultureInfo.InvariantCulture), id.Scope, id.UserSid);
+    private static bool Service(string value) => Guid.TryParseExact(value, "D", out var guid) && guid != Guid.Empty || value == "default" || value.StartsWith("cab-", StringComparison.Ordinal) && value.Length == 68 && value[4..].All(Uri.IsHexDigit);
+    private static bool Sid(string value) => value.StartsWith("S-1-", StringComparison.Ordinal) && value[4..].Split('-').All(n => n.Length > 0 && n.All(char.IsAsciiDigit));
+    public static bool TryRead(string raw, out UpdateIdentity identity)
+    {
+        identity = null!;
+        var f = raw.Split('/');
+        if (f.Length != 5 || f.Any(v => v.Length is 0 or > 200 || v.Any(char.IsControl)) || !Service(f[0]) || !Sid(f[4]) || !f[3].All(char.IsAsciiLetter) || !Guid.TryParseExact(f[1], "D", out var update) || update == Guid.Empty || !int.TryParse(f[2], NumberStyles.None, CultureInfo.InvariantCulture, out var revision))
+            return false;
+        identity = new(f[0].ToLowerInvariant(), update, revision, f[4], f[3]);
+        return true;
+    }
+}
+
+public sealed record ViewRow(string Id, string Title, string State, string? Kind = null, string? Source = null, string? KB = null, DateTime? Date = null, decimal? Size = null, string? CurrentVersion = null, string? AvailableVersion = null, string? Context = null, string? Rule = null, bool Downloaded = false, string? VersionSource = null)
+{
+    [JsonIgnore]
+    public MsUpdate? Update { get; init; }
+}
+
+public static class InventoryView
+{
+    public static readonly string[] SortKeys = ["title", "date", "size", "kb", "state", "kind", "source", "current", "available", "category"];
+    public static IReadOnlyList<ViewRow> Rows(Inventory inventory, Section section)
+    {
+        IEnumerable<MsUpdate> offers = section switch
+        {
+            Section.Updates => inventory.Offers.Where(o => o.Kind != OfferKind.Driver),
+            Section.Drivers => inventory.Offers.Where(o => o.Kind == OfferKind.Driver),
+            Section.Installed => inventory.Offers.Where(o => o.State == MsUpdate.UpdateState.Installed),
+            Section.Hidden => inventory.Offers.Where(o => o.State == MsUpdate.UpdateState.Hidden),
+            Section.History => inventory.History,
+            _ => []
+        };
+        var duplicates = new Dictionary<string, int>(StringComparer.Ordinal);
+        return offers.Select(o =>
+        {
+            string id;
+            if (o.Identity != null)
+                id = OfferKey.Format(o.Identity);
+            else
+            {
+                var key = $"{o.UUID}/{o.HistoryRevision}/{o.Date.Ticks}/{o.HistoryServiceId}/{o.HistoryAction}/{o.ResultCode}/{o.HResult}/{o.ApplicationID}/{o.Title}";
+                var digest = Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(key)));
+                int n = duplicates.GetValueOrDefault(digest);
+                duplicates[digest] = n + 1;
+                id = (section == Section.History ? "history/" : "saved/") + digest + "/" + n;
+            }
+
+            var available = o.OfferedVersion ?? (o.Kind == OfferKind.Driver ? DeviceVersions.Offered(o.Title) : null);
+            return new ViewRow(id, o.Title, section == Section.History ? ((HistoryResult)o.ResultCode).ToString() : o.State.ToString(), section == Section.History ? o.HistoryAction?.ToString() : o.Kind.ToString(), o.Identity?.Service ?? o.HistoryServiceId, o.KB, o.Date, o.Size, CurrentVersion: o.CurrentDriverVersion, AvailableVersion: available, Context: o.Identity?.UserSid, VersionSource: o.VersionSource ?? (available == null ? null : "WUA title"), Downloaded: (o.Attributes & (int)MsUpdate.UpdateAttr.Downloaded) != 0)
+            {
+                Update = o
+            };
+        }).ToArray();
+    }
+
+    public static IReadOnlyList<ViewRow> Arrange(IEnumerable<ViewRow> rows, string filter, string sort, bool descending, bool group = false)
+    {
+        if (!SortKeys.Contains(sort, StringComparer.OrdinalIgnoreCase))
+            throw new ArgumentException("Unknown sort field: " + sort);
+        var terms = filter.Split(' ', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+        rows = rows.Where(r => terms.All(t => new[] { r.Title, r.KB, r.State, r.Kind, r.Source, r.Context, r.Id, r.CurrentVersion, r.AvailableVersion, r.Update?.Category, r.Rule }.Any(s => s?.Contains(t, StringComparison.OrdinalIgnoreCase) == true)));
+        IOrderedEnumerable<ViewRow> Order<T>(Func<ViewRow, T> key) => descending ? rows.OrderByDescending(key) : rows.OrderBy(key);
+        static Version? AsVersion(string? value) => Version.TryParse(value, out var v) ? v : null;
+        var ordered = (sort.ToLowerInvariant() switch
+        {
+            "date" => Order(r => r.Date),
+            "size" => Order(r => r.Size),
+            "kb" => Order(r => r.KB),
+            "state" => Order(r => r.State),
+            "kind" => Order(r => r.Kind),
+            "source" => Order(r => r.Source),
+            "category" => Order(r => r.Update?.Category),
+            "current" => Order(r => AsVersion(r.CurrentVersion)),
+            "available" => Order(r => AsVersion(r.AvailableVersion)),
+            _ => Order(r => r.Title)}).ThenBy(r => r.Id, StringComparer.Ordinal);
+        return group ? ordered.OrderBy(r => r.Update?.Category, StringComparer.OrdinalIgnoreCase).ToArray() : ordered.ToArray();
+    }
+}

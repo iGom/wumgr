@@ -62,6 +62,17 @@ Głównym środowiskiem projektu jest zmodyfikowany Windows 11 IoT Enterprise LT
 
 [Pomiar właściciela](validation/stage-03/owner-26300.10075/manual.json) · [20 kroków](validation/stage-03/owner-26300.10075/probe.json) · [Log aplikacji](validation/stage-03/owner-26300.10075/application.txt) · [Weryfikacja i sumy](validation/stage-03/results.json)
 
+## Stage 05 · terminal
+
+| Przypadek | Główne środowisko i zakres |
+|---|---|
+| Uruchomienie nowego EXE, wyjście JSON/TSV, osobne stderr, plan i brak potwierdzenia | `PENDING_MANUAL_VALIDATION` dla binariów Stage 05 na głównym LTSC/ReFS. |
+| Dziewięć sekcji, klawiatura, wybór, szczegóły, stan po zmianie rozmiaru, powrót do terminala | `PENDING_MANUAL_VALIDATION`. Właściciel zapisuje obserwacje z rzeczywistej sesji. |
+| Stan obu wersji sterownika, źródła i kontekstu, cache w nowym CLI/TUI | `PENDING_MANUAL_VALIDATION`. PASS Stage 04 dotyczy wskazanych binariów backendu. |
+| Działania zmieniające system, zadania i hooki, przyszłe mechanizmy | Oddzielne próby w przypisanych etapach i Stage 10. Odbiór przejściowego formularza został zamknięty. |
+
+[Procedura CLI/TUI](build/stage-05/MANUAL.md) · [Mapa F01–F15](ROADMAP.md#dalsza-walidacja-f01f15)
+
 ## Stage 04 · backend
 
 | Przedmiot | Wynik | Dowód |

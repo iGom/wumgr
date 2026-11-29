@@ -100,7 +100,10 @@ internal sealed class WuaSession
                 offline = services.AddScanPackageService(CabServiceName(), Path.Combine(directory,"wsusscn2.cab"));
             }
             searcher.ServerSelection = ServerSelection.ssOthers;
-            searcher.ServiceID = source = offline.ServiceID;
+            searcher.ServiceID = offline.ServiceID;
+            // WUA assigns a temporary service ID each time the same offline catalogue is registered.
+            using var cab = File.OpenRead(Path.Combine(directory, "wsusscn2.cab"));
+            source = "cab-" + Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(cab));
         }
         else
         {
@@ -143,7 +146,7 @@ internal sealed class WuaSession
             }
         }
         live = next;
-        return (offers.ToImmutable(), status);
+        return (DeviceVersions.Enrich(offers.ToImmutable()), status);
     }
 
     private static string? HistoryService(IUpdateHistoryEntry2 history)
@@ -191,10 +194,23 @@ internal sealed class WuaSession
         if (u.InstallationBehavior.Impact == InstallationImpact.iiRequiresExclusiveHandling) flags |= MsUpdate.UpdateAttr.Exclusive;
         if (u.InstallationBehavior.RebootBehavior == InstallationRebootBehavior.irbAlwaysRequiresReboot) flags |= MsUpdate.UpdateAttr.Reboot;
         var kind = u.Type switch { UpdateType.utSoftware => OfferKind.Software, UpdateType.utDriver => OfferKind.Driver, _ => OfferKind.Unknown };
-        return new() { Identity = key, Kind = kind, UUID = key.UpdateId.ToString(), Title = u.Title, Description = u.Description,
+        var offer = new MsUpdate { Identity = key, Kind = kind, UUID = key.UpdateId.ToString(), Title = u.Title, Description = u.Description,
             KB = u.KBArticleIDs.Count > 0 ? "KB" + u.KBArticleIDs[0] : "KBUnknown", Category = Category(u.Categories),
             Date = u.LastDeploymentChangeTime, Size = u.MaxDownloadSize, SupportUrl = u.SupportUrl, Downloads = urls.ToImmutable(),
             Attributes = (int)flags, State = u.IsHidden ? MsUpdate.UpdateState.Hidden : u.IsInstalled ? MsUpdate.UpdateState.Installed : MsUpdate.UpdateState.Pending };
+        if (kind == OfferKind.Driver)
+        {
+            var version = DeviceVersions.Offered(offer.Title);
+            offer = offer with { OfferedVersion = version, VersionSource = version == null ? null : "WUA title" };
+            try
+            {
+                if (u is IWindowsDriverUpdate driver)
+                    offer = offer with { DriverModel = driver.DriverModel, DriverManufacturer = driver.DriverManufacturer,
+                        HardwareId = driver.DriverHardwareID, DriverDate = driver.DriverVerDate };
+            }
+            catch (COMException e) { AppLog.Line("Driver metadata: 0x{0:X8}", e.HResult); }
+        }
+        return offer;
     }
 
     internal bool Has(UpdateIdentity key) => live.ContainsKey(key);

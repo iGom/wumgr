@@ -3,6 +3,7 @@
     <OutputType>Exe</OutputType>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../WuMgr.Cli/Arguments.cs" Link="CliArguments.cs" />
     <ProjectReference Include="../WuMgr.Core/WuMgr.Core.csproj" />
     <None Include="../baseline/stage-02/fixtures/updates.ini" Link="fixtures/updates.ini" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

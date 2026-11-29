@@ -35,14 +35,19 @@ public sealed class UpdateManager
 
     [DllImport("kernel32.dll")] private static extern uint GetACP();
 
+    public Inventory ReadSavedInventory()
+    {
+        Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+        return cache.Read(Encoding.GetEncoding((int)GetACP()), CultureInfo.CurrentCulture).Inventory;
+    }
+
     public Task<OperationResult> InitializeAsync(bool loadCache, CancellationToken token = default) => gate.Run(() =>
     {
         if (loadCache && session == null)
         {
             try
             {
-                Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
-                Volatile.Write(ref snapshot, cache.Read(Encoding.GetEncoding((int)GetACP()), CultureInfo.CurrentCulture).Inventory);
+                Volatile.Write(ref snapshot, ReadSavedInventory());
             }
             catch (Exception e) { AppLog.Line("Cannot read update cache: {0}", e.Message); }
         }

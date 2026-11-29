@@ -1,16 +1,26 @@
 # WuMgr · architektura docelowa
 
-**Decyzje projektowe Stage 01.** Użytkownik uruchamia jeden program `wumgr.exe`. Bez argumentów otwiera się TUI. Argumenty wybierają CLI, również dla `--help` i poleceń automatyzacji. Wspólny backend tworzy ten sam plan operacji, dobiera kontekst Windows i zwraca ten sam wynik dla obu interfejsów. Poniższe nazwy poleceń i kontrakty opisują przyszłą implementację.
+**Decyzje projektowe Stage 01.** Użytkownik uruchamia jeden program `wumgr.exe`. Bez argumentów otwiera się TUI. Argumenty wybierają CLI, również dla `--help` i poleceń automatyzacji. Wspólny backend tworzy ten sam plan operacji, dobiera kontekst Windows i zwraca ten sam wynik dla obu interfejsów. Zakres dostępny w Stage 05 opisano poniżej. Szczegółowe kontrakty DCAT, AppX/MSIX i CSP dotyczą dalszych etapów.
 
 ## Projekty i granice zależności
 
 | Projekt | Odpowiedzialność | Zależności |
 |---|---|---|
-| `WuMgr.Cli` | Konsolowy EXE, punkt wejścia, złożenie usług, parser, formatowanie danych dla ludzi i maszyn. Dla `args.Length == 0` przekazuje już utworzone usługi do TUI w tym samym procesie. Pomoc działa bez inicjalizacji WUA. | `WuMgr.Core`, `WuMgr.Tui` jako biblioteka i Spectre.Console dla tekstu w terminalu. JSON przez `System.Text.Json`. |
+| `WuMgr.Cli` | Konsolowy EXE, punkt wejścia, złożenie usług, parser, formatowanie danych dla ludzi i maszyn. Dla `args.Length == 0` otwiera TUI w tym samym procesie. Pomoc działa bez inicjalizacji WUA. | `WuMgr.Core`, `WuMgr.Tui` jako biblioteka i Spectre.Console dla tekstu w terminalu. JSON przez `System.Text.Json`. |
 | `WuMgr.Tui` | Sesja Terminal.Gui, stan zaznaczeń, tabele, szczegóły, formularze i prezentacja zdarzeń operacji. | `WuMgr.Core` i Terminal.Gui. Widok wywołuje usługi jako metody .NET. |
 | `WuMgr.Core` | Kontrakty, przypadki użycia, modele, WUA/DCAT, AppX, polityki, archiwum, konfiguracja, diagnostyka oraz kontrola uprawnień. | BCL i interfejsy Windows. Biblioteki renderujące oraz Dispatcher pozostają w warstwie prezentacji lub w historycznej wersji referencyjnej. |
 | `WuMgr.Tests` | Testy logiki, adapterów na Windows, CLI jako procesu i TUI z wejściem klawiaturowym. Te same dane testowe dla obu prezenterów. | Projekty produkcyjne stosownie do rodzaju testu. Jedno środowisko testów .NET, wybrane przy modernizacji. |
 | `WuMgr.UnitTests` | Jednostkowe testy modeli, cache, planowania i transferów z kontrolowanymi danymi. | Core. Dozwolony, jawnie wskazany zestaw automatyczny. |
+
+## Implementacja Stage 05
+
+`WuMgr.Cli` produkuje konsolowy `wumgr.exe` z manifestem `asInvoker` i używa Spectre.Console 0.57.2. `WuMgr.Tui` jest biblioteką z Terminal.Gui 2.6.0. Oba interfejsy wywołują `ManagementSession` w Core, przekazując typowane żądania, pełne ID, decyzję o licencji, postęp oraz token anulowania. Plan korzysta z tej samej walidacji co wykonanie. Publikacja self-contained obejmuje biblioteki obu interfejsów w jednym katalogu.
+
+Tabela TUI używa modelu `ViewRow`; zmiana kolejności i filtra zachowuje wybór według pełnego ID. Odrębne ID historii zachowują także wielokrotne zdarzenia. Odczyt zapisanych danych i operacja na żywej rewizji mają osobne ścieżki. Program zachowuje zgodność odczytu cache Stage 04; pole wersji sterownika może być nieznane. Dla ofert kierowanych do kilku urządzeń bieżąca wersja wymaga zgodnych odczytów. Nazwa źródła bądź URL nie stanowią identyfikatora do wykonania operacji.
+
+Zwykły token zachowuje kontekst wejściowy. Osobne polecenie elewacji otwiera nową sesję; mutacje weryfikują SID i zakres przed przekazaniem wyboru do WUA. Harmonogram zapisuje zadanie za pomocą natywnego Task Scheduler dla zalogowanego konta i zwykłego tokenu. Wynik skanu jest dostępny z obu interfejsów po zamknięciu terminala. Pliki Tools i opcjonalne hooki pracują na zwykłym tokenie. Szczegółowe porównanie kontekstów przypisano do Stage 07.
+
+WinForms zachowano jako historyczne źródło porównawcze. Produkcyjny graf projektu tworzą wyłącznie CLI, TUI i Core. [Polecenia i skróty](build/stage-05/CLI.md) · [Zgrupowane próby nowego produktu](build/stage-05/MANUAL.md)
 
 ## Implementacja przejściowa Stage 04
 
@@ -146,7 +156,7 @@ Dostępne akcje obejmują wyszukanie, zaznaczenie, pobranie, eksport, odnowienie
 
 CLI obsługuje `--json`, `--verbose`, `--dry-run`, `--non-interactive` i jawne potwierdzenie zmian. JSON na stdout jest jednym wersjonowanym dokumentem również dla błędów w rozpoznanym trybie JSON. Zdarzenia postępu, verbose i diagnostyka trafiają na stderr. W potoku tekst jest pozbawiony sekwencji sterowania terminalem. Tryb nieinteraktywny zwraca przyczynę wymaganej zgody lub elewacji bez otwierania dialogu. Dry-run oblicza plan bez faktycznej zmiany polityki, rejestracji usługi, akceptacji EULA, pobrania, odnowienia URL ani instalacji. Uruchomienie bez argumentów i bez interaktywnego terminala zwraca informację, jak użyć CLI.
 
-| Proponowany exit code | Znaczenie |
+| Exit code CLI | Znaczenie |
 |---|---|
 | 0 | Sukces, także pusta poprawna lista lub zrealizowany plan bez zmian. Restart w polu `rebootRequired`. |
 | 1 | Niepowodzenie operacji lub nieoczekiwany błąd. |

@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>wumgr</AssemblyName>
+    <RootNamespace>WuMgr.Cli</RootNamespace>
+    <ApplicationManifest>../wumgr/app.manifest</ApplicationManifest>
+    <ApplicationIcon>../wumgr/wu.ico</ApplicationIcon>
+    <Description>Windows update manager for the terminal</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../WuMgr.Core/WuMgr.Core.csproj" />
+    <ProjectReference Include="../WuMgr.Tui/WuMgr.Tui.csproj" />
+    <PackageReference Include="Spectre.Console" Version="0.57.2" />
+  </ItemGroup>
+</Project>

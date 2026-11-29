@@ -1,0 +1,423 @@
+using System.Collections.Immutable;
+using System.Diagnostics;
+using System.Runtime.InteropServices;
+
+namespace WuMgr.Core.Management;
+public sealed class ManagementSession : IAsyncDisposable
+{
+    public Workspace Workspace { get; }
+
+    private readonly UpdateManager updates;
+    private readonly BackgroundJobs jobs;
+    private Inventory saved = Inventory.Empty;
+    private bool cacheLoaded;
+    private bool searched;
+    private readonly SemaphoreSlim serial = new(1, 1);
+    private string? lastScan;
+    private bool historyNeedsRefresh;
+    public ManagementSession(string? workspace)
+    {
+        Workspace = new(workspace);
+        updates = new(Workspace.Root, "WuMgr");
+        jobs = new(Workspace);
+    }
+
+    public static bool IsUpdateAction(ActionId action) => action is ActionId.Download or ActionId.Install or ActionId.Uninstall or ActionId.Hide or ActionId.Unhide;
+    public static bool IsChange(Request r) => IsUpdateAction(r.Action) || r.RefreshCab || r.Action is ActionId.SetPolicy or ActionId.SetSetting or ActionId.ImportSettings or ActionId.RegisterSource or ActionId.RemoveSource or ActionId.EnableService or ActionId.DisableService or ActionId.Schedule or ActionId.CancelSchedule or ActionId.RunTool or ActionId.RunHook or ActionId.Elevate;
+    private static bool NeedsAdmin(Request r) => r.Action is ActionId.Install or ActionId.Uninstall or ActionId.Hide or ActionId.Unhide or ActionId.RegisterSource or ActionId.RemoveSource or ActionId.SetPolicy or ActionId.EnableService or ActionId.DisableService || (r.Action == ActionId.Download && !r.Manual);
+    public static Reply? Check(Request r)
+    {
+        if (r.Action is ActionId.Export or ActionId.Renew)
+            return Reply.Unavailable("stage08", "Native package export and CDN renewal are scheduled for Stage 08.");
+        if (r.Action == ActionId.RestorePolicy)
+            return Reply.Unavailable("stage09", "Exact restoration of previous managed policy values is scheduled for Stage 09. Existing controls support their documented defaults.");
+        if (r.Section == Section.Applications)
+            return Reply.Unavailable("stage06", "AppX inventory and native DCAT package discovery are scheduled for Stage 06.");
+        if (IsUpdateAction(r.Action))
+        {
+            if (r.Ids.Length == 0)
+                return Reply.Invalid("Select at least one full offer ID.");
+            var keys = new List<UpdateIdentity>();
+            foreach (string id in r.Ids)
+            {
+                if (!OfferKey.TryRead(id, out var key))
+                    return Reply.Invalid("Invalid offer ID: " + id);
+                keys.Add(key);
+            }
+
+            if (keys.Select(x => x.Service).Distinct().Count() != 1 || keys.Select(x => x.UserSid).Distinct().Count() != 1 || keys.Select(x => x.Scope).Distinct().Count() != 1)
+                return Reply.Invalid("All selected revisions must use one source and user scope.");
+        }
+
+        if (r.Section == Section.History && r.Action is not (ActionId.List or ActionId.Show))
+            return Reply.Invalid("History is read-only. Use history list or show.");
+        if (r.Action == ActionId.Show && r.Ids.Length != 1)
+            return Reply.Invalid("Show requires exactly one ID.");
+        if (r.Action is ActionId.RegisterSource or ActionId.RemoveSource && !Guid.TryParse(r.Name, out _))
+            return Reply.Invalid("A service GUID is required.");
+        if (r.Action == ActionId.SetPolicy && PolicyControls.Validate(r.Name, r.Value)is { } error)
+            return Reply.Invalid(error);
+        if (r.Action == ActionId.SetSetting)
+        {
+            try
+            {
+                Workspace.Validate(r.Name ?? "", r.Value ?? "");
+            }
+            catch (ArgumentException e)
+            {
+                return Reply.Invalid(e.Message);
+            }
+        }
+
+        if (r.Action is ActionId.ImportSettings or ActionId.RunTool or ActionId.RunHook && string.IsNullOrWhiteSpace(r.Name))
+            return Reply.Invalid("A name or path is required.");
+        if (r.Action == ActionId.Schedule && r.Name is not ("daily" or "weekly" or "monthly" or "logon"))
+            return Reply.Invalid("Choose daily, weekly, monthly or logon.");
+        if (r.Offline && (r.Source != null || r.Local))
+            return Reply.Invalid("Choose a registered source, local metadata, or a CAB.");
+        if (!InventoryView.SortKeys.Contains(r.Sort, StringComparer.OrdinalIgnoreCase))
+            return Reply.Invalid("Unknown sort field: " + r.Sort);
+        return null;
+    }
+
+    public static Reply Plan(Request r)
+    {
+        var problem = Check(r);
+        if (problem != null)
+            return problem;
+        string[] steps = r.Action switch
+        {
+            ActionId.Install => ["Resolve the exact revisions in the caller's context", r.Manual ? "Download all manual payloads" : "Download required WUA payloads", r.Manual ? "Run the original package installers" : "Install selected revisions"],
+            ActionId.Download => ["Resolve the exact revisions", r.Manual ? "Download manual payloads only" : "Download through WUA only"],
+            ActionId.Hide or ActionId.Unhide or ActionId.Uninstall => ["Resolve the exact revisions", r.Action.ToString()],
+            ActionId.SetPolicy => ["Write the selected legacy machine policy", "Read configured policy state"],
+            ActionId.RegisterSource => ["Register the service with WUA and Automatic Updates"],
+            ActionId.RemoveSource => ["Remove the WUA service registration"],
+            ActionId.Search when r.RefreshCab => ["Download wsusscn2.cab", "Register the offline catalogue and scan"],
+            ActionId.Search => ["Search the selected WUA source", "Persist the resulting inventory"],
+            ActionId.Elevate => ["Request Windows elevation for a new interactive terminal session"],
+            _ => [r.Action.ToString()]
+        };
+        return Reply.Ok(new { action = r.Action, section = r.Section, name = r.Name, value = r.Value, ids = r.Ids.Distinct(), r.Source, r.Local, r.Offline, r.RefreshCab, r.Superseded, r.Manual, r.AcceptEula, requiresAdministrator = NeedsAdmin(r), steps }, "Plan");
+    }
+
+    public Reply Describe(Request r)
+    {
+        var plan = Plan(r);
+        if (plan.ExitCode != 0)
+            return plan;
+        var config = r.Action is ActionId.Search or ActionId.BackgroundScan ? Workspace.Scan(r) : null;
+        return plan with
+        {
+            Data = new
+            {
+                operation = plan.Data,
+                workspace = Workspace.Root,
+                scan = config,
+                requiresAdministrator = NeedsAdmin(r) || config?.OfflineCab == true
+            }
+        };
+    }
+
+    public Request Effective(Request r)
+    {
+        if (IsUpdateAction(r.Action))
+            return r with
+            {
+                Manual = r.Manual || (r.Action is ActionId.Install or ActionId.Download && Workspace.Get("manual") == "1")
+            };
+        return r;
+    }
+
+    private Inventory Cached()
+    {
+        if (!cacheLoaded)
+        {
+            saved = updates.ReadSavedInventory();
+            cacheLoaded = true;
+        }
+
+        return saved;
+    }
+
+    private Inventory Visible => searched ? updates.Snapshot : Workspace.Get("load-lists") == "1" ? Cached() : Inventory.Empty;
+
+    private IReadOnlyList<ViewRow> Project(Request r, Inventory inventory) => InventoryView.Arrange(Workspace.Rules(InventoryView.Rows(inventory, r.Section)), r.Filter, r.Sort, r.Descending, r.Group);
+    private async Task<Reply?> Connect(CancellationToken token)
+    {
+        if (updates.Active)
+            return null;
+        var result = await updates.InitializeAsync(false, token).ConfigureAwait(false);
+        if (result.Status == Outcome.Partial && updates.Active)
+        {
+            historyNeedsRefresh = true;
+            AppLog.Line(result.Detail ?? "Partial initialization");
+            return null;
+        }
+
+        return result.Status == Outcome.Succeeded ? null : Reply.From(result);
+    }
+
+    public async Task<Reply> ExecuteAsync(Request original, IProgress<UpdateProgress>? progress = null, CancellationToken token = default)
+    {
+        if (!await serial.WaitAsync(0).ConfigureAwait(false))
+            return new(6, "busy", "Another command is running.");
+        try
+        {
+            token.ThrowIfCancellationRequested();
+            var r = Effective(original);
+            var error = Check(r);
+            if (error != null)
+                return error;
+            if (r.DryRun)
+                return Describe(r);
+            if (IsChange(r) && !r.Confirmed)
+                return new(2, "confirmation_required", "Confirm the complete operation.", Describe(r).Data);
+            if ((NeedsAdmin(r) || (r.Action is (ActionId.Search or ActionId.BackgroundScan) && Workspace.Scan(r).OfflineCab)) && !Caller.Administrator)
+                return new(3, "elevation_required", "This machine operation requires an administrator session.", Describe(r).Data);
+            switch (r.Action)
+            {
+                case ActionId.List:
+                case ActionId.Show:
+                    return await Read(r, token).ConfigureAwait(false);
+                case ActionId.Search:
+                    return await Search(r, progress, token).ConfigureAwait(false);
+                case ActionId.BackgroundScan:
+                    var scan = await Search(r with { Section = Section.Updates }, progress, token).ConfigureAwait(false);
+                    var job = new JobReport(DateTimeOffset.UtcNow, Workspace.Scan(r).Source ?? "default", scan.ExitCode, scan.Message, scan.ExitCode is 0 or 5 ? updates.Snapshot.Offers.Count(o => o.State == MsUpdate.UpdateState.Pending) : null);
+                    jobs.Record(job);
+                    if (r.Scheduled && job.Pending > 0 && Workspace.Get("notify") == "1")
+                        await UserNotice.Show(job.Pending.Value, token).ConfigureAwait(false);
+                    return scan with
+                    {
+                        Data = job
+                    };
+                case ActionId.Sources:
+                case ActionId.RegisterSource:
+                case ActionId.RemoveSource:
+                    var failed = await Connect(token).ConfigureAwait(false);
+                    if (failed != null)
+                        return failed;
+                    if (r.Action != ActionId.Sources)
+                    {
+                        var change = await updates.SetSourceRegisteredAsync(Guid.Parse(r.Name!), r.Action == ActionId.RegisterSource, token).ConfigureAwait(false);
+                        if (change.Status != Outcome.Succeeded)
+                            return Reply.From(change);
+                    }
+
+                    return Reply.Ok(updates.Sources.Select(s => new ViewRow(s.Id, s.Name, s.Default ? "default" : "registered", s.Managed ? "managed" : "WUA", s.Id)).ToArray());
+                case ActionId.SetPolicy:
+                    var applied = PolicyControls.Apply(r.Name!, r.Value!);
+                    return Reply.From(applied, new { result = applied, configured = PolicyControls.Read() });
+                case ActionId.SetSetting:
+                    Workspace.Set(r.Name!, r.Value!);
+                    return Reply.Ok(new { r.Name, r.Value }, "Setting saved");
+                case ActionId.ImportSettings:
+                    Workspace.Import(r.Name!);
+                    return Reply.Ok(Workspace.Root, "Settings imported");
+                case ActionId.Jobs:
+                    return Reply.Ok(jobs.List());
+                case ActionId.Schedule:
+                case ActionId.CancelSchedule:
+                    jobs.Set(r.Action == ActionId.CancelSchedule ? "off" : r.Name!);
+                    return Reply.Ok(jobs.List(), "Schedule updated");
+                case ActionId.Tools:
+                    return Reply.Ok(UserTools.Read(Workspace).Select(t => new ViewRow(t.Id, t.Name, t.Silent ? "silent" : "interactive", Source: t.Directory)).ToArray());
+                case ActionId.RunTool:
+                case ActionId.RunHook:
+                    string id = r.Action == ActionId.RunHook ? "hook/" + r.Name : r.Name!;
+                    var tool = UserTools.Read(Workspace).FirstOrDefault(t => t.Id.Equals(id, StringComparison.OrdinalIgnoreCase));
+                    return tool == null ? Reply.Unavailable("unknown_tool", "No configured tool or hook with that name.") : await UserTools.Run(tool, token).ConfigureAwait(false);
+                case ActionId.ServiceStatus:
+                case ActionId.EnableService:
+                case ActionId.DisableService:
+                    if (r.Action != ActionId.ServiceStatus)
+                        UpdateService.SetEnabled(r.Action == ActionId.EnableService);
+                    var service = UpdateService.Describe();
+                    return Reply.Ok(new { service = "wuauserv", status = service.Status, startMode = service.StartMode });
+                case ActionId.Elevate:
+                    using (Process.Start(new ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = true, Verb = "runas" }))
+                    {
+                    }
+
+                    return Reply.Ok(null, "Windows elevation requested for a separate TUI session.");
+                default:
+                    return await Mutate(r, progress, token).ConfigureAwait(false);
+            }
+        }
+        catch (Exception e)
+        {
+            return Reply.Error(e);
+        }
+        finally
+        {
+            serial.Release();
+        }
+    }
+
+    private async Task<Reply> Read(Request r, CancellationToken token)
+    {
+        IReadOnlyList<ViewRow> rows;
+        switch (r.Section)
+        {
+            case Section.Overview:
+                var info = new List<ViewRow>
+                {
+                    new("platform", "Windows", Environment.OSVersion.Version.ToString(), RuntimeInformation.ProcessArchitecture.ToString()),
+                    new("user", "User context", Caller.Administrator ? "administrator" : "standard user", Context: Caller.Sid),
+                    new("workspace", "Workspace", Workspace.Root),
+                    new("last-scan", "Last inventory", lastScan ?? (File.Exists(Path.Combine(updates.DownloadDirectory, "inventory.v1.json")) ? File.GetLastWriteTime(Path.Combine(updates.DownloadDirectory, "inventory.v1.json")).ToString("s") : "No saved scan"))
+                };
+                var cache = r.Cached ? Cached() : Visible;
+                info.Add(new("offers", "Saved or live offers", cache.Offers.Length.ToString()));
+                if (!r.Cached)
+                {
+                    var failure = await Connect(token).ConfigureAwait(false);
+                    if (failure != null)
+                        return failure with
+                        {
+                            Data = info
+                        };
+                    info.AddRange(updates.Sources.Select(s => new ViewRow(s.Id, s.Name, s.Default ? "default" : "registered", "WUA", s.Id)));
+                    try
+                    {
+                        info.Add(new("restart", "WUA restart required", new WUApiLib.SystemInformation().RebootRequired.ToString()));
+                    }
+                    catch (COMException e)
+                    {
+                        info.Add(new("restart", "WUA restart required", $"Unavailable (0x{e.HResult:X8})"));
+                    }
+
+                    try
+                    {
+                        info.AddRange(jobs.List().Take(2));
+                    }
+                    catch (Exception e)
+                    {
+                        info.Add(new("jobs", "Scheduled check", e.Message));
+                    }
+                }
+
+                rows = info;
+                break;
+            case Section.Settings:
+                rows = Workspace.Options.Select(o => new ViewRow(o.Name, o.Name, Workspace.Get(o.Name), o.Values, Workspace.Root)).ToArray();
+                break;
+            case Section.Policies:
+                rows = PolicyControls.Read();
+                break;
+            case Section.History when !r.Cached:
+                bool alreadyConnected = updates.Active;
+                var fail = await Connect(token).ConfigureAwait(false);
+                if (fail != null)
+                    return fail;
+                var history = alreadyConnected || historyNeedsRefresh ? await updates.RefreshHistoryAsync(token).ConfigureAwait(false) : new OperationResult(Outcome.Succeeded, []);
+                if (history.Status != Outcome.Succeeded)
+                    return Reply.From(history);
+                historyNeedsRefresh = false;
+                rows = Project(r, updates.Snapshot);
+                break;
+            default:
+                rows = Project(r, r.Cached ? Cached() : Visible);
+                break;
+        }
+
+        if (r.Section is Section.Settings or Section.Overview or Section.Policies)
+            rows = InventoryView.Arrange(rows, r.Filter, r.Sort, r.Descending);
+        if (r.Action == ActionId.Show)
+        {
+            var item = rows.FirstOrDefault(x => x.Id == r.Ids[0]);
+            return item == null ? Reply.Unavailable("identity_missing", "The selected record is absent.") : Reply.Ok(new { row = item, details = item.Update });
+        }
+
+        string mode = r.Section switch
+        {
+            Section.Updates or Section.Drivers or Section.Installed or Section.Hidden => !r.Cached && updates.HasLiveInventory ? "live inventory" : "saved inventory",
+            Section.History => r.Cached ? "saved history" : "WUA history",
+            _ => "rows"
+        };
+        return Reply.Ok(rows, $"{rows.Count} · {mode}");
+    }
+
+    private async Task<Reply> Search(Request r, IProgress<UpdateProgress>? progress, CancellationToken token)
+    {
+        var fail = await Connect(token).ConfigureAwait(false);
+        if (fail != null)
+            return fail;
+        var cfg = Workspace.Scan(r);
+        if (!cfg.OfflineCab && cfg.Source != null && !updates.Sources.Any(s => s.Id.Equals(cfg.Source, StringComparison.OrdinalIgnoreCase) || s.Name.Equals(cfg.Source, StringComparison.OrdinalIgnoreCase)))
+            return Reply.Unavailable("source_unavailable", "The requested WUA source is not registered: " + cfg.Source);
+        var result = await updates.SearchAsync(cfg, progress, token).ConfigureAwait(false);
+        if (!updates.HasLiveInventory)
+        {
+            searched = false;
+            return Reply.From(result);
+        }
+
+        searched = true;
+        lastScan = DateTimeOffset.Now.ToString("o");
+        saved = updates.Snapshot;
+        cacheLoaded = true;
+        return Reply.From(result, Project(r, updates.Snapshot));
+    }
+
+    private async Task<Reply> Mutate(Request r, IProgress<UpdateProgress>? progress, CancellationToken token)
+    {
+        var keys = r.Ids.Distinct().Select(t => OfferKey.TryRead(t, out var id) ? id : throw new ArgumentException("Invalid offer ID.")).ToArray();
+        if (keys.Any(k => k.UserSid != Caller.Sid || k.Scope != "Default"))
+            return new(3, "context_mismatch", "Use the account and scope that produced these IDs.");
+        bool cab = keys[0].Service.StartsWith("cab-", StringComparison.Ordinal);
+        if (r.Offline && !cab)
+            return Reply.Invalid("A CAB scan requires offer IDs from that catalogue.");
+        if (cab && !Caller.Administrator)
+            return new(3, "elevation_required", "A CAB scan requires registration of a scan service.");
+        var fail = await Connect(token).ConfigureAwait(false);
+        if (fail != null)
+            return fail;
+        if (r.Source != null && !updates.Sources.Any(s => s.Id.Equals(keys[0].Service, StringComparison.OrdinalIgnoreCase) && (s.Id.Equals(r.Source, StringComparison.OrdinalIgnoreCase) || s.Name.Equals(r.Source, StringComparison.OrdinalIgnoreCase))))
+            return Reply.Invalid("The requested source does not match the selected revisions.");
+        if (!updates.HasLiveInventory || r.Source != null || !keys.All(k => updates.Snapshot.Offers.Any(o => o.Identity == k)))
+        {
+            var cfg = new SearchOptions(r.Source ?? (keys[0].Service == "default" || cab ? null : keys[0].Service), OfflineCab: cab, IncludeSuperseded: r.Superseded || Workspace.Get("superseded") == "1", LocalMetadata: r.Local);
+            var scan = await updates.SearchAsync(cfg, progress, token).ConfigureAwait(false);
+            if (scan.Status != Outcome.Succeeded)
+                return Reply.From(scan);
+            searched = true;
+        }
+
+        var action = r.Action switch
+        {
+            ActionId.Download => r.Manual ? UpdateAction.ManualDownload : UpdateAction.Download,
+            ActionId.Install => r.Manual ? UpdateAction.ManualInstall : UpdateAction.Install,
+            ActionId.Uninstall => UpdateAction.Uninstall,
+            ActionId.Hide => UpdateAction.Hide,
+            ActionId.Unhide => UpdateAction.Unhide,
+            _ => throw new ArgumentException("Unknown operation.")};
+        if (r.Action == ActionId.Install)
+        {
+            var preparation = await updates.ExecuteAsync(r.Manual ? UpdateAction.ManualDownload : UpdateAction.Download, keys, progress, token, r.AcceptEula).ConfigureAwait(false);
+            if (preparation.Status != Outcome.Succeeded || token.IsCancellationRequested)
+                return token.IsCancellationRequested && preparation.Status == Outcome.Succeeded ? new(130, "canceled", "Download finished. Installation canceled.", preparation) : Reply.From(preparation);
+        }
+
+        var applied = await updates.ExecuteAsync(action, keys, progress, token, r.AcceptEula).ConfigureAwait(false);
+        saved = updates.Snapshot;
+        cacheLoaded = true;
+        return Reply.From(applied);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await serial.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            if (updates.Active)
+                await updates.CloseSessionAsync().ConfigureAwait(false);
+        }
+        finally
+        {
+            serial.Release();
+            serial.Dispose();
+        }
+    }
+}

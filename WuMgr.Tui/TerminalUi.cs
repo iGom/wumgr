@@ -1,0 +1,777 @@
+using System.Collections.ObjectModel;
+using System.Text.Json;
+using Terminal.Gui.App;
+using Terminal.Gui.Drivers;
+using Terminal.Gui.Drawing;
+using Terminal.Gui.Input;
+using Terminal.Gui.ViewBase;
+using Terminal.Gui.Views;
+using WuMgr.Core;
+using WuMgr.Core.Management;
+
+namespace WuMgr.Tui;
+public static class TerminalUi
+{
+    public static int Run()
+    {
+        using var app = Application.Create();
+        app.Init(DriverRegistry.Names.WINDOWS);
+        using var window = new Window
+        {
+            Title = "WuMgr"
+        };
+        var backend = new ManagementSession(null);
+        try
+        {
+            using var screen = new ManagerScreen(app, window, backend);
+            app.Run(window);
+        }
+        finally
+        {
+            backend.DisposeAsync().AsTask().GetAwaiter().GetResult();
+        }
+
+        return 0;
+    }
+}
+
+internal sealed class ManagerScreen : IDisposable
+{
+    private static readonly (Section Id, string Name)[] Sections = [(Section.Overview, "Overview"), (Section.Updates, "Windows Updates"), (Section.Drivers, "Drivers"), (Section.Applications, "Applications"), (Section.Installed, "Installed"), (Section.Hidden, "Hidden"), (Section.History, "History"), (Section.Policies, "Policies"), (Section.Settings, "Settings")];
+    private readonly IApplication app;
+    private readonly Window window;
+    private readonly ManagementSession backend;
+    private readonly ListView navigation = new();
+    private readonly TextField filter = new();
+    private readonly TableView table = new()
+    {
+        FullRowSelect = true
+    };
+    private readonly Label heading = new(), status = new(), keys = new(), searchLabel = new(), badge = new();
+    private readonly ProgressBar total = new(), item = new();
+    private readonly Dictionary<Section, IReadOnlyList<ViewRow>> pages = [];
+    private readonly OfferSelection selected = new();
+    private readonly HashSet<string> rulesApplied = [];
+    private IReadOnlyList<ViewRow> visible = [];
+    private Section section = Section.Overview;
+    private string sort = "title", source = "", lastMessage = "";
+    private bool descending, narrow, medium, queued, grouped;
+    private volatile bool closing;
+    private CancellationTokenSource? cancel;
+    private Task<Reply>? work;
+    private Reply? lastResult;
+    private bool HasRows => section is Section.Updates or Section.Drivers or Section.Installed or Section.Hidden;
+    private ViewRow? Current => table.Value?.SelectedCell.Y is int y && y >= 0 && y < visible.Count ? visible[y] : null;
+
+    private static string Safe(string s) => new(s.Select(c => char.IsControl(c) ? ' ' : c).ToArray());
+    internal ManagerScreen(IApplication app, Window window, ManagementSession backend)
+    {
+        this.app = app;
+        this.window = window;
+        this.backend = backend;
+        grouped = backend.Workspace.Get("group") == "1";
+        navigation.Title = "Sections";
+        navigation.X = 0;
+        navigation.Y = 0;
+        navigation.Width = 19;
+        navigation.Height = Dim.Fill(2);
+        navigation.SetSource(new ObservableCollection<string>(Sections.Select(s => SectionName(s.Id, s.Name))));
+        navigation.ValueChanged += (_, _) =>
+        {
+            if (navigation.SelectedItem is int i && i >= 0 && i < Sections.Length)
+                Navigate(Sections[i].Id);
+        };
+        heading.Y = 0;
+        heading.Height = 1;
+        heading.Width = Dim.Fill();
+        searchLabel.Y = 1;
+        searchLabel.Text = "Filter";
+        filter.Y = 1;
+        filter.Height = 1;
+        filter.Width = Dim.Fill();
+        filter.TextChanged += (_, _) => Render();
+        table.Y = 2;
+        table.Width = Dim.Fill();
+        table.Height = Dim.Fill(4);
+        table.Style.RowColorGetter = args =>
+        {
+            if (args.RowIndex < 0 || args.RowIndex >= visible.Count)
+                return null;
+            string? value = visible[args.RowIndex].Rule?.Split(", ").FirstOrDefault(x => x.StartsWith("Color=", StringComparison.Ordinal))?[6..];
+            if (string.IsNullOrEmpty(value))
+                return null;
+            if (value.Length == 4 && value[0] == '#')
+                value = $"#{value[1]}{value[1]}{value[2]}{value[2]}{value[3]}{value[3]}";
+            if (!Color.TryParse(value, null, out var color))
+                return null;
+            var scheme = table.GetScheme();
+            return scheme with
+            {
+                Normal = scheme.Normal with
+                {
+                    Background = color
+                }
+            };
+        };
+        table.Style.ShowVerticalCellLines = false;
+        table.Style.ShowVerticalHeaderLines = false;
+        table.Style.ShowHorizontalHeaderOverline = false;
+        table.Style.AlwaysShowHeaders = true;
+        status.X = 0;
+        status.Y = Pos.AnchorEnd(3);
+        status.Width = Dim.Fill();
+        status.Height = 1;
+        total.X = 0;
+        total.Y = Pos.AnchorEnd(2);
+        total.Width = Dim.Percent(66);
+        total.Height = 1;
+        item.X = Pos.Right(total) + 1;
+        item.Y = Pos.AnchorEnd(2);
+        item.Width = Dim.Fill();
+        item.Height = 1;
+        total.Visible = item.Visible = false;
+        badge.X = 0;
+        badge.Y = Pos.AnchorEnd(2);
+        badge.Width = Dim.Fill();
+        keys.X = 0;
+        keys.Y = Pos.AnchorEnd(1);
+        keys.Width = Dim.Fill();
+        keys.Height = 1;
+        window.Add(navigation, heading, searchLabel, filter, table, status, total, item, badge, keys);
+        window.ViewportChanged += (_, _) => Resize();
+        app.Keyboard.KeyDown += OnKey;
+        Resize();
+        navigation.SelectedItem = 0;
+        app.AddTimeout(TimeSpan.Zero, () =>
+        {
+            table.SetFocus();
+            Open();
+            return false;
+        });
+    }
+
+    private string SectionName(Section area, string fallback)
+    {
+        string key = area switch
+        {
+            Section.Updates => "lbl_fnd_upd",
+            Section.Installed => "lbl_inst_upd",
+            Section.Hidden => "lbl_block_upd",
+            Section.History => "lbl_old_upd",
+            Section.Settings => "lbl_opt",
+            Section.Policies => "lbl_au",
+            _ => "section_" + area
+        };
+        return backend.Workspace.Text(key, fallback).Replace("({0})", "").Replace("{0}", "").Trim();
+    }
+
+    private void Open()
+    {
+        if (backend.Workspace.Get("hooks") == "1")
+        {
+            var configured = backend.ExecuteAsync(new(ActionId.Tools)).GetAwaiter().GetResult();
+            if (configured.Data is IReadOnlyList<ViewRow> tools && tools.Any(t => t.Id == "hook/OnStart"))
+            {
+                Run(new(ActionId.RunHook) { Name = "OnStart", Confirmed = true }, _ => Load());
+                return;
+            }
+        }
+
+        Load();
+    }
+
+    private void Resize()
+    {
+        narrow = window.Viewport.Width < 88;
+        medium = window.Viewport.Width < 116;
+        navigation.Visible = !narrow;
+        int left = narrow ? 0 : 20;
+        heading.X = searchLabel.X = table.X = left;
+        filter.X = left + 7;
+        keys.Text = narrow ? "F1 Help  F2 Sections  F5 Refresh  F6 Actions  F10 Quit" : "F1 Help   F2 Sections   Ctrl+F Filter   F3 Sort   F5 Refresh   F6 Actions   F8 Result   F9 Cancel   F10 Quit";
+        Render();
+    }
+
+    private void Navigate(Section next)
+    {
+        if (next == section)
+            return;
+        section = next;
+        filter.Text = "";
+        sort = next == Section.History ? "date" : "title";
+        descending = next == Section.History;
+        lastMessage = "";
+        Render();
+        Load();
+    }
+
+    private void Load(bool refresh = false)
+    {
+        if (closing)
+            return;
+        if (work != null)
+        {
+            queued = true;
+            return;
+        }
+
+        var desired = section;
+        var req = new Request(refresh && HasRows ? ActionId.Search : ActionId.List, section)
+        {
+            Source = HasRows && source.Length > 0 ? source : null
+        };
+        Run(req, reply =>
+        {
+            pages[desired] = reply.Data is IReadOnlyList<ViewRow> rows ? rows : [];
+            foreach (var row in pages[desired])
+                if (row.Update?.Identity != null && rulesApplied.Add(row.Id) && row.Rule?.Split(", ").Any(r => r is "Select" or "Remove") == true)
+                    selected.Add(row);
+            if (refresh && reply.ExitCode is 0 or 5)
+                foreach (var key in new[]
+                {
+                    Section.Updates,
+                    Section.Drivers,
+                    Section.Installed,
+                    Section.Hidden
+                }.Where(s => s != desired))
+                    pages.Remove(key);
+            if (desired == section)
+            {
+                lastMessage = reply.Message;
+                Render();
+            }
+        }, operation: false);
+    }
+
+    private void Render()
+    {
+        var currentId = Current?.Id;
+        var rows = pages.GetValueOrDefault(section) ?? [];
+        visible = InventoryView.Arrange(rows, filter.Text ?? "", sort, descending, grouped);
+        table.Table = new Grid(visible, selected, narrow, medium, grouped);
+        table.Style.GetOrCreateColumnStyle(0).MaxWidth = 3;
+        table.Style.GetOrCreateColumnStyle(1).MaxWidth = Math.Max(15, window.Viewport.Width / (narrow ? 2 : 3));
+        if (visible.Count > 0)
+        {
+            int index = currentId == null ? 0 : visible.ToList().FindIndex(r => r.Id == currentId);
+            table.SetSelection(1, Math.Max(index, 0), false);
+        }
+
+        heading.Text = $"{SectionName(section, Sections.First(s => s.Id == section).Name)}   {visible.Count}/{rows.Count}   {sort} {(descending ? "↓" : "↑")}";
+        if (work == null)
+            status.Text = lastMessage.Length == 0 ? "Ready" : Safe(lastMessage);
+        badge.Text = $"{selected.Count} selected   Source: {(source.Length == 0 ? backend.Workspace.Get("source") : source)}   Space selects · Enter shows details";
+    }
+
+    private void Toggle()
+    {
+        if (Current is not { Update.Identity: not null } row)
+            return;
+        selected.Toggle(row);
+        Render();
+    }
+
+    private void OnKey(object? sender, Key key)
+    {
+        if (closing || app.TopRunnable != window)
+            return;
+        if (key == Key.F1)
+            Note("Keyboard", "Tab / Shift+Tab: move focus\nF2: sections    Ctrl+F: filter    F3: sort and direction    Ctrl+G: group by category\nSpace: select one    Ctrl+A: select visible    Ctrl+D: clear selection\nEnter: full package or policy details    Ctrl+C: copy record ID\nF4: choose source    F5: refresh this section    F6: operations\nF8: last result and log    F9: cancel    F10: quit");
+        else if (key == Key.F2)
+        {
+            int i = Choose("Sections", Sections.Select(s => SectionName(s.Id, s.Name)).ToArray());
+            if (i >= 0)
+            {
+                navigation.SelectedItem = i;
+                Navigate(Sections[i].Id);
+                table.SetFocus();
+            }
+        }
+        else if (key == Key.F3)
+        {
+            int i = Choose("Sort · select current field to reverse", InventoryView.SortKeys);
+            if (i >= 0)
+            {
+                var field = InventoryView.SortKeys[i];
+                descending = field == sort ? !descending : field == "date";
+                sort = field;
+                Render();
+            }
+        }
+        else if (key == Key.G.WithCtrl)
+        {
+            grouped = !grouped;
+            Render();
+        }
+        else if (key == Key.F4)
+            PickSource();
+        else if (key == Key.F5)
+            Load(true);
+        else if (key == Key.F6)
+            Actions();
+        else if (key == Key.F8)
+            Note("Last operation", (lastResult == null ? "No operation yet" : JsonSerializer.Serialize(lastResult, OutputFormat.Pretty)) + "\n\n" + string.Join('\n', AppLog.GetLog().TakeLast(30)));
+        else if (key == Key.F9)
+        {
+            cancel?.Cancel();
+            if (work != null)
+                status.Text = "Canceling…";
+        }
+        else if (key == Key.F10 || key == Key.Q.WithCtrl)
+            Quit();
+        else if (key == Key.F.WithCtrl)
+            filter.SetFocus();
+        else if (key == Key.Enter && filter.HasFocus)
+            table.SetFocus();
+        else if (key == Key.Space && table.HasFocus)
+            Toggle();
+        else if (key == Key.A.WithCtrl && table.HasFocus)
+        {
+            foreach (var r in visible.Where(r => r.Update?.Identity != null))
+                selected.Add(r);
+            Render();
+        }
+        else if (key == Key.D.WithCtrl && table.HasFocus)
+        {
+            selected.Clear();
+            Render();
+        }
+        else if (key == Key.C.WithCtrl && table.HasFocus && Current != null)
+            Copy(Current.Id);
+        else if (key == Key.Enter && table.HasFocus && Current is { } row)
+            Note(row.Title, JsonSerializer.Serialize(new { row, details = row.Update }, OutputFormat.Pretty));
+        else
+            return;
+        key.Handled = true;
+    }
+
+    private void Copy(string value)
+    {
+        try
+        {
+            app.Clipboard?.TrySetClipboardData(value);
+            lastMessage = "Copied";
+            Render();
+        }
+        catch (Exception e)
+        {
+            Note("Clipboard", e.Message);
+        }
+    }
+
+    private void PickSource()
+    {
+        Run(new(ActionId.Sources), r =>
+        {
+            if (r.Data is not IReadOnlyList<ViewRow> rows)
+            {
+                Note("Sources", r.Message);
+                return;
+            }
+
+            int i = Choose("Update source", ["Configured default", ..rows.Select(x => x.Title + " · " + x.Id)]);
+            if (i >= 0)
+            {
+                source = i == 0 ? "" : rows[i - 1].Id;
+                Render();
+            }
+        }, operation: false);
+    }
+
+    private void Quit()
+    {
+        if (work != null && !Confirm("Quit WuMgr", "Cancel the current operation and exit after cleanup?"))
+            return;
+        cancel?.Cancel();
+        app.RequestStop(window);
+    }
+
+    private int Choose(string title, IReadOnlyList<string> options)
+    {
+        if (options.Count == 0)
+        {
+            Note(title, "No entries.");
+            return -1;
+        }
+
+        using var d = new Dialog
+        {
+            Title = title,
+            Width = Dim.Percent(85),
+            Height = Dim.Percent(75),
+            Buttons = [new Button
+            {
+                Title = "Cancel"
+            }, new Button
+            {
+                Title = "Select",
+                IsDefault = true
+            }
+
+            ]
+        };
+        var list = new ListView
+        {
+            Width = Dim.Fill(),
+            Height = Dim.Fill(1)
+        };
+        list.SetSource(new ObservableCollection<string>(options));
+        list.SelectedItem = 0;
+        bool entered = false;
+        list.KeyDown += (_, k) =>
+        {
+            if (k == Key.Enter)
+            {
+                entered = true;
+                k.Handled = true;
+                app.RequestStop(d);
+            }
+        };
+        d.Add(list);
+        list.SetFocus();
+        app.Run(d);
+        return entered || d.Result == 1 ? list.SelectedItem ?? -1 : -1;
+    }
+
+    private string? Input(string title, string initial = "")
+    {
+        using var d = new Dialog
+        {
+            Title = title,
+            Width = Dim.Percent(86),
+            Height = 6,
+            Buttons = [new Button
+            {
+                Title = "Cancel"
+            }, new Button
+            {
+                Title = "OK",
+                IsDefault = true
+            }
+
+            ]
+        };
+        var input = new TextField
+        {
+            Text = initial,
+            Width = Dim.Fill()
+        };
+        d.Add(input);
+        input.SetFocus();
+        app.Run(d);
+        return d.Result == 1 ? input.Text : null;
+    }
+
+    private bool Document(string title, string text, bool confirmation)
+    {
+        using var d = new Dialog
+        {
+            Title = Safe(title),
+            Width = Dim.Percent(94),
+            Height = Dim.Percent(88)
+        };
+        d.Buttons = confirmation ? [new Button
+        {
+            Title = "Cancel",
+            IsDefault = true
+        }, new Button
+        {
+            Title = "Apply"
+        }
+
+        ] : [new Button
+        {
+            Title = "Close",
+            IsDefault = true
+        }
+
+        ];
+        // Keep read-only, keyboard-scrollable details inside the existing Terminal.Gui dependency.
+#pragma warning disable CS0618
+        var body = new TextView
+        {
+            ReadOnly = true,
+            WordWrap = true,
+            Text = text,
+            Width = Dim.Fill(),
+            Height = Dim.Fill(1)
+        };
+#pragma warning restore CS0618
+        d.Add(body);
+        body.SetFocus();
+        app.Run(d);
+        return confirmation && d.Result == 1;
+    }
+
+    private void Note(string title, string text) => Document(title, text, false);
+    private bool Confirm(string title, string text) => Document(title, text, true);
+    private void Run(Request req, Action<Reply> done, bool operation = true)
+    {
+        if (work != null)
+        {
+            lastMessage = "An operation is already running.";
+            return;
+        }
+
+        var owner = new CancellationTokenSource();
+        cancel = owner;
+        total.Visible = item.Visible = true;
+        badge.Visible = false;
+        total.Fraction = item.Fraction = 0;
+        status.Text = req.Action + "…";
+        var progress = new Reporter(p =>
+        {
+            if (!closing)
+                app.Invoke(() =>
+                {
+                    if (cancel != owner || closing)
+                        return;
+                    status.Text = $"{p.Index}/{p.Count}  {Safe(p.Title)}";
+                    if (p.Percent >= 0)
+                        total.Fraction = Math.Clamp(p.Percent / 100f, 0, 1);
+                    else
+                        total.Pulse();
+                    if (p.ItemPercent >= 0)
+                        item.Fraction = Math.Clamp(p.ItemPercent / 100f, 0, 1);
+                    else
+                        item.Pulse();
+                });
+        });
+        work = Task.Run(() => backend.ExecuteAsync(req, progress, owner.Token));
+        var current = work;
+        app.AddTimeout(TimeSpan.FromMilliseconds(180), () =>
+        {
+            if (closing || work != current)
+                return false;
+            if (!current.IsCompleted && req.Action is ActionId.Search or ActionId.List or ActionId.BackgroundScan)
+                total.Pulse();
+            return !current.IsCompleted;
+        });
+        _ = current.ContinueWith(t =>
+        {
+            if (closing)
+                return;
+            app.Invoke(() =>
+            {
+                if (closing)
+                    return;
+                work = null;
+                cancel = null;
+                owner.Dispose();
+                total.Visible = item.Visible = false;
+                badge.Visible = true;
+                var reply = t.IsCompletedSuccessfully ? t.Result : Reply.Error(t.Exception?.GetBaseException() ?? new OperationCanceledException());
+                if (operation)
+                    lastResult = reply;
+                lastMessage = reply.Message;
+                status.Text = Safe(lastMessage);
+                done(reply);
+                if (queued && work == null)
+                {
+                    queued = false;
+                    Load();
+                }
+            });
+        }, System.Threading.Tasks.TaskScheduler.Default);
+    }
+
+    private sealed class Reporter(Action<UpdateProgress> write) : IProgress<UpdateProgress>
+    {
+        public void Report(UpdateProgress progress) => write(progress);
+    }
+
+    private void Apply(Request request)
+    {
+        var r = backend.Effective(request);
+        var plan = backend.Describe(r);
+        if (plan.ExitCode != 0)
+        {
+            Note("Unavailable", plan.Message);
+            return;
+        }
+
+        if (ManagementSession.IsChange(r))
+        {
+            string names = string.Join('\n', r.Ids.Select(id => selected.Title(id)));
+            if (!Confirm("Confirm " + r.Action, names + "\n" + JsonSerializer.Serialize(plan.Data, OutputFormat.Pretty)))
+                return;
+        }
+
+        Run(r with { Confirmed = true }, reply =>
+        {
+            Note(r.Action.ToString(), JsonSerializer.Serialize(reply, OutputFormat.Pretty));
+            if (reply.ExitCode is 0 or 5)
+            {
+                pages.Clear();
+                Load();
+            }
+        });
+    }
+
+    private void Actions()
+    {
+        if (work != null)
+        {
+            Note("Operation in progress", "F9 cancels the operation. Navigation and filtering remain available.");
+            return;
+        }
+
+        var options = new List<(string Name, Action Run)>();
+        void Add(string name, Action action) => options.Add((name, action));
+        void Selected(ActionId op, bool manual = false)
+        {
+            string[] ids = selected.Count > 0 ? [..selected.Ids] : Current?.Update?.Identity != null ? [Current.Id] : [];
+            bool eula = op is ActionId.Download or ActionId.Install && !manual && MessageBox.Query(app, "EULA", "Allow WUA to accept required license terms for this selection?", "No", "Yes") == 1;
+            Apply(new(op, section) { Ids = ids, Manual = manual, AcceptEula = eula });
+        }
+
+        if (HasRows)
+        {
+            foreach (var op in new[]
+            {
+                ActionId.Download,
+                ActionId.Install,
+                ActionId.Uninstall,
+                ActionId.Hide,
+                ActionId.Unhide
+            }
+
+            )
+                Add(op.ToString(), () => Selected(op));
+            Add("Manual download", () => Selected(ActionId.Download, true));
+            Add("Manual install", () => Selected(ActionId.Install, true));
+            Add("Copy package URLs", () =>
+            {
+                if (Current?.Update is { } offer)
+                    Copy(string.Join(Environment.NewLine, offer.Downloads));
+            });
+            Add("Scan local WUA metadata", () => Apply(new(ActionId.Search, section) { Local = true, Source = source.Length > 0 ? source : null }));
+            Add("Scan existing offline CAB", () => Apply(new(ActionId.Search, section) { Offline = true }));
+            Add("Refresh CAB and scan", () => Apply(new(ActionId.Search, section) { Offline = true, RefreshCab = true }));
+        }
+
+        if (HasRows || section == Section.Applications)
+        {
+            Add("Export original package · Stage 08", () => Apply(new(ActionId.Export, section)));
+            Add("Renew package URL · Stage 08", () => Apply(new(ActionId.Renew, section)));
+        }
+
+        if (section == Section.Policies)
+            Add("Restore recorded values · Stage 09", () => Apply(new(ActionId.RestorePolicy, section)));
+        if (section == Section.Policies)
+            Add("Edit selected policy", () =>
+            {
+                if (Current is { } row && Input(row.Title + " · " + row.Kind, row.State)is { } v)
+                    Apply(new(ActionId.SetPolicy, section) { Name = row.Id, Value = v });
+            });
+        if (section == Section.Settings)
+        {
+            Add("Edit selected setting", () =>
+            {
+                if (Current is { } row && Input(row.Title + " · " + row.Kind, row.State)is { } v)
+                    Apply(new(ActionId.SetSetting, section) { Name = row.Id, Value = v });
+            });
+            Add("Import legacy wumgr.ini", () =>
+            {
+                if (Input("Path to wumgr.ini")is { Length: > 0 } v)
+                    Apply(new(ActionId.ImportSettings) { Name = v });
+            });
+        }
+
+        Add("Choose update source", PickSource);
+        Add("Register WUA source", () =>
+        {
+            if (Input("Service GUID")is { Length: > 0 } v)
+                Apply(new(ActionId.RegisterSource) { Name = v });
+        });
+        Add("Remove WUA source", () =>
+        {
+            if (Input("Registered service GUID")is { Length: > 0 } v)
+                Apply(new(ActionId.RemoveSource) { Name = v });
+        });
+        Add("Windows Update service", () =>
+        {
+            int i = Choose("wuauserv", ["Status", "Enable", "Disable"]);
+            if (i >= 0)
+                Apply(new(new[] { ActionId.ServiceStatus, ActionId.EnableService, ActionId.DisableService }[i]));
+        });
+        Add("Background jobs", () => Apply(new(ActionId.Jobs)));
+        Add("Run background check once", () => Apply(new(ActionId.BackgroundScan)));
+        Add("Schedule checks", () =>
+        {
+            string[] f = ["daily", "weekly", "monthly", "logon", "off"];
+            int i = Choose("Schedule for current user", f);
+            if (i >= 0)
+                Apply(i == 4 ? new(ActionId.CancelSchedule) : new Request(ActionId.Schedule) { Name = f[i] });
+        });
+        Add("Tools and hooks", () => Run(new(ActionId.Tools), r =>
+        {
+            if (r.Data is not IReadOnlyList<ViewRow> tools)
+            {
+                Note("Tools", r.Message);
+                return;
+            }
+
+            int i = Choose("Configured tools", tools.Select(t => t.Title).ToArray());
+            if (i >= 0)
+                Apply(new(ActionId.RunTool) { Name = tools[i].Id });
+        }, operation: false));
+        Add("Open administrator session", () => Apply(new(ActionId.Elevate)));
+        int choice = Choose("Operations", options.Select(x => x.Name).ToArray());
+        if (choice >= 0)
+            options[choice].Run();
+    }
+
+    public void Dispose()
+    {
+        closing = true;
+        app.Keyboard.KeyDown -= OnKey;
+        cancel?.Cancel();
+        try
+        {
+            work?.GetAwaiter().GetResult();
+        }
+        finally
+        {
+            cancel?.Dispose();
+        }
+
+        if (backend.Workspace.Get("hooks") == "1")
+        {
+            var tools = backend.ExecuteAsync(new(ActionId.Tools)).GetAwaiter().GetResult();
+            if (tools.Data is IReadOnlyList<ViewRow> list && list.Any(t => t.Id == "hook/OnClose"))
+            {
+                var reply = backend.ExecuteAsync(new Request(ActionId.RunHook) { Name = "OnClose", Confirmed = true }).GetAwaiter().GetResult();
+                if (reply.ExitCode != 0)
+                    Console.Error.WriteLine(reply.Message);
+            }
+        }
+    }
+
+    private sealed class Grid(IReadOnlyList<ViewRow> rows, OfferSelection selected, bool narrow, bool medium, bool grouped) : ITableSource
+    {
+        public string[] ColumnNames { get; } = narrow ? ["✓", "Title", "State"] : medium ? ["✓", "Title", "State", "Current", "Available", "KB"] : ["✓", "Title", "State", "Current", "Available", "KB", "Source", "Context", "Rule"];
+        public int Columns => ColumnNames.Length;
+        public int Rows => rows.Count;
+
+        public object this[int row, int col]
+        {
+            get
+            {
+                var r = rows[row];
+                return Safe(col switch
+                {
+                    0 => selected.Contains(r.Id) ? "●" : " ",
+                    1 => grouped && r.Update?.Category is { Length: > 0 } cat && (row == 0 || rows[row - 1].Update?.Category != cat) ? cat + " · " + r.Title : r.Title,
+                    2 => r.State + (r.Downloaded ? " · downloaded" : "") + (r.Rule?.Contains("BlackList") == true ? " · BlackList" : ""),
+                    3 => r.CurrentVersion ?? "—",
+                    4 => r.AvailableVersion ?? "—",
+                    5 => r.KB ?? "—",
+                    6 => r.Source ?? "—",
+                    7 => r.Context ?? "—",
+                    _ => r.Rule ?? "—"
+                });
+            }
+        }
+    }
+}

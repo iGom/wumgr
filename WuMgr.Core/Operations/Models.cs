@@ -17,6 +17,13 @@ public sealed record MsUpdate
         Uninstallable = 32, Exclusive = 64, Reboot = 128, AutoSelect = 256 }
 
     public UpdateIdentity? Identity { get; init; }
+    public string? CurrentDriverVersion { get; init; }
+    public string? OfferedVersion { get; init; }
+    public string? VersionSource { get; init; }
+    public string? DriverManufacturer { get; init; }
+    public string? DriverModel { get; init; }
+    public string? HardwareId { get; init; }
+    public DateTime? DriverDate { get; init; }
     public OfferKind Kind { get; init; }
     public string? HistoryServiceId { get; init; }
     public int? HistoryRevision { get; init; }

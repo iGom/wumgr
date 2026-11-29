@@ -10,6 +10,12 @@ public static class UpdateService
         return service.Status == ServiceControllerStatus.Running;
     }
 
+    public static (string Status,string StartMode) Describe()
+    {
+        using var service = new ServiceController("wuauserv");
+        return (service.Status.ToString(),service.StartType.ToString());
+    }
+
     public static void SetEnabled(bool enabled)
     {
         using var service = new ServiceController("wuauserv");
