@@ -1,0 +1,110 @@
+#Requires -Version 5.1
+param(
+    [Parameter(Mandatory)][string]$Results,
+    [switch]$ExerciseStorePolicy
+)
+$ErrorActionPreference = 'Stop'
+$work = Join-Path (Split-Path -Parent $Results) 'fixture-work'
+$null = New-Item -ItemType Directory -Path "$work\Updates","$work\Tools" -Force
+$assembly = [Reflection.Assembly]::LoadFrom((Join-Path $Results 'Release\wumgr.exe'))
+$program = $assembly.GetType('wumgr.Program', $true)
+$program.GetField('appPath').SetValue($null, $work)
+$program.GetField('wrkPath').SetValue($null, $work)
+$program.GetField('args').SetValue($null, [string[]]@())
+$outcomes = [ordered]@{}
+
+function Test-Case([string]$Name, [scriptblock]$Body) {
+    try {
+        $observed = & $Body
+        $outcomes[$Name] = @{ status = 'pass'; observed = $observed }
+    } catch {
+        $outcomes[$Name] = @{ status = 'fail'; error = $_.Exception.GetBaseException().Message }
+    }
+}
+
+Test-Case 'cachedLists' {
+    Copy-Item (Join-Path $PSScriptRoot 'fixtures\updates.ini') "$work\Updates\updates.ini"
+    Set-Content "$work\wumgr.ini" -Encoding Ascii -Value '[Options]','LoadLists=1'
+    $agent = [Activator]::CreateInstance($assembly.GetType('wumgr.WuAgent', $true), $true)
+    $lists = [ordered]@{}
+    $expected = @{mPendingUpdates='KB0000001'; mInstalledUpdates='KB0000002'; mHiddenUpdates='KB0000003'; mUpdateHistory='KBUnknown'}
+    foreach ($field in $expected.Keys) {
+        $list = $agent.GetType().GetField($field).GetValue($agent)
+        if ($list.Count -ne 1 -or $list[0].KB -ne $expected[$field]) { throw "Wrong list or KB in $field." }
+        $lists[$field] = $list[0].KB
+    }
+    $pending = $agent.mPendingUpdates[0]
+    if ($pending.Size -ne 1024 -or $pending.Title -ne 'Baseline pending' -or $pending.Downloads.Count -ne 2) { throw 'Cache fields did not round-trip.' }
+    $lists
+}
+
+Test-Case 'translation' {
+    Set-Content "$work\Translation.ini" -Encoding Unicode -Value '[pl]','cap_chk_upd=Baseline PL'
+    [wumgr.Translate]::Load('pl')
+    $label = [wumgr.Translate]::fmt('cap_chk_upd')
+    $fallback = [wumgr.Translate]::fmt('msg_running')
+    if ($label -ne 'Baseline PL' -or $fallback -ne 'Application is already running.') { throw 'Translation or English fallback differs.' }
+    @{ label = $label; fallback = $fallback }
+}
+
+Test-Case 'hooks' {
+    $flags = [Reflection.BindingFlags]'NonPublic, Static'
+    $ini = foreach ($name in 'OnStart','OnClose') {
+        "[$name]"
+        'Exec="' + $env:ComSpec + '" /d /c echo ' + $name + '>"' + $work + '\' + $name + '.txt"'
+        'Silent=1'
+    }
+    Set-Content "$work\Tools\Tools.ini" -Encoding Unicode -Value $ini
+    foreach ($name in 'OnStart','OnClose') {
+        $program.GetMethod("Exec$name", $flags).Invoke($null, $null)
+        if ((Get-Content -LiteralPath "$work\$name.txt" -Raw).Trim() -ne $name) { throw "Missing $name marker." }
+    }
+    @('OnStart','OnClose')
+}
+
+$gpo = $assembly.GetType('wumgr.GPO', $true)
+$reader = $gpo.GetMethod('GetStoreAU')
+$driver = $gpo.GetMethod('GetDriverAU')
+$storePath = 'SOFTWARE\Policies\Microsoft\WindowsStore'
+Test-Case 'policyRead' {
+    $values = Get-ItemProperty -LiteralPath "HKLM:\$storePath" -ErrorAction SilentlyContinue
+    $drivers = Get-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate' -ErrorAction SilentlyContinue
+    $actual = $reader.Invoke($null, $null)
+    $driverState = $driver.Invoke($null, $null)
+    $expectedDriver = if ($null -eq $drivers.ExcludeWUDriversInQualityUpdate) { 2 } elseif ($drivers.ExcludeWUDriversInQualityUpdate -eq 1) { 0 } else { 1 }
+    if ($actual -ne ($values.AutoDownload -eq 2) -or $driverState -ne $expectedDriver) { throw 'Readback differs from the registry.' }
+    @{ storeBlocked = $actual; driverState = $driverState }
+}
+
+if ($ExerciseStorePolicy) {
+    Test-Case 'storePolicyRoundTrip' {
+        $path = "HKLM:\$storePath"
+        $existed = Test-Path $path
+        $original = Get-ItemProperty -LiteralPath $path -ErrorAction SilentlyContinue
+        $hadValue = $null -ne $original -and $null -ne $original.PSObject.Properties['AutoDownload']
+        if ($hadValue) { $kind = (Get-Item $path).GetValueKind('AutoDownload') }
+        $setter = $gpo.GetMethod('SetStoreAU')
+        try {
+            $setter.Invoke($null, [object[]]@($true))
+            if ((Get-ItemPropertyValue $path AutoDownload) -ne 2 -or !$reader.Invoke($null, $null)) { throw 'AutoDownload=2 was not observed.' }
+            $setter.Invoke($null, [object[]]@($false))
+            if ((Get-Item $path).GetValueNames() -contains 'AutoDownload' -or $reader.Invoke($null, $null)) { throw 'AutoDownload remained set.' }
+        } finally {
+            if ($hadValue) {
+                New-ItemProperty $path -Name AutoDownload -Value $original.AutoDownload -PropertyType $kind -Force | Out-Null
+            } elseif (Test-Path $path) {
+                Remove-ItemProperty $path -Name AutoDownload -ErrorAction SilentlyContinue
+            }
+            if (!$existed -and (Test-Path $path)) {
+                $key = Get-Item $path
+                if (!$key.ValueCount -and !$key.SubKeyCount) { Remove-Item -LiteralPath $path }
+            }
+        }
+        $after = Get-ItemProperty -LiteralPath $path -ErrorAction SilentlyContinue
+        if ((Test-Path $path) -ne $existed -or $after.AutoDownload -ne $original.AutoDownload) { throw 'Original policy state not restored.' }
+        @{ set = 2; cleared = $true; restored = $true }
+    }
+} else { $outcomes.storePolicyRoundTrip = @{ status = 'not run' } }
+
+$outcomes | ConvertTo-Json -Depth 5 | Set-Content (Join-Path $Results 'legacy-data.json') -Encoding UTF8
+if ($outcomes.Values.status -contains 'fail') { exit 1 }

@@ -4,7 +4,8 @@ param(
     [string]$OutputDirectory = (Join-Path ([IO.Path]::GetTempPath()) ('WuMgr-Baseline-' + [guid]::NewGuid())),
     [string]$MSBuildPath,
     [string]$ReferenceRoot,
-    [switch]$Scan
+    [switch]$Scan,
+    [switch]$ExerciseStorePolicy
 )
 
 $ErrorActionPreference = 'Stop'
@@ -28,53 +29,12 @@ $report = [ordered]@{
     scan = @{ status = 'not run' }
 }
 
-function Invoke-WuMgrProbe([string]$Name, [string]$Arguments, [int]$TimeoutSeconds) {
-    # A console parent lets the original WinExe attach and write its own messages.
-    $log = Join-Path $results "$Name.log"
-    $batch = Join-Path $results "$Name.cmd"
-    @('@echo off', ('"%~dp0Release\wumgr.exe" ' + $Arguments + ' >"%~dp0' + $Name + '.log" 2>&1'), 'exit /b %errorlevel%') |
-        Set-Content -LiteralPath $batch -Encoding Ascii
-    $process = Start-Process $env:ComSpec -ArgumentList "/d /c $Name.cmd" -WorkingDirectory $results -WindowStyle Hidden -PassThru
-    $answer = [ordered]@{ status = 'inconclusive'; log = "$Name.log" }
-    try {
-        $timer = [Diagnostics.Stopwatch]::StartNew()
-        do {
-            $done = $process.WaitForExit(500)
-            $lines = if (Test-Path $log) { @(Get-Content -LiteralPath $log) } else { @() }
-            if ($Name -eq 'help' -and $done) {
-                $answer.exitCode = $process.ExitCode
-                $answer.sawHelp = [bool]($lines -match 'Available command line options')
-                if ($answer.exitCode -ne 0) { $answer.status = 'fail' }
-                elseif ($answer.sawHelp) { $answer.status = 'pass' }
-                break
-            }
-            if ($Name -eq 'scan') {
-                $started = $lines -match 'LOG: Searching for updates'
-                if ($started) {
-                    $err = $lines | Select-String -Pattern '0x[0-9a-fA-F]{8}' | Select-Object -Last 1
-                    if ($err) { $answer.status = 'fail'; $answer.hresult = $err.Matches[0].Value; break }
-                    $found = $lines | Select-String -Pattern 'LOG: Found (\d+) pending updates\.' | Select-Object -Last 1
-                    if ($found) {
-                        $answer.status = 'observed'
-                        $answer.pendingCount = [int]$found.Matches[0].Groups[1].Value
-                        break
-                    }
-                }
-            }
-        } while (!$done -and $timer.Elapsed.TotalSeconds -lt $TimeoutSeconds)
-        if ($answer.status -eq 'inconclusive') {
-            $answer.reason = if ($done) { 'Expected output was not observed.' } else { 'Probe timed out.' }
-        }
-    } finally {
-        if (!$process.HasExited) {
-            # Only the probe's cmd.exe and its own child processes.
-            & taskkill.exe /PID $process.Id /T /F | Out-Null
-            [void]$process.WaitForExit(5000)
-        }
-        $process.Dispose()
-        Remove-Item -LiteralPath $batch
-    }
-    return $answer
+$desktopShell = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
+function Invoke-WuMgrProbe([string]$Name) {
+    & $desktopShell -NoProfile -NonInteractive -File (Join-Path $PSScriptRoot 'Observe-WuMgr.ps1') -Results $results -Name $Name
+    $resultPath = Join-Path $results "$Name.json"
+    if (!(Test-Path $resultPath)) { throw "No evidence returned by the $Name probe." }
+    Get-Content -LiteralPath $resultPath -Raw | ConvertFrom-Json
 }
 
 try {
@@ -150,12 +110,18 @@ try {
         $build.status = 'pass'
     }
     if ($report.builds.Release.status -eq 'pass') {
-        $report.help = Invoke-WuMgrProbe 'help' '-console -help' 30
-        if ($Scan -and $admin) { $report.scan = Invoke-WuMgrProbe 'scan' '-console -update' 180 }
+        $report.help = Invoke-WuMgrProbe 'help'
+        if ($Scan -and $admin) { $report.scan = Invoke-WuMgrProbe 'scan' }
         elseif ($Scan) { $report.scan.reason = 'Original interactive startup requests elevation. Run the scan in an elevated test VM.' }
+        $policyArgs = if ($ExerciseStorePolicy) { @('-ExerciseStorePolicy') } else { @() }
+        & $desktopShell -STA -NoProfile -NonInteractive -File (Join-Path $PSScriptRoot 'Test-LegacyData.ps1') -Results $results @policyArgs
+        $fixturesExit = $LASTEXITCODE
+        $report.legacyData = Get-Content (Join-Path $results 'legacy-data.json') -Raw | ConvertFrom-Json
+        if ($fixturesExit -ne 0) { throw 'Legacy regression probe failed. See legacy-data.json.' }
     }
     if ($report.builds.Debug.status -ne 'pass' -or $report.builds.Release.status -ne 'pass') { throw 'A baseline build failed. See the Debug and Release logs.' }
     if ($report.help.status -ne 'pass') { throw 'Runtime help could not be verified. See help.log.' }
+    if ($Scan -and $admin -and !$report.scan.hresult -and $report.scan.status -ne 'observed') { throw 'Scan was inconclusive. See scan.log and scan.json.' }
 } catch {
     $report.error = $_.Exception.Message
     throw

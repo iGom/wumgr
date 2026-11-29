@@ -4,7 +4,8 @@ on:
     branches: [baseline/stage-02]
     paths:
       - .github/workflows/stage-02-baseline.yml
-      - baseline/stage-02/Collect-Baseline.ps1
+      - 'baseline/stage-02/*.ps1'
+      - 'baseline/stage-02/fixtures/**'
 
 permissions:
   contents: read
@@ -20,7 +21,7 @@ jobs:
           persist-credentials: false
       - name: Build the original Debug and Release binaries and probe the Release executable
         shell: pwsh
-        run: ./baseline/stage-02/Collect-Baseline.ps1 -OutputDirectory "$env:RUNNER_TEMP/wumgr-stage02" -Scan
+        run: ./baseline/stage-02/Collect-Baseline.ps1 -OutputDirectory "$env:RUNNER_TEMP/wumgr-stage02" -Scan -ExerciseStorePolicy
       - name: Preserve evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
