@@ -23,7 +23,7 @@
 | **02 · Baseline Build — zakończony** | Klasyczne Debug i Release z pełnego MSBuild na Windows x64, logi, SHA-256, wersje reference assemblies i typelibs, minimalne dane regresyjne i porównanie z paczką upstream. | B0 dał działający EXE. Zarejestrowano pomoc i skan Windows Update przez Release. Zakres wykonanych B1–B6, próby wymagające lokalnej VM i trwałe artefakty podano w [raporcie](baseline/stage-02/README.md). |
 | **03 · Build Environment Modernization — zakończony** | SDK-style, SDK 11.0.100, C# 15, `win-x64`, ref pack 28000.87 i minimum 26100.0. Wersjonowane referencje WUA/Task Scheduler, lockfile i CI. | Czysty restore, Debug/Release, ujemna i dodatnia kontrola CA1416, publikacja self-contained oraz statyczne sprawdzenie pakietu zakończone. Właściciel potwierdził start aplikacji, listy i 20/20 kroków na 26300.10075. Odbiór obejmuje zależności terminalowe, COM i obserwowane funkcje na systemowym ReFS bez obu aplikacji Store. [Wyniki](validation/stage-03/results.json) · [Pakiet prób](build/stage-03/MANUAL.md) |
 | **04 · Backend Refactoring — odebrany** | `WuMgr.Core` przejmuje WUA, dostawców, historię, ręczne instalatory, polityki legacy, konfigurację, logowanie i obsługę operacji. Adapter dla dotychczasowego UI umożliwia porównanie wyników podczas przenoszenia. | Formularz i diagnostyka odwołują się bezpośrednio do Core. Zestaw jednostkowy obejmuje wybór rewizji, częściowe wyniki, stare INI, anulowanie, konflikt zapisów oraz niepełny transfer. Build i publikacja self-contained zakończone, 13/13 testów jednostkowych lokalnie oraz w CI. [Wyniki Stage 04](validation/stage-04/results.json). Właściciel potwierdził 11/11 prób backendu. Dalsze przypadki F01–F15 dotyczą docelowych interfejsów. [Pakiet właściciela i mapa F01–F15](build/stage-04/MANUAL.md) |
-| **05 · CLI and TUI — implementacja zakończona** | Obowiązkowe `WuMgr.Cli` i `WuMgr.Tui`, jeden EXE, bezpośrednie wywołanie Core, dziewięć sekcji, tabele, wybór wielu pozycji, operacje i praca w tle. CLI daje JSON, verbose, dry-run, kody wyjścia i tryb nieinteraktywny. | Test procesu dla zera argumentów, poleceń i przekierowanego wyjścia. Test klawiatury i zmiany rozmiaru, parzystość wspieranych działań. Wykazać odpowiedniki funkcji F01–F15 przed wycofaniem WinForms z produktu. Przy niedostępnej możliwości widoczna jest przyczyna. |
+| **05 · CLI and TUI — implementacja zakończona** | Jeden konsolowy EXE, dziewięć sekcji Terminal.Gui, CLI z JSON, potokami i planem. Oba interfejsy wywołują Core. Szczegółowe odpowiedniki F01–F15 poniżej. | Źródła [7d28c96](https://github.com/iGom/wumgr/commit/7d28c966d9b5e8a95e2b6444146ea31afebfa18a), Release x64, 0 ostrzeżeń i błędów, 29/29 jednostkowych lokalnie i w CI. Sprawdzono pakiet self-contained, zależności PE i 12 sum manifestu. Próby użytkowe nowej rewizji mają stan `PENDING_MANUAL_VALIDATION`. [Wyniki i SHA-256](validation/stage-05/results.json) · [Pakiet prób](build/stage-05/MANUAL.md) |
 | **06 · Native DCAT and AppX/MSIX** | Searcher z `ssOthers` i GUID DCAT, metadane online i lokalne, AppCategoryID/CategoryIDs, dokładny Update ID i rewizja. Graf z rolami Install/Bundle/Content i zależnościami, inwentarz pakietów, typów, PFN i znanych Product ID. | Wzorzec R1 odnajduje właściwy liść i frameworki. Dodatkowe przypadki obejmują URL rodzica, współdzielone dzieci, brak metadanych i brak wiarygodnego Product ID. Na Windows przynajmniej jeden odczyt na koncie użytkownika bez aplikacji Store. Wyniki dostępne w CLI i TUI. |
 | **07 · User Context and Search Scopes** | MachineOnly i CurrentUserOnly, jawna agregacja dla widoku łącznego, widoczność per konto w granicach API, registered/staged/provisioned. Rozdzielenie użytkownika inicjującego i wykonującego. | N1. Porównać konto standardowe, admina z tokenem zwykłym i podniesionym, elewację innymi poświadczeniami oraz SYSTEM. Każdy wynik wskazuje kontekst. Brak uprawnienia lub niewspierany zakres ma rozpoznawalny status. |
 | **08 · Download, Export and Installation** | Selektywny transfer, `IsForced`, ponowny odczyt dynamicznych URL, `CopyFromCache` liści, walidacja tożsamości, manifestu, hashy i zaufania podpisu. Osobna instalacja z zależnościami, zachowanie formatu APPX/MSIX i obu typów bundle. | N2–N3. Wykazać eksport bez instalatora, rozpoznanie mapy jako metadanych, zachowanie przerwanego transferu, brak nadpisania innej wersji i stan po instalacji odczytany z Windows. Wymienić formaty faktycznie przetestowane. |
@@ -51,15 +51,23 @@
 
 Właściciel odebrał backend Stage 04. Poniższe przypadki dotyczą CLI/TUI i dalszych mechanizmów. Każdy szczegół bez obserwacji ma stan `PENDING_MANUAL_VALIDATION`. Końcowa regresja przypada na Stage 10.
 
-| Zakres | Etapy funkcjonalne i odbiór |
-|---|---|
-| F01–F04 · źródła, listy, CAB, historia | 05 prezentacja i wybór źródła, 06 DCAT, 07 zakresy, 10 końcowy skan CAB i regresja |
-| F05–F07 · transfer, instalacja, usuwanie | 05 wybór i potwierdzenie operacji, 08 pakiety i skutki, 10 regresja |
-| F08 · ukrycie i reguły KB | 05 reguły i wybór, 09 polityki i niezależność ukrycia, 10 regresja |
-| F09 · interakcja | 05 klawiatura, filtry, szczegóły i potoki, 10 porównanie wyników |
-| F10–F11 · polityki i usługi | 05 istniejące operacje, 09 stan i odwracanie, 10 kontrolowane próby |
-| F12–F13 · tło, harmonogram, tożsamość | 05 terminal i zadania, 07 kontekst, 10 regresja |
-| F14–F15 · ustawienia, tłumaczenia, reguły i narzędzia | 05 migracja i użycie w terminalu, 10 regresja |
+| ID | Odpowiednik wdrożony w terminalu | Dalsza szczegółowa walidacja |
+|---|---|---|
+| F01 | Wybór, lista i rejestracja źródeł WUA · F4, `sources`, `--source` | 05 prezentacja i wybór, 06 usługa DCAT, 10 rejestracja i odtworzenie stanu źródeł |
+| F02 | Widoki Updates, Drivers, Installed, Hidden, skan lokalny/online i zastąpione rewizje | 05 listy i filtry, 07 zakresy, 10 końcowa zgodność zbiorów |
+| F03 | Oddzielny skan CAB i odświeżenie przez `--cab` i `--refresh-cab`. Tożsamość offline zawiera skrót katalogu | 10 pełny skan i cykl rejestracji CAB z przełączeniem na inne źródło |
+| F04 | History w obu interfejsach. Szczegóły zdarzeń, rewizja, klient oraz HRESULT | 05 prezentacja, 10 korelacja zdarzeń i powtarzających się rewizji |
+| F05 | Wybór wielu ID, osobny download i jawna instalacja po pobraniu, zgoda EULA i anulowanie | 05 plan/wybór, 08 transfer, efekty instalacji i częściowe wyniki, 10 regresja |
+| F06 | Ręczny transfer i instalatory, URL w szczegółach, kopiowanie przez F6 | 08 pliki, rodzaje ładunków, eksport, błąd i przerwanie, 10 regresja |
+| F07 | Jawne odinstalowanie kwalifikującego się KB i wynik WUSA | 08 efekt i ponowny odczyt stanu pakietu, 10 regresja |
+| F08 | WUA hide/unhide według pełnego ID oraz niezależne reguły KB | 05 prezentacja i wybór, 09 stan konkretnej oferty i polityki PFN, 10 regresja |
+| F09 | Filtr, sortowanie według typu, grupowanie, wybór, kopiowanie, szczegóły i wyniki | 05 rzeczywista klawiatura, potok i rozmiar terminala, 10 spójność obu interfejsów |
+| F10 | Odczyt, plan i zapis dotychczasowych ustawień AU, sterowników, Store i dostępu | 05 odczyt/plan, 09 GPO/CSP, odwracanie oraz zmierzony efekt, 10 regresja |
+| F11 | Stan i tryb startu wuauserv, akcje SCM i dotychczasowe opcje usług AU | 05 odczyt SCM, 09 skutki zmiany usług i powrót do stanu wejściowego, 10 regresja |
+| F12 | Zadanie okresowe/logowania, bezczynność, opcjonalne powiadomienie i historia zadań dostępna po zamknięciu TUI | 10 rzeczywiste wyzwolenie, powiadomienie i odczyt wyniku po powrocie do terminala |
+| F13 | Proces asInvoker, jawna sesja administratora, kontrola SID i zadanie na zwykłym tokenie | 07 konta, inne poświadczenia i SYSTEM, 10 regresja uprawnień |
+| F14 | Import wumgr.ini, odczyt cache legacy, reguł KB i kluczy Translation.ini | 05 ustawienia i cache, 10 zachowanie danych właściciela, tłumaczeń i reguł |
+| F15 | Lista i uruchamianie narzędzi z Tools, jawne i opcjonalne hooki start/koniec na koncie użytkownika | 10 konfiguracja właściciela, katalog roboczy, moment i skutek wywołania |
 
 ## Kolejne checkpointy
 

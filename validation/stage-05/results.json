@@ -1,0 +1,191 @@
+{
+  "stage": 5,
+  "implementation": "COMPLETED",
+  "ownerRuntime": "PENDING_MANUAL_VALIDATION",
+  "sourceCommit": "7d28c966d9b5e8a95e2b6444146ea31afebfa18a",
+  "sourceTree": "3a21c15e2b204d69a898ba637d25b9ad5ff82c0d",
+  "acceptedStage04Backend": "b3ec6f572bc16637a5191c48e3e479d2cf233d6b",
+  "workflow": {
+    "run": 46323609580,
+    "job": 141537217301,
+    "conclusion": "success",
+    "runner": "windows-2025",
+    "source": "7d28c966d9b5e8a95e2b6444146ea31afebfa18a",
+    "tree": "3a21c15e2b204d69a898ba637d25b9ad5ff82c0d",
+    "evidence": {
+      "kind": "evidence",
+      "name": "stage05-build-evidence",
+      "id": 15334778657,
+      "digest": "sha256:6bd2c3aed74674b15462030694d524d6d2604f0144b57dca4ff02eb85bebc86a",
+      "size": 3143
+    },
+    "binaries": {
+      "kind": "binaries",
+      "name": "WuMgr-Stage05-win-x64",
+      "id": 15334982905,
+      "digest": "sha256:6dbc50cb11634ceac71a1d7cc44f2998c45edd590e3f838baa33b9768115a686",
+      "size": 50446024
+    }
+  },
+  "build": {
+    "runner": "Windows x64",
+    "configuration": "Release",
+    "sdk": "11.0.100",
+    "target": "net11.0-windows10.0.28000.0",
+    "supportedOSPlatformVersion": "10.0.26100.0",
+    "rid": "win-x64",
+    "warnings": 0,
+    "errors": 0,
+    "CA1416": "error; zero findings",
+    "lockedRestore": "PASS",
+    "publish": "PASS"
+  },
+  "unitTests": {
+    "passed": 29,
+    "total": 29,
+    "runs": [
+      "local Linux x64 managed data/contract tests",
+      "Windows CI managed data/contract tests"
+    ],
+    "cases": [
+      "Legacy fixture includes all four states",
+      "Legacy repeated KB, encoding, long metadata, large size and HRESULT",
+      "Cache preserves revisions, sources, users, history and original INI",
+      "Competing and stale writers preserve complete snapshots",
+      "Failed, aborted and skipped WUA indices map to submitted identities",
+      "Exclusive installations preserve selection order in separate batches",
+      "Conflicting operations return Busy, cancellation and errors release the gate",
+      "Failed HTTP response does not promote a stale package",
+      "Canceled or truncated response leaves original bytes and no temporary file",
+      "A failed second payload leaves only the completed revision installable",
+      "Server-supplied paths and Windows device names remain inside the package folder",
+      "Installer failure, restart required and restart initiated retain their exit codes",
+      "Only confirmed per-revision WUA results change the displayed state",
+      "Dispatch separates terminal, redirected empty invocation and all argument lists",
+      "CLI help and global options preserve JSON verbosity and noninteractive intent",
+      "Redirected, JSON and explicitly noninteractive requests propagate quiet installer intent",
+      "CLI rejects malformed and inapplicable options",
+      "Offer keys round-trip service, CAB digest, revision, scope and SID",
+      "Multiple selections deduplicate and reject mixed source, scope or user",
+      "Download-only and installation plans retain different phases and explicit EULA",
+      "Policy choices, scheduled day/hour and settings are checked before execution",
+      "Unavailable application and export routes have stable capability codes",
+      "History identities preserve repeated events and saved rows cannot become live selections",
+      "Driver version provenance uses only one unambiguous offered version from old caches",
+      "Current driver version requires agreement across all matching device reads",
+      "Typed sort, token filters, category grouping and selection survive reordered rows",
+      "Process contract distinguishes partial, busy, cancellation, denial and absent services",
+      "Legacy source, CAB and hook aliases map to typed requests",
+      "Confirmation policy covers all mutation families and leaves cached reads unprompted"
+    ]
+  },
+  "package": {
+    "file": "WuMgr-Stage05-win-x64.zip",
+    "sha256": "74823939d3b734ba82fb1bc739485866d3d2cf5ac300a13112e9155a466e1e97",
+    "bytes": 50445647,
+    "archiveMembers": 239,
+    "manifestEntriesChecked": 12,
+    "zipCRC": "PASS",
+    "appHost": "AMD64 Windows console subsystem",
+    "frameworks": [
+      {
+        "name": "Microsoft.NETCore.App",
+        "version": "11.0.0"
+      }
+    ],
+    "files": {
+      "app/wumgr.exe": "B8CA979EDD6660E52D8936F5DD6F5657E652C71D86FEA5DC2718DEF83AFEBCB6",
+      "app/wumgr.dll": "C7337770FDA2735295C72B2179AD547B129ACF8A02FB217BB1B69A2B3C5BFF8F",
+      "app/WuMgr.Core.dll": "37A8EBD83B62F91D3E4EBD5AAE0D81E80E671D12BF70A06F876D5438B9F4D2DF",
+      "app/WuMgr.Tui.dll": "075C4CFDAB6B6DF29F661DB87E033BBB8A7883CC54DE1B3958060C54485F93F2",
+      "app/Terminal.Gui.dll": "649BCF3337F45A3DCDEAE7F65125DAB557CAA4B6891903CDCD03297B64FA59D3",
+      "app/Spectre.Console.dll": "4F116678C1A711850FC20778098E19BDC2C1F7E6B27B21B82E1CE0443194157C",
+      "app/wumgr.deps.json": "907002E4CE77CD44843AECCCCACCAB480129AE3D0B253FBD6006CEF670FD0038",
+      "app/wumgr.runtimeconfig.json": "F794D1E73FF9BD05454BADAAAC2B8AD9AEBCE7F8E94BCDFF45549D20DCF19F45",
+      "Invoke-ManualValidation.ps1": "2102086867DA4C9C2B60F066BEBF44E2C1FFAD7C5B57960975E8A8DF4E9D3FF4",
+      "MANUAL.md": "9ECFCD721FA7980A463D474A81B3936C16AACCB8A3559A67BD3F2A1B3B03DF37",
+      "CLI.md": "8C8692B7F08EFA0B31A9CA8FF76A8017060FB57CCAA169E5018F369DF668C2F5",
+      "LICENSE": "0B383D5A63DA644F628D99C33976EA6487ED89AAA59F0B3257992DEAC1171E6B"
+    },
+    "metadata": [
+      {
+        "name": "wumgr",
+        "machine": "Amd64",
+        "embedded": {},
+        "references": [
+          "Spectre.Console",
+          "System.Collections",
+          "System.Console",
+          "System.Linq",
+          "System.Runtime",
+          "System.Text.Encoding.Extensions",
+          "System.Text.Json",
+          "WuMgr.Core",
+          "WuMgr.Tui"
+        ]
+      },
+      {
+        "name": "WuMgr.Tui",
+        "machine": "Amd64",
+        "embedded": {},
+        "references": [
+          "System.Collections",
+          "System.Collections.Immutable",
+          "System.Console",
+          "System.Drawing.Primitives",
+          "System.Linq",
+          "System.ObjectModel",
+          "System.Runtime",
+          "System.Text.Json",
+          "Terminal.Gui",
+          "WuMgr.Core"
+        ]
+      },
+      {
+        "name": "WuMgr.Core",
+        "machine": "Amd64",
+        "embedded": {
+          "TaskScheduler": 24,
+          "WUApiLib": 63
+        },
+        "references": [
+          "Microsoft.CSharp",
+          "Microsoft.Win32.Primitives",
+          "Microsoft.Win32.Registry",
+          "System.Collections",
+          "System.Collections.Immutable",
+          "System.Collections.NonGeneric",
+          "System.Diagnostics.Process",
+          "System.IO.Compression.ZipFile",
+          "System.Linq",
+          "System.Linq.Expressions",
+          "System.Memory",
+          "System.Net.Http",
+          "System.Runtime",
+          "System.Runtime.InteropServices",
+          "System.Security.AccessControl",
+          "System.Security.Cryptography",
+          "System.Security.Principal.Windows",
+          "System.ServiceProcess.ServiceController",
+          "System.Text.Encoding.CodePages",
+          "System.Text.Json",
+          "System.Text.RegularExpressions",
+          "System.Threading"
+        ]
+      }
+    ]
+  },
+  "owner": {
+    "target": "Modified Windows 11 IoT Enterprise LTSC 2024 x64, system C: ReFS, without Microsoft Store / Store Purchase App",
+    "CLIProcessAndStreams": "PENDING_MANUAL_VALIDATION",
+    "terminalSession": "PENDING_MANUAL_VALIDATION",
+    "procedure": "../../build/stage-05/MANUAL.md",
+    "sourceStage06": "not started"
+  },
+  "priorBuild": {
+    "source": "2ec166e74817ad2c3aa9f050eeedac5215c7e696",
+    "workflow": 46323107715,
+    "unitTests": 27,
+    "reasonForNewBuild": "Forward noninteractive execution to native installers, isolate subprocess output and require complete agreement across matching device version reads."
+  }
+}

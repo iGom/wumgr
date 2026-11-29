@@ -1,6 +1,6 @@
 # WuMgr · punkt wznowienia
 
-**Stage 05 wdrożony w gałęzi `feature/stage-05`. Stage 04 zakończony i odebrany w zakresie backendu. Walidacja właściciela 11/11 PASS na głównym LTSC/ReFS. Testy jednostkowe 13/13 PASS. Stage 03 zakończony i odebrany na 26300.10075.** Punkty wejścia to [checkpoint Stage 02](https://github.com/iGom/wumgr/commit/0ca0c1e6c76aa9e45a06d95a997dee8a5fb5e004) i [decyzja architektoniczna 0eaba9e](https://github.com/iGom/wumgr/commit/0eaba9ef306af2a0a1978d279a9661704c08aa55).
+**Stage 05 zakończony implementacyjnie w `feature/stage-05`. Windows CI i jednostkowe 29/29 PASS, uruchomienia CLI/TUI oczekują na walidację właściciela. Backend Stage 04 odebrano po 11/11 próbach na LTSC/ReFS. Stage 03 odebrano na 26300.10075.** Punkty wejścia to [checkpoint Stage 02](https://github.com/iGom/wumgr/commit/0ca0c1e6c76aa9e45a06d95a997dee8a5fb5e004) i [decyzja architektoniczna 0eaba9e](https://github.com/iGom/wumgr/commit/0eaba9ef306af2a0a1978d279a9661704c08aa55).
 
 | Element | Trwały punkt odniesienia |
 |---|---|
@@ -43,7 +43,7 @@ Kod pochodzi z [85d1511](https://github.com/iGom/wumgr/commit/85d15115427b7c23ee
 
 [Wyniki i sumy](validation/stage-03/results.json) · [Pełne tekstowe logi w repozytorium](validation/stage-03/build-logs.zip) · [Build i binlogi w Actions](https://github.com/iGom/wumgr/actions/runs/46309042305) · [Zestaw dla właściciela](https://github.com/iGom/wumgr/actions/runs/46309042305/artifacts/15329390852) · [Instrukcja i oczekiwane wyniki](build/stage-03/MANUAL.md)
 
-Wersja przejściowa zachowuje formularz i Dispatcher. Zastąpiono wycofane API menu, grup ListView i ACL odpowiednikami .NET, przeniesiono ustawienie DPI oraz wskazano `wumgr.exe` przy rejestracji autostartu i zadań. Stage 04 wydzieli Core. Stage 05 zastąpi formularz. Obecny projekt `WuMgr.Tests` dostarcza wykonywalną diagnostykę do użytku właściciela.
+Wersja przejściowa zachowuje formularz i Dispatcher. Zastąpiono wycofane API menu, grup ListView i ACL odpowiednikami .NET, przeniesiono ustawienie DPI oraz wskazano `wumgr.exe` przy rejestracji autostartu i zadań. Stage 04 następnie wydzielił Core, a Stage 05 zastąpił formularz. Projekt `WuMgr.Tests` dostarcza wykonywalną diagnostykę do użytku właściciela.
 
 **Odtworzenie kompilacji.** W czystym checkout z Git, stabilnym SDK .NET 11 x64 z pasma 11.0.1xx oraz PowerShell 7 na Windows uruchomić z katalogu rozwiązania:
 
@@ -55,7 +55,7 @@ Wynik trafia do `artifacts/stage-03/`. Skrypt zapisuje ZIP, SHA-256 i logi, w ty
 
 ## Walidacja właściciela na 26300.10075
 
-**Stage 03 zakończony — PASS na systemowym ReFS.** Główna konfiguracja projektu to zmodyfikowany Windows 11 IoT Enterprise LTSC 2024 x64 z eKB 26H2, build `26300.10075`, systemowy wolumin `C:` na ReFS, bez `Microsoft.WindowsStore` i `Microsoft.StorePurchaseApp`. Binaria z `85d1511` działały z runtime .NET 11.0.0. Diagnostykę uruchomiono z podniesionym tokenem w MTA. Cztery SHA-256 zgadzają się z binariami, manifestem i checkpointem `852c1d2`. Wszystkie 20 kroków ma zgodne pary w dzienniku JSONL. Pomoc i diagnostyka zwróciły kod 0. Właściciel uruchomił także właściwy formularz i sprawdził listy. Dwa skany aplikacji wypisały po 20 tytułów i po 0 oczekujących. Log CAB kończy się po rozpoczęciu skanu. Menu zasobnika/systemowe i końcowy wynik skanu CAB mają osobny status funkcjonalny `PENDING_MANUAL_VALIDATION`. [Pomiar](validation/stage-03/owner-26300.10075/probe.json) · [Log aplikacji z rozmowy, z anonimową ścieżką profilu](validation/stage-03/owner-26300.10075/application.txt)
+**Stage 03 zakończony — PASS na systemowym ReFS.** Główna konfiguracja projektu to zmodyfikowany Windows 11 IoT Enterprise LTSC 2024 x64 z eKB 26H2, build `26300.10075`, systemowy wolumin `C:` na ReFS, bez `Microsoft.WindowsStore` i `Microsoft.StorePurchaseApp`. Binaria z `85d1511` działały z runtime .NET 11.0.0. Diagnostykę uruchomiono z podniesionym tokenem w MTA. Cztery SHA-256 zgadzają się z binariami, manifestem i checkpointem `852c1d2`. Wszystkie 20 kroków ma zgodne pary w dzienniku JSONL. Pomoc i diagnostyka zwróciły kod 0. Właściciel uruchomił także właściwy formularz i sprawdził listy. Dwa skany aplikacji wypisały po 20 tytułów i po 0 oczekujących. Log CAB kończy się po rozpoczęciu skanu. Historyczny log nie obejmuje końcowego wyniku skanu CAB ani obsługi menu. Dalsza regresja dotyczy odpowiedników w terminalu i końcowego skanu CAB. [Pomiar](validation/stage-03/owner-26300.10075/probe.json) · [Log aplikacji z rozmowy, z anonimową ścieżką profilu](validation/stage-03/owner-26300.10075/application.txt)
 
 ## Stage 04 · Backend Refactoring
 
@@ -64,7 +64,7 @@ Gałąź `refactor/stage-04` wychodzi z [zapisu pomiarów fe1d123](https://githu
 - `UpdateManager` obsługuje źródła, skany, historię i operacje na pełnej tożsamości oferty. Zwrot zawiera wynik całej operacji i poszczególnych rewizji, HRESULT, kod instalatora oraz stan restartu. Formularz deleguje operacje do tego API. Historyczne narzędzia, harmonogram i zasobnik są jeszcze w aplikacji przejściowej.
 - Stary plik cache pozostaje czytelny i zachowuje bajty. Nowy cache JSON rozróżnia oferty według źródła, ID, rewizji, zakresu i SID czytającego. Historia ma osobne rekordy. Działanie na ofercie wymaga świeżego skanu.
 - Tylko jawne polecenie instalacji w formularzu łączy pobranie i instalację. Błąd pobrania, niepełna partia lub anulowanie kończy ten ciąg. Wyniki procesów zewnętrznych i wymagany restart trafiają do logu. Stan po instalatorze zewnętrznym wymaga odświeżenia skanu.
-- Dozwolony zestaw jednostkowy to wyłącznie `WuMgr.UnitTests`. `WuMgr.Tests` jest binarium diagnostycznym właściciela. Nowe wejście `--stage04` używa tego samego backendu co formularz. [Instrukcja i wszystkie F01–F15](build/stage-04/MANUAL.md) · [Zasady wykonawców](AGENTS.md)
+- Dozwolony zestaw jednostkowy to wyłącznie `WuMgr.UnitTests`. `WuMgr.Tests` jest binarium diagnostycznym właściciela. Nowe wejście `--stage04` używa tego samego backendu co formularz. [Archiwalna instrukcja Stage 04](build/stage-04/MANUAL.md) · [Zasady wykonawców](AGENTS.md)
 
 ### Wyniki kompilacji i przekazanie pakietu
 
@@ -82,6 +82,14 @@ Gałąź `refactor/stage-04` wychodzi z [zapisu pomiarów fe1d123](https://githu
 
 Punktem wejścia jest [odbiór backendu b3ec6f5](https://github.com/iGom/wumgr/commit/b3ec6f572bc16637a5191c48e3e479d2cf233d6b). Przeniesiono produkcyjny punkt wejścia na konsolowy `wumgr.exe`. CLI i TUI korzystają bezpośrednio z `WuMgr.Core`. Wycofany formularz jest dostępny w historii. Polecenia, przykłady, kody procesu, obsługa potoków, katalogów danych i skrótów są zebrane w [CLI.md](build/stage-05/CLI.md).
 
+| Weryfikacja Stage 05 | Wynik |
+|---|---|
+| Źródła i CI | [7d28c96](https://github.com/iGom/wumgr/commit/7d28c966d9b5e8a95e2b6444146ea31afebfa18a), [Windows CI 46323609580](https://github.com/iGom/wumgr/actions/runs/46323609580), SDK 11.0.100 i `win-x64`. |
+| Build i testy | Locked restore, Release i publish self-contained przeszły. 0 ostrzeżeń, 0 błędów, CA1416 jako błąd od 26100.0. Lokalne i CI 29/29 dozwolonych testów jednostkowych, w tym 16 nowych przypadków terminalowych. |
+| Pakiet | [WuMgr-Stage05-win-x64.zip i SHA256SUMS.txt](https://github.com/iGom/wumgr/actions/runs/46323609580/artifacts/15334982905), 50445647 bajtów, 239 wpisów. SHA-256 ZIP `74823939d3b734ba82fb1bc739485866d3d2cf5ac300a13112e9155a466e1e97`. CRC i 12/12 hashy manifestu zgodne. |
+| Graf produktu | Odczyt tabel PE potwierdził host konsolowy AMD64, CLI → TUI i Core, TUI → Core. WUA i Task Scheduler osadzone w Core. Pakiet zawiera .NETCore.App 11.0.0, Terminal.Gui 2.6.0, Spectre.Console 0.57.2. |
+| Dowody | [Wyniki, metadane PE i manifest](validation/stage-05/results.json) · [Oryginalne logi CI i manifest](validation/stage-05/build-logs.zip). |
+
 Nowe próby Windows otrzymują status `PENDING_MANUAL_VALIDATION`. Jedna sesja właściciela na głównym LTSC/ReFS obejmuje 15 prób CLI oraz 6 obserwacji TUI. Pełna regresja F01–F15 jest przypisana do końcowych interfejsów i właściwych etapów. [Instrukcja](build/stage-05/MANUAL.md) · [Zakres odbioru](ROADMAP.md#dalsza-walidacja-f01f15)
 
-Po zamknięciu checkpointu Stage 05 kolejnym etapem przewidzianym w roadmapie jest Stage 06. Jego podstawą pozostaje istniejący raport R1 z tożsamością, grafem i hashami pakietów. W tym checkpoincie zapisano interfejs dostępności Applications.
+Ostatnia poprawka obejmuje ciche instalacje w automatyzacji, odseparowanie odziedziczonych strumieni procesów i jednoznaczność wersji urządzeń. Kolejnym etapem przewidzianym w roadmapie jest Stage 06. Jego podstawą pozostaje istniejący raport R1 z tożsamością, grafem i hashami pakietów. W tym checkpoincie zapisano interfejs dostępności Applications.

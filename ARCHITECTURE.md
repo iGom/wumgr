@@ -9,7 +9,7 @@
 | `WuMgr.Cli` | Konsolowy EXE, punkt wejścia, złożenie usług, parser, formatowanie danych dla ludzi i maszyn. Dla `args.Length == 0` otwiera TUI w tym samym procesie. Pomoc działa bez inicjalizacji WUA. | `WuMgr.Core`, `WuMgr.Tui` jako biblioteka i Spectre.Console dla tekstu w terminalu. JSON przez `System.Text.Json`. |
 | `WuMgr.Tui` | Sesja Terminal.Gui, stan zaznaczeń, tabele, szczegóły, formularze i prezentacja zdarzeń operacji. | `WuMgr.Core` i Terminal.Gui. Widok wywołuje usługi jako metody .NET. |
 | `WuMgr.Core` | Kontrakty, przypadki użycia, modele, WUA/DCAT, AppX, polityki, archiwum, konfiguracja, diagnostyka oraz kontrola uprawnień. | BCL i interfejsy Windows. Biblioteki renderujące oraz Dispatcher pozostają w warstwie prezentacji lub w historycznej wersji referencyjnej. |
-| `WuMgr.Tests` | Testy logiki, adapterów na Windows, CLI jako procesu i TUI z wejściem klawiaturowym. Te same dane testowe dla obu prezenterów. | Projekty produkcyjne stosownie do rodzaju testu. Jedno środowisko testów .NET, wybrane przy modernizacji. |
+| `WuMgr.Tests` | Wykonywalna diagnostyka Windows dla właściciela. Odbiór procesów CLI/TUI używa opublikowanego produktu i skryptu Stage 05. | Projekty produkcyjne stosownie do rodzaju testu. Projekt diagnostyczny jest budowany oddzielnie od pakietu CLI/TUI. |
 | `WuMgr.UnitTests` | Jednostkowe testy modeli, cache, planowania i transferów z kontrolowanymi danymi. | Core. Dozwolony, jawnie wskazany zestaw automatyczny. |
 
 ## Implementacja Stage 05
@@ -18,7 +18,7 @@
 
 Tabela TUI używa modelu `ViewRow`; zmiana kolejności i filtra zachowuje wybór według pełnego ID. Odrębne ID historii zachowują także wielokrotne zdarzenia. Odczyt zapisanych danych i operacja na żywej rewizji mają osobne ścieżki. Program zachowuje zgodność odczytu cache Stage 04; pole wersji sterownika może być nieznane. Dla ofert kierowanych do kilku urządzeń bieżąca wersja wymaga zgodnych odczytów. Nazwa źródła bądź URL nie stanowią identyfikatora do wykonania operacji.
 
-Zwykły token zachowuje kontekst wejściowy. Osobne polecenie elewacji otwiera nową sesję; mutacje weryfikują SID i zakres przed przekazaniem wyboru do WUA. Harmonogram zapisuje zadanie za pomocą natywnego Task Scheduler dla zalogowanego konta i zwykłego tokenu. Wynik skanu jest dostępny z obu interfejsów po zamknięciu terminala. Pliki Tools i opcjonalne hooki pracują na zwykłym tokenie. Szczegółowe porównanie kontekstów przypisano do Stage 07.
+Zwykły token zachowuje kontekst wejściowy. Osobne polecenie elewacji otwiera nową sesję; mutacje weryfikują SID i zakres przed przekazaniem wyboru do WUA. CLI przekazuje tryb nieinteraktywny również przy JSON lub przekierowaniu. WUA otrzymuje ForceQuiet i wyłączenie pytań o źródło, WUSA dostaje /quiet. Podprocesy instalacyjne mają osobne strumienie. Harmonogram zapisuje zadanie za pomocą natywnego Task Scheduler dla zalogowanego konta i zwykłego tokenu. Wynik skanu jest dostępny z obu interfejsów po zamknięciu terminala. Pliki Tools i opcjonalne hooki pracują na zwykłym tokenie. Szczegółowe porównanie kontekstów przypisano do Stage 07.
 
 WinForms zachowano jako historyczne źródło porównawcze. Produkcyjny graf projektu tworzą wyłącznie CLI, TUI i Core. [Polecenia i skróty](build/stage-05/CLI.md) · [Zgrupowane próby nowego produktu](build/stage-05/MANUAL.md)
 
