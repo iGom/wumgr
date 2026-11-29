@@ -100,8 +100,11 @@ Test-Case 'manualDownload' {
         $clock = [Diagnostics.Stopwatch]::StartNew()
         while ($agent.IsBusy() -and $clock.Elapsed.TotalSeconds -lt 15) { [Windows.Forms.Application]::DoEvents(); Start-Sleep -Milliseconds 15 }
         $file = Get-Item -LiteralPath "$work\Updates\KB0000099\baseline.txt"
-        if ($agent.IsBusy() -or [Convert]::ToBase64String([IO.File]::ReadAllBytes($file.FullName)) -ne [Convert]::ToBase64String($bytes)) { throw 'Transfer or content mismatch.' }
-        @{ request = $request; bytes = $file.Length; sha256 = (Get-FileHash $file.FullName).Hash; installRequested = $false }
+        $received = [IO.File]::ReadAllBytes($file.FullName)
+        if ($agent.IsBusy() -or [Convert]::ToBase64String($received) -ne [Convert]::ToBase64String($bytes)) { throw 'Transfer or content mismatch.' }
+        $hasher = [Security.Cryptography.SHA256]::Create()
+        try { $hash = [BitConverter]::ToString($hasher.ComputeHash($received)).Replace('-', '') } finally { $hasher.Dispose() }
+        @{ request = $request; bytes = $file.Length; sha256 = $hash; installRequested = $false }
     } finally { if ($client) { $client.Dispose() }; $server.Stop() }
 }
 
