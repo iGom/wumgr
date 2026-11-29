@@ -2,6 +2,8 @@
 
 **Stan na koniec Stage 01, 29 listopada 2026.** Istnieje udokumentowany udany eksport oryginalnego Gaming Services z DCAT na zmodyfikowanym LTSC z systemowym ReFS i bez aplikacji Store. Osiągnięto go przez WUA COM w sesji użytkownika. Klasycznego WuMgr ani przyszłego EXE nie uruchomiono w ramach tego audytu.
 
+**Pomiar Stage 02.** Oryginalny WuMgr `1.1.2` zbudowano i uruchomiono na runnerze Windows Server 2022 Datacenter x64, build `20348.5870`. Wyniki dotyczą klasycznej aplikacji .NET Framework 4.6.1. Weryfikację nowej aplikacji na klienckim Windows 11 build 26100 zaplanowano w macierzy poniżej. [Wyniki i artefakty B0–B6](baseline/stage-02/README.md)
+
 ## Zakres wsparcia
 
 | Przedmiot | Decyzja lub wynik | Zakres potwierdzenia |

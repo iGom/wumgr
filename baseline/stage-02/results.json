@@ -1,0 +1,145 @@
+{
+  "source": {
+    "commit": "2f02767cc1b7882cb2f913cc2a5ab5cfed733203",
+    "tree": "cf95ea5832f023806b2f9fb4ff9723b2d21085f8"
+  },
+  "harnessCommit": "2df304c2aff6d16975d1291c71869cccc5683a15",
+  "run": "https://github.com/iGom/wumgr/actions/runs/46306668504",
+  "startedUtc": "2026-11-29T20:28:22.1661623Z",
+  "finishedUtc": "2026-11-29T20:29:25.0164540Z",
+  "host": {
+    "product": "Windows Server 2022 Datacenter",
+    "edition": "ServerDatacenter",
+    "build": "20348.5870",
+    "os64Bit": true,
+    "collector64Bit": true,
+    "elevated": true,
+    "powershell": "7.6.10",
+    "runnerImage": "20261123.376.1"
+  },
+  "msbuild": {
+    "version": "17.14.60.43110",
+    "path": "C:\\Program Files\\Microsoft Visual Studio\\2022\\Enterprise\\MSBuild\\Current\\Bin\\MSBuild.exe"
+  },
+  "referencePackage": {
+    "url": "https://api.nuget.org/v3-flatcontainer/microsoft.netframework.referenceassemblies.net461/1.0.3/microsoft.netframework.referenceassemblies.net461.1.0.3.nupkg",
+    "sha256": "BD52289E5FB8765090BB189B399A06477A350C0863018A455B5E5D9E45298CC9"
+  },
+  "referenceAssemblies": {
+    "sha256": "D4954270C20F362912CAF146082D09C352914DDD7B7CD5116842A2707AF81BBB",
+    "path": "D:\\a\\_temp\\wumgr-stage02\\net461\\build\\.NETFramework\\v4.6.1\\mscorlib.dll"
+  },
+  "tlbimp": {
+    "version": "4.8.9037.0 built by: NET481REL1",
+    "path": "C:\\Program Files (x86)\\Microsoft SDKs\\Windows\\v10.0A\\bin\\NETFX 4.8.1 Tools\\TlbImp.exe"
+  },
+  "builds": {
+    "Debug": {
+      "status": "pass",
+      "exitCode": 0,
+      "log": "Debug.log",
+      "sha256": "6D925ED0537B2E2C50BDF0B54992CEBA2F58B19046E879FB9728044B0AA7F01B",
+      "fileVersion": "1.1.2",
+      "bytes": 382464,
+      "warnings": 7,
+      "errors": 0,
+      "warningCodes": [
+        "MSB3305"
+      ]
+    },
+    "Release": {
+      "status": "pass",
+      "exitCode": 0,
+      "log": "Release.log",
+      "sha256": "6688DCF89D9C11F6B1E115CE2A7E698E241DB106EA7C501CE6B6BEC697C8C586",
+      "fileVersion": "1.1.2",
+      "bytes": 371200,
+      "warnings": 7,
+      "errors": 0,
+      "warningCodes": [
+        "MSB3305"
+      ]
+    }
+  },
+  "help": {
+    "status": "pass",
+    "log": "help.log",
+    "exitCode": 0,
+    "sawHelp": true
+  },
+  "scan": {
+    "status": "observed",
+    "log": "scan.log",
+    "pendingCount": 1
+  },
+  "legacyData": {
+    "cachedLists": {
+      "observed": {
+        "mHiddenUpdates": "KB0000003",
+        "mUpdateHistory": "KBUnknown",
+        "mPendingUpdates": "KB0000001",
+        "mInstalledUpdates": "KB0000002"
+      },
+      "status": "pass"
+    },
+    "translation": {
+      "observed": {
+        "fallback": "Application is already running.",
+        "label": "Baseline PL"
+      },
+      "status": "pass"
+    },
+    "hooks": {
+      "observed": [
+        "OnStart",
+        "OnClose"
+      ],
+      "status": "pass"
+    },
+    "manualDownload": {
+      "observed": {
+        "installRequested": false,
+        "request": "GET /baseline.txt HTTP/1.1",
+        "bytes": 37,
+        "sha256": "2B206019F64FE3BD4FE2DBD7DE6BE3E2C23942CDE8C60BCD37B43967652B62A8"
+      },
+      "status": "pass"
+    },
+    "listRules": {
+      "observed": {
+        "blacklistOverridesSelect": true,
+        "color": "#336699",
+        "remove": true,
+        "select": true,
+        "filteredRows": 0
+      },
+      "status": "pass"
+    },
+    "policyRead": {
+      "observed": {
+        "storeBlocked": false,
+        "driverState": 2
+      },
+      "status": "pass"
+    },
+    "storePolicyRoundTrip": {
+      "observed": {
+        "cleared": true,
+        "restored": true,
+        "set": 2
+      },
+      "status": "pass"
+    }
+  },
+  "checkpointArchive": {
+    "path": "classic-baseline.zip",
+    "bytes": 327824,
+    "sha256": "32c33562f55dea9e4bbea37ea97f8a90de7b552e4c6cea0e0f7e36054ce3718c"
+  },
+  "ciArtifact": {
+    "id": 15327863579,
+    "bytes": 463385,
+    "digest": "sha256:ab51f33bb5ed8ca4a579925fd3333562af4f9b7fca47b0fac7bbcc0abad18a39",
+    "expiresAt": "2026-12-29T20:29:25Z"
+  }
+}

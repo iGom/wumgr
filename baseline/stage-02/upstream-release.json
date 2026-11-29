@@ -1,0 +1,63 @@
+{
+  "tag": "v1.1",
+  "archive": {
+    "url": "https://github.com/DavidXanatos/wumgr/releases/download/v1.1/WuMgr_v1.1b.zip",
+    "bytes": 125800,
+    "sha256": "585f10d7d75779b8a74859a9b70a925370f593b239ecf8b8c328ed59c71b276a",
+    "crcCheck": "pass",
+    "files": {
+      "Tools/Defender Update/CreateTask.cmd": {
+        "bytes": 100,
+        "sha256": "ff799c754ea078997d18dbd307e20705d90d60eb529b479f266481b71bb3e5fa"
+      },
+      "Tools/Defender Update/Defender Update.ini": {
+        "bytes": 177,
+        "sha256": "09bea4d415496281eb08fbc2c85b17b2aad7896fd5e881f690baa1db4ef7f339"
+      },
+      "Tools/Defender Update/DefenderUpdates.xml": {
+        "bytes": 3746,
+        "sha256": "96d3de03e72c0f84e3e7e4a650d5cd1ff6a83b9dd0a976f7c6d9b302fe566fca"
+      },
+      "Tools/Defender Update/DeleteTask.cmd": {
+        "bytes": 71,
+        "sha256": "967c8b08cb35a114a4dd98703ededa8ac6ff42ad63f3ac4964acb8aff460c947"
+      },
+      "Translation.ini": {
+        "bytes": 71562,
+        "sha256": "c5ee6e065182cdc7f5554402ed2797833538b30b7a6a6f272b350b5adb9335ca",
+        "sections": [
+          "en",
+          "de",
+          "fr",
+          "ja",
+          "pl",
+          "ru",
+          "it",
+          "pt",
+          "pt-br"
+        ]
+      },
+      "wumgr.exe": {
+        "bytes": 371200,
+        "sha256": "f2b51f171a6e612724ecd32065116bdec08461627a62a68b81283e07e293f8a7"
+      }
+    }
+  },
+  "standaloneTranslation": {
+    "url": "https://github.com/DavidXanatos/wumgr/releases/download/v1.1/Translation.ini",
+    "bytes": 76396,
+    "sha256": "dac93f318d0baa55a603f5c8faa8274f0a65d4c1f2228da1595ff022155e4680",
+    "sections": [
+      "en",
+      "de",
+      "fr",
+      "ja",
+      "pl",
+      "ru",
+      "it",
+      "pt",
+      "pt-br",
+      "zh-cmn-Hans-CN"
+    ]
+  }
+}
