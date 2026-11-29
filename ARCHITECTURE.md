@@ -11,7 +11,50 @@
 | `WuMgr.Core` | Kontrakty, przypadki użycia, modele, WUA/DCAT, AppX, polityki, archiwum, konfiguracja, diagnostyka oraz kontrola uprawnień. | BCL i interfejsy Windows. Biblioteki renderujące oraz Dispatcher pozostają w warstwie prezentacji lub w historycznej wersji referencyjnej. |
 | `WuMgr.Tests` | Testy logiki, adapterów na Windows, CLI jako procesu i TUI z wejściem klawiaturowym. Te same dane testowe dla obu prezenterów. | Projekty produkcyjne stosownie do rodzaju testu. Jedno środowisko testów .NET, wybrane przy modernizacji. |
 
-Proponowany wybór to **.NET 10 LTS i C# 14**. Dla adapterów WinRT punktem startowym jest `net10.0-windows10.0.26100.0` z osobno zadeklarowaną minimalną wersją platformy, wstępnie `10.0.19041.0`. TFM ustala dostępne podczas kompilacji API. Zakres dystrybucji zależy także od wsparcia runtime, edycji i wyników prób na rzeczywistym Windows. Pierwszą architekturą jest x64. Stage 03 przypnie SDK, wersje pakietów, lockfile i wersję API na podstawie powtarzalnego buildu. Wersje bibliotek widoczne podczas audytu to Terminal.Gui 2.6.0 i Spectre.Console 0.57.2. [Wsparcie .NET][dotnet] · [Windows obsługiwane przez .NET 10][os] · [Język C#][csharp] · [Terminal.Gui][tui] · [Spectre.Console][spectre]
+## Platforma docelowa
+
+WuMgr przyjmuje **.NET 11 STS, C# 15 i wyłącznie `win-x64`**. Do kompilacji projekt użyje Windows SDK `10.0.28000.0`. Minimalny system do uruchomienia to **Windows 11 24H2, w tym LTSC 2024, na sprzęcie x64** (build `26100`). Granica ta dotyczy również zmodyfikowanego LTSC bez aplikacji Microsoft Store. Windows 10, Windows 11 sprzed 24H2, x86 i ARM64 są poza zakresem, łącznie z warstwami zgodności dla tych platform. [TFM i minimalna wersja systemu][tfm] · [Cykl wsparcia .NET][dotnet] · [Język C#][csharp]
+
+### Konfiguracja Stage 03
+
+W Stage 03 modernizowane projekty otrzymają wspólne właściwości MSBuild.
+
+```xml
+<Project>
+  <PropertyGroup>
+    <TargetFramework>net11.0-windows10.0.28000.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.26100.0</SupportedOSPlatformVersion>
+    <WindowsSdkPackageVersion>10.0.28000.87</WindowsSdkPackageVersion>
+    <UseWindowsSDKPreview>true</UseWindowsSDKPreview>
+    <LangVersion>15.0</LangVersion>
+    <PlatformTarget>x64</PlatformTarget>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <Platforms>x64</Platforms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <EnableNETAnalyzers>true</EnableNETAnalyzers>
+    <AnalysisLevel>latest</AnalysisLevel>
+  </PropertyGroup>
+</Project>
+```
+
+W katalogu głównym rozwiązania `global.json` wybiera stabilny .NET SDK z pasma `11.0.1xx`. `latestPatch` dopuszcza nowszą poprawkę w tym paśmie. `UseWindowsSDKPreview` dotyczy wyboru Windows SDK. [Reguły wyboru .NET SDK][global-json]
+
+```json
+{
+  "sdk": {
+    "version": "11.0.100",
+    "rollForward": "latestPatch",
+    "allowPrerelease": false
+  }
+}
+```
+
+**Wynik właściciela projektu.** Przy domyślnych ustawieniach minimalny projekt z tym TFM zgłaszał `NETSDK1140` na .NET SDK `11.0.100`. Po łącznym ustawieniu `WindowsSdkPackageVersion=10.0.28000.87` i `UseWindowsSDKPreview=true` kompilacja zakończyła się bez błędów. Weryfikacja WuMgr z jego zależnościami i uruchomienie na buildzie 26100 należą do kolejnych etapów.
+
+`SupportedOSPlatformVersion` wyznacza dla analizatora dolną granicę `10.0.26100.0`. W Stage 03 reguła `dotnet_diagnostic.CA1416.severity = error` w sekcji `[*.cs]` pliku `.editorconfig` ma zatrzymywać build przy użyciu adnotowanego API poza zadeklarowanym zakresem. Wywołanie opcjonalnego API wprowadzonego później wymaga sprawdzenia odpowiedniej wersji Windows w miejscu użycia. Dostępność COM i WinRT sprawdza się również w działającym procesie x64. [Reguła CA1416][ca1416] · [Próby na buildzie 26100](COMPATIBILITY.md#weryfikacja-stage-03)
+
+Terminal.Gui obsługuje TUI, a Spectre.Console formatuje tekst CLI. W audycie odnotowano Terminal.Gui 2.6.0 i Spectre.Console 0.57.2. Stage 03 sprawdzi zgodność bibliotek i ich zależności przechodnich z .NET 11 na `win-x64` oraz przypnie zweryfikowane wersje w pliku blokady NuGet. [Terminal.Gui][tui] · [Spectre.Console][spectre]
 
 ## Kontrakty w Core
 
@@ -28,7 +71,7 @@ Proponowany wybór to **.NET 10 LTS i C# 14**. Dla adapterów WinRT punktem star
 ### WUA, COM i operacje równoległe
 
 1. Adapter WUA tworzy lokalną sesję z `ClientApplicationID`, osobne searchery dla źródeł i zakresów, żywe obiekty tylko na czas operacji. Na granicy Core przekazuje rekordy i stabilne identyfikatory. Przed zapisem odszukuje tę samą rewizję, źródło oraz kontekst i ponownie sprawdza kwalifikację.
-2. Stage 03 sprawdzi jedną jawnie wersjonowaną warstwę interop dla używanych interfejsów z publicznych nagłówków/metadanych Windows SDK. Próba obejmuje aktywację WUA i Task Scheduler, `QueryInterface` (w tym `IUpdateSearcher3`), kolekcje, przekazywanie VARIANT i callbacki. Dopuszczalny wariant to kontrolowane generowanie wrappera narzędziem `tlbimp` z opisanym wejściem, sumą i pochodzeniem. Czysty build SDK nie powinien zależeć od rejestru COM losowej maszyny budującej. Natywne DLL ładuje Windows w czasie pracy. [ResolveComReference][msbuild]
+2. Stage 03 sprawdzi interop .NET 11 na Windows x64 build 26100 dla używanych interfejsów z publicznych nagłówków/metadanych Windows SDK. Próba obejmuje aktywację WUA i Task Scheduler, `QueryInterface` (w tym `IUpdateSearcher3`), kolekcje, przekazywanie VARIANT i callbacki. Dopuszczalny wariant to kontrolowane generowanie wrappera narzędziem `tlbimp` z opisanym wejściem, wersją i sumą. Czysty checkout ma odtwarzać wrapper z ustalonych wejść. Natywne DLL ładuje Windows w czasie pracy. [ResolveComReference][msbuild]
 3. Życiem RCW, zadaniami `Begin…/End…` oraz callbackami zarządza wykonawca COM z jawnym modelem apartment. Zweryfikować na Windows dostarczanie callbacków, zamykanie sesji i ewentualną potrzebę pompowania komunikatów. Callback przekazuje krótki, typowany komunikat, a zakończenie i sprzątanie odbywa się poza nim. Frontend tylko subskrybuje postęp. [Wskazówki asynchronicznego WUA][async]
 4. Koordynator rozdziela tożsamość operacji od żądania anulowania. `RequestAbort` jest prośbą. Odpowiadające `End…` wykonuje się raz, a ostateczny stan pochodzi z API. Zewnętrzny instalator może dokończyć bieżący pakiet. Każdy `GetUpdateResult(i)` koreluje się z rzeczywistym indeksem przekazanej kolekcji.
 5. Odczyty CLI mogą działać obok TUI. Kolidujące mutacje na tym samym zasobie zwracają `Busy`. Blokada i dziennik uwzględniają zasięg użytkownika lub maszyny. Po awarii następne uruchomienie uzgadnia stan z WUA, historią lub AppX. Ponowienie skutkujące instalacją wymaga sprawdzenia bieżącego stanu. Ekskluzywne aktualizacje otrzymują oddzielną partię.
@@ -98,7 +141,9 @@ CLI obsługuje `--json`, `--verbose`, `--dry-run`, `--non-interactive` i jawne p
 Historyczne flagi otrzymują odpowiedniki CLI. Przykładowo, `-tray` może kierować do trybu pracy w tle na koncie użytkownika. Harmonogram i stan bezczynności działają po zamknięciu TUI. Adapter powłoki Windows może zachować ikonę i powiadomienia zasobnika przez `Shell_NotifyIcon` oraz otworzyć nową sesję TUI na żądanie użytkownika. Przy braku interaktywnej powłoki informacja trafia do historii zadań dostępnej przez oba interfejsy. Narzędzia, tłumaczenia i opcje F12–F15 pozostają elementami porównania przed wycofaniem formularza. [Inwentarz](AUDIT.md) · [Kolejność wdrożenia](ROADMAP.md)
 
 [dotnet]: https://dotnet.microsoft.com/en-us/platform/support/policy/dotnet-core
-[os]: https://github.com/dotnet/core/blob/main/release-notes/10.0/supported-os.md
+[tfm]: https://learn.microsoft.com/en-us/dotnet/standard/frameworks#os-version-in-tfms
+[global-json]: https://learn.microsoft.com/en-us/dotnet/core/tools/global-json
+[ca1416]: https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca1416
 [csharp]: https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/configure-language-version
 [tui]: https://www.nuget.org/packages/Terminal.Gui
 [spectre]: https://www.nuget.org/packages/Spectre.Console/0.57.2

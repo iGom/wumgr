@@ -2,6 +2,16 @@
 
 **Stan na koniec Stage 01, 29 listopada 2026.** Istnieje udokumentowany udany eksport oryginalnego Gaming Services z DCAT na zmodyfikowanym LTSC z systemowym ReFS i bez aplikacji Store. Osiągnięto go przez WUA COM w sesji użytkownika. Klasycznego WuMgr ani przyszłego EXE nie uruchomiono w ramach tego audytu.
 
+## Zakres wsparcia
+
+| Przedmiot | Decyzja lub wynik | Zakres potwierdzenia |
+|---|---|---|
+| System i architektura WuMgr | Windows 11 od 24H2, w tym LTSC 2024, x64. Minimum `10.0.26100.0`, jedyny RID `win-x64`. | Docelowy zakres wsparcia. Uruchomienie składników na klienckim Windows build 26100 należy do Stage 03, testy kompletnej aplikacji do Stage 05 i 10. |
+| Kompilacja minimalnego projektu | Na .NET SDK `11.0.100` domyślna konfiguracja `net11.0-windows10.0.28000.0` zgłaszała `NETSDK1140`. Po ustawieniu **obu** właściwości `WindowsSdkPackageVersion=10.0.28000.87` i `UseWindowsSDKPreview=true` projekt skompilował się bez błędów. | Wynik eksperymentu właściciela projektu. Zgodność zależności WuMgr i COM Interop na .NET 11 wymaga odrębnej próby. |
+| Wyłączone platformy | Windows 10 (w tym LTSC), wcześniejsze systemy, Windows 11 sprzed 24H2, x86 i ARM64. Windows Server pozostaje poza zakresem docelowego klienta. | Wydania i testy zgodności obejmują wyłącznie wskazaną platformę. Warstwy zgodności dla wyłączonych platform są poza zakresem projektu. |
+
+TFM wskazuje wersję API Windows dostępną przy kompilacji, a `SupportedOSPlatformVersion` określa minimum używane przez analizator. O działaniu konkretnej funkcji na tym minimum rozstrzyga próba na buildzie `26100.x`. [Konfiguracja MSBuild i global.json](ARCHITECTURE.md#konfiguracja-stage-03) · [Wersja platformy w TFM][tfm]
+
 ## Materiał dowodowy projektu Windows
 
 Nazwy i sekcje wskazują oryginalne raporty dostarczone przez właściciela projektu. Oznaczenie **pomiar** opisuje wcześniejszą próbę udokumentowaną w takim raporcie. Źródłem tego audytu są raporty MD. Prywatne logi, identyfikatory hosta i binaria pozostają w materiałach źródłowych projektu Windows.
@@ -37,18 +47,17 @@ Nazwy i sekcje wskazują oryginalne raporty dostarczone przez właściciela proj
 
 | Środowisko / funkcja | Co wynika z dostępnych źródeł | Próba pozostała do wykonania |
 |---|---|---|
+| Windows 11 24H2 / LTSC 2024 x64, build 26100.x | Minimalny wspierany build. Brak wyniku uruchomienia WuMgr lub jego zależności na tym buildzie. | [Próby Stage 03](#weryfikacja-stage-03), a po wdrożeniu interfejsów również start TUI, CLI oraz operacje backendu. |
 | Zmodyfikowany Windows 11 IoT Enterprise LTSC 26H2 x64, bez Store, `C:` ReFS | **Pomiar R1–R5** dla opisanych operacji i wersji Gaming Services. | Uruchomienie WuMgr, odczyt bieżącej oferty, drugi pakiet, eksport do wskazanego woluminu i zgodność interfejsów. |
 | Czysty LTSC bez Store, NTFS | **Pomiar R5** wyłącznie dla wskazanej próby procesu/filtra. | Skan Windows/Drivers, DCAT, AppX i sprawdzenie pakietu kontrolnego przez przyszły backend. |
-| Windows 11 x64, NTFS, ze Store | Środowisko porównawcze. Brak wyniku w tym audycie. | Ta sama procedura i wynik z rozbiciem na konto i źródło. |
+| Windows 11 24H2 lub nowszy, x64, NTFS, ze Store | Środowisko porównawcze. Brak wyniku w tym audycie. | Ta sama procedura i wynik z rozbiciem na konto i źródło. |
 | Konto standardowe, admin z tokenem zwykłym/podniesionym, UAC z innymi danymi, SYSTEM | **Pomiar R1** dla jednego konta standardowego, log wewnętrznego skanu SYSTEM. **API** wiąże `CurrentUserOnly` z właścicielem procesu. | Powiązać wynik z SID/tokenem i identyfikatorem sesji. Sprawdzić izolację, odmowę i osobne pomiary dla administratora/SYSTEM. [SearchScope][scope] |
 | Maszyna bez usługi DCAT, niesprawny AppXSvc lub WU odcięty przez zasady | **Pomiar R6** wskazuje rozdzielne awarie wdrożenia. Sam brak Store UI nie mówi, które API działają. | Zwracać błąd właściwej funkcji i utrzymać dostęp do działających funkcji. |
 | WUA `IsHidden`, GPO Store, CSP `DoNotUpdate`, pin wersji | **Kod/API** opisują odpowiednio ukrycie oferty, globalną politykę i węzeł PFN. Brak pomiaru skuteczności `DoNotUpdate` na badanym LTSC. Brak potwierdzonego mechanizmu pinu wersji. | Porównać A/B/A z drugą rodziną kontrolną i rzeczywistą ofertą. |
-| Inne LTSC, Windows Server, x86 i natywny ARM64 | Obecność payloadu arm64 w bundle nie testuje WuMgr na ARM64. Pozostają osobnymi kandydatami do macierzy. | Oznaczać zgodność wyłącznie dla przebadanej kombinacji systemu, architektury, funkcji i uprawnień. |
-| Windows 7/8.x | Historyczne ścieżki kodu i zachowany SHA. Nowa gałąź .NET 10 ma osobną macierz wsparcia runtime. | Utrzymać dostępny klasyczny punkt odniesienia. Ewentualną odrębną linię zgodności rozstrzygnąć przed zmianą deklaracji wsparcia. [Systemy .NET 10][net-os] |
 
 ## Procedury do wykonania na Windows
 
-Poniższe kroki są **planem**. B0–B6 dotyczą Stage 02. Próby N1–N6 dotyczą przyszłych funkcji. Na kontrolowanej maszynie testowej zapisać SHA programu, wersję i edycję Windows, architekturę procesu, tożsamość/typ tokenu, woluminy, obecność usług, czas UTC, źródło i wynik. W materiale publikowanym użyć stałych aliasów kont. Do prób zmieniających ustawienia lub instalację użyć odtwarzalnego środowiska i zapisać stan początkowy.
+Poniższe kroki są **planem**. B0–B6 dotyczą oryginalnego WuMgr w Stage 02. Stage 03 sprawdza nowy zestaw narzędzi i bibliotek. Próby N1–N6 dotyczą kolejnych funkcji. Na kontrolowanej maszynie testowej zapisać SHA programu, wersję i edycję Windows, architekturę procesu, tożsamość/typ tokenu, woluminy, obecność usług, czas UTC, źródło i wynik. W materiale publikowanym użyć stałych aliasów kont. Do prób zmieniających ustawienia lub instalację użyć odtwarzalnego środowiska i zapisać stan początkowy.
 
 ### B0 · oryginalny build
 
@@ -93,6 +102,16 @@ Przy niestandardowym `TargetFrameworkRootPath` ustalić faktyczne reference asse
 | B5 · zasady i usługi (F10–F11) | W migawce VM odczytać początkowe wartości AU, Store, WSUS, widoczność strony, tryby usług i uprawnienia. Przez UI przetestować pojedyncze zmiany i odczyt po cofnięciu. Użyć oddzielnej kopii do starych opcji ingerujących w usługi. | Wartość, typ i istnienie przed/po, konflikty z konfiguracją zewnętrzną oraz wynik odtworzenia migawki. |
 | B6 · praca w tle i rozszerzenia (F12–F15) | Sprawdzić start przy logowaniu, warunek bezczynności/przypomnienie, pracę po zamknięciu widoku, konfigurację harmonogramu i wywołanie nieszkodliwego hooka zapisującego znacznik do katalogu testowego. Porównać dodatki w publicznym ZIP z czystym buildem. | Rejestrowany użytkownik, powiadomienie, znacznik wykonania, język i obecność dodatków. Rozróżnić pliki paczki upstream i własnego buildu. |
 
+### Weryfikacja Stage 03
+
+Poniższe próby dotyczą zmodernizowanych projektów i ich rzeczywistych zależności. Punktem wejścia jest [konfiguracja .NET 11 STS i C# 15](ARCHITECTURE.md#konfiguracja-stage-03).
+
+1. **SDK i targeting pack.** W czystej kopii repozytorium na Windows x64 ustawić `NUGET_PACKAGES` na pusty katalog. Z katalogu rozwiązania zapisać `dotnet --version` i `dotnet --info`, w tym faktyczną wersję z pasma `11.0.1xx`. Wykonać `dotnet restore <projekt.csproj> -r win-x64` oraz `dotnet build <projekt.csproj> -c Release -r win-x64 --no-restore -bl:stage03.binlog`, podstawiając ścieżkę modernizowanego projektu. W logu MSBuild sprawdzić efektywny TFM, `SupportedOSPlatformVersion`, `WindowsSdkPackageVersion` i `UseWindowsSDKPreview`. W logu wyboru referencji lub w `obj/project.assets.json` wskazać faktycznie użyty targeting pack `10.0.28000.87` oraz jego ścieżkę lub źródło.
+2. **Zależności i CA1416.** Sprawdzić wersje Terminal.Gui, Spectre.Console i zależności przechodnich, w tym natywne pliki wybierane dla `win-x64`. Włączyć analizatory z progiem `10.0.26100.0` i regułą CA1416 jako błędem. W roboczej próbie wywołać API oznaczone jako dostępne powyżej tego minimum i potwierdzić diagnostykę. Usunąć wywołanie testowe, zabezpieczyć rzeczywiste odwołania do nowszych API i zapisać wynik czystej kompilacji. [CA1416][ca1416]
+3. **Uruchomienie na minimalnym systemie.** Uruchomić artefakt tej kompilacji na klienckim Windows 11 24H2 / LTSC 2024 x64 o rzeczywistym buildzie `26100.x`. Zapisać edycję, build z numerem poprawki i architekturę procesu. W próbie zależności otworzyć i zamknąć sesję Terminal.Gui oraz wyrenderować tekst Spectre.Console. Aktywować `Microsoft.Update.Session`, utworzyć searcher i odczytać `IUpdateSearcher3.SearchScope`. Ustawić `Online=false`, wykonać lokalny skan przez `BeginSearch`, odebrać callback i wynik `EndSearch`. Połączyć się z `Schedule.Service` i odczytać folder główny. Zapisać wynik każdego wywołania wraz z HRESULT w razie błędu.
+
+Do odbioru Stage 03 potrzebne są wynik restore i kompilacji, aktywna reguła CA1416 oraz wynik prób zależności i COM na `26100.x`. Build `26300.10075` z R1 dokumentuje odrębny przypadek DCAT. Przy braku hosta 26100 oznaczyć próbę uruchomienia jako `not run`. Pełny WuMgr podlega później próbom N1–N6 w konfiguracjach NTFS/ReFS i z kontami określonymi w macierzy.
+
 ### N1–N6 · kryteria dla modernizacji
 
 1. **N1 · kontekst i inwentarz.** Na zwykłym koncie A i innym koncie B zestawić `whoami /user`, `Get-AppxPackage -PackageTypeFilter Main,Framework,Bundle,Resource` i odpowiednie wyszukanie DCAT. Osobno, z administracyjnym tokenem, odczytać `Get-AppxPackage -AllUsers` z tym samym filtrem oraz `Get-AppxProvisionedPackage -Online`. Sprawdzić w nowym kliencie machine-only i current-user-only, następnie UAC z innymi poświadczeniami i osobną sesję SYSTEM. Porównać rekordy wg PFN, pełnej nazwy, SID i roli. Odróżnić odmowę dostępu od pustej listy. [Inwentarz][get-appx] · [Provisioning][dism]
@@ -108,7 +127,8 @@ Każdy wynik otrzymuje status wykonania, np. `pass`, `fail`, `inconclusive` albo
 [copy]: https://learn.microsoft.com/en-us/windows/win32/api/wuapi/nf-wuapi-iupdate-copyfromcache
 [bundles]: https://learn.microsoft.com/en-us/windows/win32/api/wuapi/nf-wuapi-iupdate-get_bundledupdates
 [scope]: https://learn.microsoft.com/en-us/windows/win32/api/wuapi/ne-wuapi-searchscope
-[net-os]: https://github.com/dotnet/core/blob/main/release-notes/10.0/supported-os.md
+[tfm]: https://learn.microsoft.com/en-us/dotnet/standard/frameworks#os-version-in-tfms
+[ca1416]: https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca1416
 [msbuild]: https://learn.microsoft.com/en-us/visualstudio/msbuild/resolvecomreference-task
 [packs]: https://learn.microsoft.com/en-us/dotnet/framework/install/guide-for-developers
 [get-appx]: https://learn.microsoft.com/en-us/powershell/module/appx/get-appxpackage

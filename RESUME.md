@@ -1,12 +1,12 @@
 # WuMgr · punkt wznowienia
 
-**Stage 01 — Comprehensive Audit zakończony 29 listopada 2026. Następny etap to Stage 02 — Baseline Build.** Checkpoint stanowi commit dodający pięć dokumentów na gałęzi `audit/stage-01`. Gałąź została wyprowadzona bezpośrednio z oryginału. Kolejne etapy prowadzić w osobnej gałęzi lub serii commitów.
+**Stage 01 — Comprehensive Audit zakończony 29 listopada 2026. Następny etap to Stage 02 — Baseline Build.** Pięć dokumentów audytu zapisano w commicie `fe70219`. Kolejny commit na gałęzi `audit/stage-01` aktualizuje założenia platformy. Kolejne etapy prowadzić w osobnej gałęzi lub serii commitów.
 
 | Element | Trwały punkt odniesienia |
 |---|---|
 | Repozytorium | [iGom/wumgr](https://github.com/iGom/wumgr) |
 | Oryginalny kod do kompilacji | [2f02767cc1b7882cb2f913cc2a5ab5cfed733203](https://github.com/iGom/wumgr/commit/2f02767cc1b7882cb2f913cc2a5ab5cfed733203), drzewo `cf95ea5832f023806b2f9fb4ff9723b2d21085f8` |
-| Dokumentacja Stage 01 | [Gałąź audytu](https://github.com/iGom/wumgr/tree/audit/stage-01) · [Audyt i F01–F15](AUDIT.md) · [Architektura](ARCHITECTURE.md) · [Roadmap](ROADMAP.md) · [Zgodność, źródła i procedury](COMPATIBILITY.md) |
+| Dokumentacja Stage 01 | [Pierwotny checkpoint fe70219](https://github.com/iGom/wumgr/commit/fe702190caa68231af0517ac54c8c6143c9299f1) · [Gałąź audytu](https://github.com/iGom/wumgr/tree/audit/stage-01) · [Audyt i F01–F15](AUDIT.md) · [Architektura](ARCHITECTURE.md) · [Roadmap](ROADMAP.md) · [Zgodność, źródła i procedury](COMPATIBILITY.md) |
 | Podstawa techniczna DCAT | R1 w [macierzy](COMPATIBILITY.md), raport `GamingServices-DCAT-WUA-APPXBUNDLE-recovery-2026-11-28.md`, SHA-256 pliku MD `ad337b5e3030243a1729c378b56f6ccd99b51b102ad42ae75b5741363385da02` |
 
 ## Co wykonano
@@ -17,7 +17,13 @@
 - Zaprojektowano `WuMgr.Core`, `WuMgr.Cli`, `WuMgr.Tui` i `WuMgr.Tests`, tożsamość ofert, per-user DCAT, osobne pobranie/eksport/instalację oraz odwracalne zmiany polityk. Rozpisano kryteria odbioru Stage 02–11.
 - Kontrola dokumentacji objęła parsowanie pięciu plików jako GitHub Flavored Markdown, zgodność odsyłaczy w repozytorium i zakresów linii przypiętego kodu, obecność dziewięciu sekcji TUI, jedenastu etapów i trzynastu procedur Windows. Identyfikatory oraz skróty referencyjnego pakietu porównano z tekstem R1.
 
-**Wyniki uruchomieniowe tego checkpointu.** W Stage 01 wykonano analizę źródeł i kontrole dokumentacji. Build klasyczny, testy .NET, WUA/AppX na Windows, GitHub Actions, próby polityk i instalacje mają status `not run`. Jedynym źródłem wyników eksperymentalnych DCAT i ReFS na tym etapie są wcześniejsze raporty. Kod EXE, projekt MSBuild i workflow zachowują stan bazowej rewizji.
+**Wyniki uruchomieniowe audytu.** W Stage 01 wykonano analizę źródeł i kontrole dokumentacji. Build klasyczny, testy .NET, WUA/AppX na Windows, GitHub Actions, próby polityk i instalacje mają status `not run`. Jedynym źródłem wyników eksperymentalnych DCAT i ReFS na tym etapie są wcześniejsze raporty.
+
+## Decyzja po Stage 01
+
+- **Cel.** .NET 11 STS, C# 15, Windows SDK `10.0.28000.0`, TFM `net11.0-windows10.0.28000.0`, `SupportedOSPlatformVersion=10.0.26100.0`. Wydanie wyłącznie `win-x64` dla Windows 11 od 24H2, w tym LTSC 2024. Terminal.Gui dla TUI i Spectre.Console dla CLI. [Założenia platformy](ARCHITECTURE.md#platforma-docelowa)
+- **Wykonana próba.** Właściciel projektu potwierdził kompilację minimalnego projektu na .NET SDK `11.0.100`. Domyślnie wystąpił `NETSDK1140`. Łączne ustawienie `WindowsSdkPackageVersion=10.0.28000.87` i `UseWindowsSDKPreview=true` dało build bez błędów. Ten wynik dotyczy przykładu z podanym TFM.
+- **Do wykonania w Stage 03.** Wprowadzić udokumentowane właściwości MSBuild i `global.json` (`11.0.100`, `latestPatch`, `allowPrerelease=false`). Zweryfikować targeting pack na czystym restore, zależności terminalowe i COM Interop na .NET 11, działanie CA1416 oraz uruchomienie na klienckim Windows x64 build 26100. Pełna aplikacja i jej zależności oczekują na weryfikację. [Konfiguracja](ARCHITECTURE.md#konfiguracja-stage-03) · [Procedura Windows](COMPATIBILITY.md#weryfikacja-stage-03)
 
 ## Wejście do Stage 02
 
@@ -26,4 +32,4 @@
 3. Wykonać dostępne B1–B6, odnotować warunki oraz braki. Oddzielić własny build od paczki wydania upstream, zwłaszcza tłumaczenia i narzędzia. Zachować przykłady do regresji z identyfikatorami F01–F15.
 4. Zakończyć Stage 02 własnym commitem, wynikiem testów i aktualizacją tego pliku. **Stage 03** jest miejscem na zmianę TFM, wrapperów COM, konfiguracji projektu i zależności.
 
-Na późniejsze etapy pozostają ocena interop na docelowym SDK, działanie CSP na konkretnym stanie zarządzania LTSC, pełna weryfikacja zaufania podpisu na Windows, inne pakiety/architektury i działanie obu interfejsów na rzeczywistym systemie. W R1 zakończono ustalanie źródła Gaming Services oraz odzyskanie archiwum. Wrócić do tego przypadku przy testowaniu nowego backendu, korzystając z zapisanej tożsamości, grafu i hashy.
+Na późniejsze etapy pozostają działanie CSP na konkretnym stanie zarządzania LTSC, pełna weryfikacja zaufania podpisu na Windows, inne pakiety na `win-x64` i działanie obu interfejsów na rzeczywistym systemie. W R1 zakończono ustalanie źródła Gaming Services oraz odzyskanie archiwum. Wrócić do tego przypadku przy testowaniu nowego backendu, korzystając z zapisanej tożsamości, grafu i hashy.
