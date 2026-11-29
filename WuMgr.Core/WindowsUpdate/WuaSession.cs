@@ -215,7 +215,7 @@ internal sealed class WuaSession
 
     internal bool Has(UpdateIdentity key) => live.ContainsKey(key);
 
-    internal OperationResult Change(UpdateAction action, IReadOnlyList<MsUpdate> selection, IProgress<UpdateProgress>? progress, CancellationToken token, bool acceptEula)
+    internal OperationResult Change(UpdateAction action, IReadOnlyList<MsUpdate> selection, IProgress<UpdateProgress>? progress, CancellationToken token, bool acceptEula, bool nonInteractive)
     {
         var rows = new List<ItemResult>();
         var submitted = new List<MsUpdate>();
@@ -266,6 +266,11 @@ internal sealed class WuaSession
             else
             {
                 var installer = session.CreateUpdateInstaller();
+                if (nonInteractive)
+                {
+                    installer.AllowSourcePrompts = false;
+                    ((IUpdateInstaller2)installer).ForceQuiet = true;
+                }
                 installer.Updates = updates;
                 var job = installer.BeginInstall(callback, callback, null);
                 var res = callback.End(token,job.RequestAbort,() => installer.EndInstall(job),job.CleanUp);

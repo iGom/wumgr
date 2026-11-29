@@ -35,10 +35,10 @@ internal static class Program
     private static async Task<int> Run(Invocation invocation, bool interactive)
     {
         await using var session = new ManagementSession(invocation.Workspace);
-        var req = session.Effective(invocation.Request!);
+        bool canPrompt = Arguments.CanPrompt(invocation, interactive);
+        var req = session.Effective(invocation.Request! with { NonInteractive = !canPrompt });
         if (ManagementSession.Check(req)is { } invalid)
             return Write(invalid, invocation.Json);
-        bool canPrompt = interactive && !invocation.NonInteractive && !invocation.Json;
         if (req.Action == ActionId.Elevate && !req.DryRun && !canPrompt)
             return Write(new(3, "interactive_elevation_required", "Request elevation from an interactive terminal."), invocation.Json);
         if (!req.DryRun && ManagementSession.IsChange(req) && !req.Confirmed && canPrompt)

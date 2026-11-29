@@ -60,6 +60,7 @@ public sealed record Request(ActionId Action, Section Section = Section.Overview
     public bool RefreshCab { get; init; }
     public bool Superseded { get; init; }
     public bool Manual { get; init; }
+    public bool NonInteractive { get; init; }
     public bool AcceptEula { get; init; }
     public bool Scheduled { get; init; }
     public bool Cached { get; init; }

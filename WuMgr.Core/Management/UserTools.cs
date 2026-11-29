@@ -58,8 +58,10 @@ internal static class UserTools
         return found;
     }
 
-    internal static async Task<Reply> Run(UserTool tool, CancellationToken token)
+    internal static async Task<Reply> Run(UserTool tool, CancellationToken token, bool nonInteractive)
     {
+        if (nonInteractive && !tool.Silent)
+            return new(2, "interaction_required", "This configured tool requires an interactive session.");
         if (Caller.Administrator)
             return new(3, "user_context_required", "Run user-defined tools and hooks from the standard user session.");
         token.ThrowIfCancellationRequested();

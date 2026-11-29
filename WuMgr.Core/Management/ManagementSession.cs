@@ -98,7 +98,7 @@ public sealed class ManagementSession : IAsyncDisposable
             ActionId.Elevate => ["Request Windows elevation for a new interactive terminal session"],
             _ => [r.Action.ToString()]
         };
-        return Reply.Ok(new { action = r.Action, section = r.Section, name = r.Name, value = r.Value, ids = r.Ids.Distinct(), r.Source, r.Local, r.Offline, r.RefreshCab, r.Superseded, r.Manual, r.AcceptEula, requiresAdministrator = NeedsAdmin(r), steps }, "Plan");
+        return Reply.Ok(new { action = r.Action, section = r.Section, name = r.Name, value = r.Value, ids = r.Ids.Distinct(), r.Source, r.Local, r.Offline, r.RefreshCab, r.Superseded, r.Manual, r.AcceptEula, r.NonInteractive, requiresAdministrator = NeedsAdmin(r), steps }, "Plan");
     }
 
     public Reply Describe(Request r)
@@ -227,7 +227,7 @@ public sealed class ManagementSession : IAsyncDisposable
                 case ActionId.RunHook:
                     string id = r.Action == ActionId.RunHook ? "hook/" + r.Name : r.Name!;
                     var tool = UserTools.Read(Workspace).FirstOrDefault(t => t.Id.Equals(id, StringComparison.OrdinalIgnoreCase));
-                    return tool == null ? Reply.Unavailable("unknown_tool", "No configured tool or hook with that name.") : await UserTools.Run(tool, token).ConfigureAwait(false);
+                    return tool == null ? Reply.Unavailable("unknown_tool", "No configured tool or hook with that name.") : await UserTools.Run(tool, token, r.NonInteractive).ConfigureAwait(false);
                 case ActionId.ServiceStatus:
                 case ActionId.EnableService:
                 case ActionId.DisableService:
@@ -395,12 +395,12 @@ public sealed class ManagementSession : IAsyncDisposable
             _ => throw new ArgumentException("Unknown operation.")};
         if (r.Action == ActionId.Install)
         {
-            var preparation = await updates.ExecuteAsync(r.Manual ? UpdateAction.ManualDownload : UpdateAction.Download, keys, progress, token, r.AcceptEula).ConfigureAwait(false);
+            var preparation = await updates.ExecuteAsync(r.Manual ? UpdateAction.ManualDownload : UpdateAction.Download, keys, progress, token, r.AcceptEula, r.NonInteractive).ConfigureAwait(false);
             if (preparation.Status != Outcome.Succeeded || token.IsCancellationRequested)
                 return token.IsCancellationRequested && preparation.Status == Outcome.Succeeded ? new(130, "canceled", "Download finished. Installation canceled.", preparation) : Reply.From(preparation);
         }
 
-        var applied = await updates.ExecuteAsync(action, keys, progress, token, r.AcceptEula).ConfigureAwait(false);
+        var applied = await updates.ExecuteAsync(action, keys, progress, token, r.AcceptEula, r.NonInteractive).ConfigureAwait(false);
         saved = updates.Snapshot;
         cacheLoaded = true;
         return Reply.From(applied);

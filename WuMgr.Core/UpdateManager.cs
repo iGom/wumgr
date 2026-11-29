@@ -112,7 +112,7 @@ public sealed class UpdateManager
     }, token, machineMutation: options.OfflineCab);
 
     public Task<OperationResult> ExecuteAsync(UpdateAction action, IEnumerable<UpdateIdentity?> selection,
-        IProgress<UpdateProgress>? progress = null, CancellationToken token = default, bool acceptEula = false)
+        IProgress<UpdateProgress>? progress = null, CancellationToken token = default, bool acceptEula = false, bool nonInteractive = false)
     {
         var keys = selection.Distinct().ToArray();
         return gate.Run(async () =>
@@ -144,7 +144,7 @@ public sealed class UpdateManager
                         continue;
                     }
                     OperationResult result;
-                    try { result = native.Change(action, group, progress, token, acceptEula); }
+                    try { result = native.Change(action, group, progress, token, acceptEula, nonInteractive); }
                     catch (Exception e)
                     {
                         result = OperationResult.Error(e) with { Items = [.. group.Select(o =>
@@ -173,7 +173,7 @@ public sealed class UpdateManager
                         var result = action switch {
                             UpdateAction.ManualDownload => await manual.Download(offer, Report, token).ConfigureAwait(false),
                             UpdateAction.ManualInstall => await manual.Install(offer, token).ConfigureAwait(false),
-                            UpdateAction.Uninstall => await ManualPackages.Uninstall(offer, token).ConfigureAwait(false),
+                            UpdateAction.Uninstall => await ManualPackages.Uninstall(offer, token, nonInteractive).ConfigureAwait(false),
                             _ => throw new ArgumentOutOfRangeException(nameof(action))
                         };
                         rows.Add(result);

@@ -44,12 +44,15 @@ internal static partial class DeviceVersions
         return Property(list, ref device, property, out var type, bytes, length, out length) && type == 7 ? Encoding.Unicode.GetString(bytes, 0, (int)length).Split('\0', StringSplitOptions.RemoveEmptyEntries) : [];
     }
 
+    internal static string? KnownVersion(HashSet<string?> versions) =>
+        versions.Count == 1 ? versions.Single() : null;
+
     internal static ImmutableArray<MsUpdate> Enrich(ImmutableArray<MsUpdate> offers)
     {
         var wanted = offers.Where(o => !string.IsNullOrWhiteSpace(o.HardwareId)).Select(o => o.HardwareId!).ToHashSet(StringComparer.OrdinalIgnoreCase);
         if (wanted.Count == 0)
             return offers;
-        var versions = new Dictionary<string, HashSet<string>>(StringComparer.OrdinalIgnoreCase);
+        var versions = new Dictionary<string, HashSet<string?>>(StringComparer.OrdinalIgnoreCase);
         var list = GetDevices(IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, 0x06); // DIGCF_PRESENT | DIGCF_ALLCLASSES
         if (list == new IntPtr(-1))
             return offers;
@@ -65,11 +68,9 @@ internal static partial class DeviceVersions
                 if (matching.Length == 0)
                     continue;
                 using var handle = OpenDriver(list, ref device, 1, 0, 2, 1); // global driver key, KEY_QUERY_VALUE
-                if (handle.IsInvalid)
-                    continue;
-                using var key = RegistryKey.FromHandle(handle);
-                if (key.GetValue("DriverVersion")is not string value || !Version.TryParse(value, out _))
-                    continue;
+                using var key = handle.IsInvalid ? null : RegistryKey.FromHandle(handle);
+                string? value = key?.GetValue("DriverVersion") as string;
+                if (!Version.TryParse(value, out _)) value = null;
                 foreach (var id in matching)
                 {
                     if (!versions.TryGetValue(id, out var values))
@@ -77,16 +78,19 @@ internal static partial class DeviceVersions
                     values.Add(value);
                 }
             }
+            if (Marshal.GetLastPInvokeError() != 259) return offers; // ERROR_NO_MORE_ITEMS
         }
-        catch (Exception e)when (e is UnauthorizedAccessException or IOException or System.Security.SecurityException)
+        catch (Exception e) when (e is UnauthorizedAccessException or IOException or System.Security.SecurityException)
         {
             AppLog.Line("Device version metadata: {0}", e.Message);
+            return offers;
         }
         finally
         {
             Destroy(list);
         }
 
-        return[..offers.Select(o => o.HardwareId != null && versions.TryGetValue(o.HardwareId, out var values) && values.Count == 1 ? o with { CurrentDriverVersion = values.Single() } : o)];
+        return [.. offers.Select(o => o.HardwareId != null && versions.TryGetValue(o.HardwareId, out var values)
+            ? o with { CurrentDriverVersion = KnownVersion(values) } : o)];
     }
 }

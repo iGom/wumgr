@@ -11,6 +11,8 @@ internal enum StartupMode
 
 internal static class Arguments
 {
+    internal static bool CanPrompt(Invocation call, bool terminal) => terminal && !call.Json && !call.NonInteractive;
+
     internal static StartupMode Route(int count, bool terminal) => count > 0 ? StartupMode.Cli : terminal ? StartupMode.Tui : StartupMode.TerminalRequired;
     internal static readonly string[] Usage = ["overview | diagnostics | sources list | sources register/remove GUID", "updates|drivers|installed|hidden|history|apps list | search | show ID", "download|install|uninstall|hide|unhide ID [ID ...] [--id ID] [--manual] [--accept-eula]", "policies list | plan/apply NAME VALUE | restore NAME", "settings get [NAME] | set NAME VALUE | import PATH", "service status|enable|disable | jobs list | schedule daily|weekly|monthly|logon | clear | check", "tools list | run ID | hook OnStart|OnClose | session elevate", "--json --verbose --dry-run --non-interactive --yes --workspace PATH", "--source NAME_OR_GUID --local --cab --refresh-cab --superseded --cached", "--filter TEXT --sort title|date|size|kb|state|kind|source|current|available|category --desc --group", "No arguments open the TUI. A full offer ID includes source/update/revision/scope/SID."];
     internal static Invocation Parse(string[] args)
@@ -319,6 +321,7 @@ internal static class Arguments
             Cached = Has("--cached"),
             Manual = Has("--manual"),
             AcceptEula = Has("--accept-eula"),
+            NonInteractive = Has("--non-interactive") || Has("--json"),
             Filter = Val("--filter") ?? "",
             Sort = Val("--sort")?.ToLowerInvariant() ?? "title",
             Descending = Has("--desc"),

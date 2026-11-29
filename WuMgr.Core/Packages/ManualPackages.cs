@@ -98,13 +98,17 @@ internal sealed class ManualPackages(string root, PackageTransfer transfer)
         finally { if (unpack != null) Directory.Delete(unpack, recursive: true); }
     }
 
-    internal static async Task<ItemResult> Uninstall(MsUpdate offer, CancellationToken token)
+    internal static async Task<ItemResult> Uninstall(MsUpdate offer, CancellationToken token, bool nonInteractive)
     {
         if ((offer.Attributes & (int)MsUpdate.UpdateAttr.Uninstallable) == 0 || !offer.KB.StartsWith("KB",StringComparison.OrdinalIgnoreCase)
             || !uint.TryParse(offer.KB.AsSpan(2),NumberStyles.None,CultureInfo.InvariantCulture,out var kb))
             return new(offer.Identity, Outcome.Skipped, Detail: "WUSA requires an uninstallable update with a numeric KB.");
-        return ProcessResult(offer.Identity!, await Run(SystemTool("wusa.exe"), ["/uninstall","/kb:" + kb,"/norestart"], token));
+        return ProcessResult(offer.Identity!, await Run(SystemTool("wusa.exe"), UninstallArguments(kb, nonInteractive), token));
     }
+
+    internal static string[] UninstallArguments(uint kb, bool nonInteractive) => nonInteractive
+        ? ["/uninstall", "/kb:" + kb, "/quiet", "/norestart"]
+        : ["/uninstall", "/kb:" + kb, "/norestart"];
 
     private static string SystemTool(string name) => Path.Combine(Environment.SystemDirectory, name);
     internal static ItemResult ProcessResult(UpdateIdentity id, int code) =>
@@ -113,11 +117,21 @@ internal sealed class ManualPackages(string root, PackageTransfer transfer)
 
     private static async Task<int> Run(string exe, string[] args, CancellationToken token, StringBuilder? stdout = null)
     {
-        var start = new ProcessStartInfo(exe) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = stdout != null };
+        var start = new ProcessStartInfo(exe)
+        {
+            UseShellExecute = false, CreateNoWindow = true,
+            RedirectStandardOutput = true, RedirectStandardError = true, RedirectStandardInput = true
+        };
         foreach (var arg in args) start.ArgumentList.Add(arg);
         token.ThrowIfCancellationRequested();
         using var process = Process.Start(start) ?? throw new IOException("Installer did not start.");
-        if (stdout != null) stdout.Append(await process.StandardOutput.ReadToEndAsync().ConfigureAwait(false));
+        process.StandardInput.Close();
+        var drainErrors = process.StandardError.BaseStream.CopyToAsync(Stream.Null);
+        if (stdout == null)
+            await process.StandardOutput.BaseStream.CopyToAsync(Stream.Null).ConfigureAwait(false);
+        else
+            stdout.Append(await process.StandardOutput.ReadToEndAsync().ConfigureAwait(false));
+        await drainErrors.ConfigureAwait(false);
         // The installer may have committed changes. Finish observing this package before honoring cancellation for the next.
         await process.WaitForExitAsync().ConfigureAwait(false);
         return process.ExitCode;

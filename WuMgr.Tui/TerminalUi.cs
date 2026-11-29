@@ -240,7 +240,7 @@ internal sealed class ManagerScreen : IDisposable
                 lastMessage = reply.Message;
                 Render();
             }
-        }, operation: false);
+        }, operation: refresh);
     }
 
     private void Render()

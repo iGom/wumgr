@@ -45,6 +45,16 @@ internal static class TerminalContracts
             var call = Arguments.Parse(["--json", "drivers", "list", "--filter", "Intel Display", "--verbose", "--non-interactive", "--workspace", "a b", "--desc", "--group"]);
             Check(call is { Json: true, Verbose: true, NonInteractive: true, Workspace: "a b", Request: { Section: Section.Drivers, Filter: "Intel Display", Descending: true, Group: true } });
         });
+        yield return Case("Redirected, JSON and explicitly noninteractive requests propagate quiet installer intent", () =>
+        {
+            var json = Arguments.Parse(["uninstall", Key, "--json"]);
+            var batch = Arguments.Parse(["uninstall", Key, "--non-interactive"]);
+            var normal = Arguments.Parse(["uninstall", Key]);
+            Check(!Arguments.CanPrompt(json, true) && !Arguments.CanPrompt(batch, true) && !Arguments.CanPrompt(normal, false));
+            Check(Arguments.CanPrompt(normal, true) && json.Request!.NonInteractive && batch.Request!.NonInteractive);
+            Check(ManualPackages.UninstallArguments(42, true).SequenceEqual(["/uninstall", "/kb:42", "/quiet", "/norestart"]));
+            Check(!ManualPackages.UninstallArguments(42, false).Contains("/quiet"));
+        });
         yield return Case("CLI rejects malformed and inapplicable options", () => Check(Invalid("updates", "list", "--source", "wrong") && Invalid("download", Key, "--cached") && Invalid("overview", "--workspace") && Invalid("jobs", "schedule", "hourly") && Invalid("updates", "search", "--local", "--cab") && Invalid("updates", "list", "--sort", "nonsense") && Invalid("unknown")));
         yield return Case("Offer keys round-trip service, CAB digest, revision, scope and SID", () =>
         {
@@ -119,6 +129,11 @@ internal static class TerminalContracts
             var rows = InventoryView.Rows(new([d, d with { Title = "1.2.3.4 or 2.3.4.5" }], []), Section.Drivers);
             Check(rows[0] is { AvailableVersion: "31.0.101.3251", CurrentVersion: null, VersionSource: "WUA title" } && rows[1].AvailableVersion == null);
         });
+        yield return Case("Current driver version requires agreement across all matching device reads", () =>
+            Check(DeviceVersions.KnownVersion(["1.2.3.4"]) == "1.2.3.4" &&
+                DeviceVersions.KnownVersion(["1.2.3.4", null]) == null &&
+                DeviceVersions.KnownVersion(["1.2.3.4", "1.3.0.0"]) == null &&
+                DeviceVersions.KnownVersion([]) == null));
         yield return Case("Typed sort, token filters, category grouping and selection survive reordered rows", () =>
         {
             var a = new MsUpdate
