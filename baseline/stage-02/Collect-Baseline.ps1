@@ -116,7 +116,11 @@ try {
         $dataScript = Join-Path $PSScriptRoot 'Test-LegacyData.ps1'
         $dataArgs = '-STA -NoProfile -NonInteractive -File "{0}" -Results "{1}"' -f $dataScript, $results
         if ($ExerciseStorePolicy) { $dataArgs += ' -ExerciseStorePolicy' }
-        $dataRun = Start-Process $desktopShell -ArgumentList $dataArgs -PassThru -Wait -NoNewWindow -RedirectStandardError (Join-Path $results 'legacy-stderr.log') -RedirectStandardOutput (Join-Path $results 'legacy-stdout.log')
+        $dataRun = Start-Process $desktopShell -ArgumentList $dataArgs -PassThru -NoNewWindow -RedirectStandardError (Join-Path $results 'legacy-stderr.log') -RedirectStandardOutput (Join-Path $results 'legacy-stdout.log')
+        if (!$dataRun.WaitForExit(90000)) {
+            $dataRun.Kill()
+            throw 'The legacy data probe timed out. See legacy-data.json for completed cases.'
+        }
         $dataPath = Join-Path $results 'legacy-data.json'
         if (Test-Path $dataPath) { $report.legacyData = Get-Content $dataPath -Raw | ConvertFrom-Json }
         if ($dataRun.ExitCode -ne 0 -or !$report.legacyData) { throw "Legacy data probe exited with $($dataRun.ExitCode). See legacy-data.json and legacy-stderr.log." }

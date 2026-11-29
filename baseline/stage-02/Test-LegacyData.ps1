@@ -63,11 +63,84 @@ Test-Case 'hooks' {
     }
     Set-Content "$work\Tools\Tools.ini" -Encoding Unicode -Value $ini
     foreach ($name in 'OnStart','OnClose') {
-        $program.GetMethod("Exec$name", $flags).Invoke($null, $null)
+        [void]$program.GetMethod("Exec$name", $flags).Invoke($null, $null)
         if ((Get-Content -LiteralPath "$work\$name.txt" -Raw).Trim() -ne $name) { throw "Missing $name marker." }
     }
     @('OnStart','OnClose')
 }
+
+Test-Case 'manualDownload' {
+    Add-Type -AssemblyName System.Windows.Forms
+    $agent = $assembly.GetType('wumgr.WuAgent').GetMethod('GetInstance').Invoke($null, $null)
+    $server = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback, 0)
+    $server.Start()
+    $client = $null
+    $bytes = [Text.Encoding]::ASCII.GetBytes("WuMgr Stage 02 download-only fixture.")
+    try {
+        $incoming = $server.AcceptTcpClientAsync()
+        $update = New-Object wumgr.MsUpdate
+        $update.KB = 'KB0000099'
+        $update.Title = 'Loopback payload'
+        [void]$update.Downloads.Add("http://127.0.0.1:$($server.LocalEndpoint.Port)/baseline.txt")
+        $items = New-Object 'System.Collections.Generic.List[wumgr.MsUpdate]'
+        $items.Add($update)
+        if ($agent.DownloadUpdatesManually($items, $false).ToString() -ne 'InProgress') { throw 'Manual download did not start.' }
+        if (!$incoming.Wait(8000)) { throw 'No HTTP request received on loopback.' }
+        $client = $incoming.Result
+        $client.ReceiveTimeout = 5000
+        $stream = $client.GetStream()
+        $reader = [IO.StreamReader]::new($stream)
+        $request = $reader.ReadLine()
+        if ($request -notmatch '^GET /baseline\.txt HTTP/') { throw "Unexpected request: $request" }
+        while ($reader.ReadLine()) { }
+        $headers = [Text.Encoding]::ASCII.GetBytes(("HTTP/1.1 200 OK{0}Content-Length: {1}{0}Connection: close{0}{0}" -f [Environment]::NewLine, $bytes.Length))
+        $stream.Write($headers, 0, $headers.Length)
+        $stream.Write($bytes, 0, $bytes.Length)
+        $client.Dispose()
+        $clock = [Diagnostics.Stopwatch]::StartNew()
+        while ($agent.IsBusy() -and $clock.Elapsed.TotalSeconds -lt 15) { [Windows.Forms.Application]::DoEvents(); Start-Sleep -Milliseconds 15 }
+        $file = Get-Item -LiteralPath "$work\Updates\KB0000099\baseline.txt"
+        if ($agent.IsBusy() -or [Convert]::ToBase64String([IO.File]::ReadAllBytes($file.FullName)) -ne [Convert]::ToBase64String($bytes)) { throw 'Transfer or content mismatch.' }
+        @{ request = $request; bytes = $file.Length; sha256 = (Get-FileHash $file.FullName).Hash; installRequested = $false }
+    } finally { if ($client) { $client.Dispose() }; $server.Stop() }
+}
+
+# The classic form reads registered WUA services during construction. Run this
+# integration case only on the same disposable machine used for the policy test.
+if ($ExerciseStorePolicy) {
+    Test-Case 'listRules' {
+        $agent = $assembly.GetType('wumgr.WuAgent').GetMethod('GetInstance').Invoke($null, $null)
+        if (!$agent.Init()) { throw 'WUA initialization failed.' }
+        $program.GetField('Agent').SetValue($null, $agent.PSObject.BaseObject)
+        $null = [Activator]::CreateInstance($assembly.GetType('AppLog'), $true)
+        $pipe = [Activator]::CreateInstance($assembly.GetType('PipeIPC'), [object[]]@(('wumgr-stage02-' + [guid]::NewGuid())))
+        $program.GetField('ipc').SetValue($null, $pipe.PSObject.BaseObject)
+        $rules = Join-Path $work 'Updates.ini'
+        Set-Content $rules -Encoding Ascii -Value '[KB0000001]','Select=1','Color=#336699','[KB0000002]','Remove=1'
+        $form = New-Object wumgr.WuMgr
+        try {
+            $flags = [Reflection.BindingFlags]'Instance, NonPublic'
+            $type = $form.GetType()
+            $switchList = $type.GetMethod('SwitchList', $flags)
+            $view = $type.GetField('updateView', $flags).GetValue($form)
+            $listType = $switchList.GetParameters()[0].ParameterType
+            $pending = [Enum]::Parse($listType, 'PendingUpdates')
+            $installed = [Enum]::Parse($listType, 'InstaledUpdates')
+            [void]$switchList.Invoke($form, [object[]]@($pending))
+            $item = $view.Items[0]
+            if (!$item.Checked -or $item.BackColor.Name -ne 'ff336699') { throw 'Select or Color rule failed.' }
+            [void]$switchList.Invoke($form, [object[]]@($installed))
+            if (!$view.Items[0].Checked) { throw 'Remove rule failed.' }
+            Set-Content $rules -Encoding Ascii -Value '[KB0000001]','BlackList=1','Select=1'
+            [void]$switchList.Invoke($form, [object[]]@($pending))
+            if (!$view.Items[0].Font.Strikeout -or $view.Items[0].Checked) { throw 'Blacklist presentation/precedence differs.' }
+            $type.GetField('mSearchFilter', $flags).SetValue($form, 'no matching test record')
+            [void]$switchList.Invoke($form, [object[]]@($pending))
+            if ($view.Items.Count -ne 0) { throw 'Text filter did not clear the view.' }
+            @{ select = $true; color = '#336699'; remove = $true; blacklistOverridesSelect = $true; filteredRows = 0 }
+        } finally { $form.Dispose() }
+    }
+} else { $outcomes.listRules = @{status = 'not run'} }
 
 $gpo = $assembly.GetType('wumgr.GPO', $true)
 $reader = $gpo.GetMethod('GetStoreAU')
@@ -92,9 +165,9 @@ if ($ExerciseStorePolicy) {
         if ($hadValue) { $kind = (Get-Item $path).GetValueKind('AutoDownload') }
         $setter = $gpo.GetMethod('SetStoreAU')
         try {
-            $setter.Invoke($null, [object[]]@($true))
+            [void]$setter.Invoke($null, [object[]]@($true))
             if ((Get-ItemPropertyValue $path AutoDownload) -ne 2 -or !$reader.Invoke($null, $null)) { throw 'AutoDownload=2 was not observed.' }
-            $setter.Invoke($null, [object[]]@($false))
+            [void]$setter.Invoke($null, [object[]]@($false))
             if ((Get-Item $path).GetValueNames() -contains 'AutoDownload' -or $reader.Invoke($null, $null)) { throw 'AutoDownload remained set.' }
         } finally {
             if ($hadValue) {
