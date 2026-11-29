@@ -1,0 +1,31 @@
+name: Stage 02 classic baseline
+on:
+  push:
+    branches: [baseline/stage-02]
+    paths:
+      - .github/workflows/stage-02-baseline.yml
+      - baseline/stage-02/Collect-Baseline.ps1
+
+permissions:
+  contents: read
+
+jobs:
+  baseline:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Build the original Debug and Release binaries and probe the Release executable
+        shell: pwsh
+        run: ./baseline/stage-02/Collect-Baseline.ps1 -OutputDirectory "$env:RUNNER_TEMP/wumgr-stage02" -Scan
+      - name: Preserve evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: stage02-baseline-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/wumgr-stage02/results/
+          if-no-files-found: error
+          retention-days: 30
