@@ -1,0 +1,201 @@
+{
+  "stage": 4,
+  "sourceCommit": "6944aa73372c6d37010cbb3ff3cc81a9000d4cf7",
+  "sourceTree": "414b6c207f1c6f675cdfc4c3307beeccc8746188",
+  "stage03EvidenceCommit": "fe1d123bcbf00169693a9be5ce337b5366053205",
+  "workflow": {
+    "run": 46314149954,
+    "job": 141507050047,
+    "conclusion": "success",
+    "runner": "windows-2025",
+    "evidenceArtifact": 15331181148,
+    "evidenceArtifactSha256": "fadc17055f4b0d73a47fd8208e77b19e48a271ddf283d63d87f05f1f11aed365",
+    "binaryArtifact": 15331340780,
+    "binaryArtifactSha256": "a30f446cf292ec98b9d374f73c62ade54d37bac1b0f8c97cf4fd1e78caab3222",
+    "artifactsExpireUtc": "2027-02-27T21:47:59Z"
+  },
+  "build": {
+    "sdk": "11.0.100",
+    "configuration": "Release",
+    "rid": "win-x64",
+    "lockedRestore": true,
+    "errors": 0,
+    "warnings": 72,
+    "warningsByCode": {
+      "CS8625": 19,
+      "CS8767": 2,
+      "CS8600": 7,
+      "CS8603": 5,
+      "CS8605": 6,
+      "CS8602": 5,
+      "CS8618": 4,
+      "CS8622": 15,
+      "CS8604": 5,
+      "CS8601": 2,
+      "CA2200": 2
+    },
+    "warningsByProject": {
+      "wumgr.csproj": 72
+    },
+    "CA1416": "error; zero findings in this build"
+  },
+  "unitTests": {
+    "passed": 13,
+    "total": 13,
+    "runs": [
+      "local Linux x64 managed unit runner",
+      "Windows CI managed unit runner"
+    ],
+    "cases": [
+      "Legacy fixture includes all four states",
+      "Legacy repeated KB, encoding, long metadata, large size and HRESULT",
+      "Cache preserves revisions, sources, users, history and original INI",
+      "Competing and stale writers preserve complete snapshots",
+      "Failed, aborted and skipped WUA indices map to submitted identities",
+      "Exclusive installations preserve selection order in separate batches",
+      "Conflicting operations return Busy, cancellation and errors release the gate",
+      "Failed HTTP response does not promote a stale package",
+      "Canceled or truncated response leaves original bytes and no temporary file",
+      "A failed second payload leaves only the completed revision installable",
+      "Server-supplied paths and Windows device names remain inside the package folder",
+      "Installer failure, restart required and restart initiated retain their exit codes",
+      "Only confirmed per-revision WUA results change the displayed state"
+    ]
+  },
+  "package": {
+    "file": "WuMgr-Stage04-win-x64.zip",
+    "bytes": 112615866,
+    "sha256": "f8d7393f5324d80e3f9a6fb3bc0ec368d5cd408c129735818bf671450a5fc10d",
+    "members": 519,
+    "verifiedManifestEntries": 8,
+    "zipCrc": "PASS",
+    "includedFrameworks": {
+      "app": [
+        {
+          "name": "Microsoft.NETCore.App",
+          "version": "11.0.0"
+        },
+        {
+          "name": "Microsoft.WindowsDesktop.App",
+          "version": "11.0.0"
+        }
+      ],
+      "diagnostics": [
+        {
+          "name": "Microsoft.NETCore.App",
+          "version": "11.0.0"
+        }
+      ]
+    },
+    "sharedCoreSha256": "eff9dd0dcba9f141d8527b9c542cf8e29c3b192a05916d84d0f32c3a0aa93ea1",
+    "peMetadata": [
+      {
+        "name": "WuMgr.Core",
+        "machine": "Amd64",
+        "embedded": {
+          "WUApiLib": 59
+        },
+        "references": [
+          "Microsoft.CSharp",
+          "Microsoft.Win32.Primitives",
+          "Microsoft.Win32.Registry",
+          "System.Collections",
+          "System.Collections.Immutable",
+          "System.Collections.NonGeneric",
+          "System.Diagnostics.Process",
+          "System.IO.Compression.ZipFile",
+          "System.Linq",
+          "System.Linq.Expressions",
+          "System.Memory",
+          "System.Net.Http",
+          "System.Runtime",
+          "System.Runtime.InteropServices",
+          "System.Security.AccessControl",
+          "System.Security.Cryptography",
+          "System.Security.Principal.Windows",
+          "System.ServiceProcess.ServiceController",
+          "System.Text.Encoding.CodePages",
+          "System.Text.Json",
+          "System.Threading"
+        ]
+      },
+      {
+        "name": "wumgr",
+        "machine": "Amd64",
+        "embedded": {
+          "TaskScheduler": 17
+        },
+        "references": [
+          "Microsoft.Win32.Primitives",
+          "Microsoft.Win32.Registry",
+          "System.Collections",
+          "System.Collections.Concurrent",
+          "System.Collections.Immutable",
+          "System.Collections.NonGeneric",
+          "System.ComponentModel",
+          "System.ComponentModel.Primitives",
+          "System.ComponentModel.TypeConverter",
+          "System.Configuration.ConfigurationManager",
+          "System.Console",
+          "System.Diagnostics.FileVersionInfo",
+          "System.Diagnostics.Process",
+          "System.Drawing.Common",
+          "System.Drawing.Primitives",
+          "System.IO.FileSystem.AccessControl",
+          "System.IO.Pipes",
+          "System.IO.Pipes.AccessControl",
+          "System.Linq",
+          "System.Runtime",
+          "System.Runtime.InteropServices",
+          "System.Security.AccessControl",
+          "System.Security.Principal.Windows",
+          "System.Text.RegularExpressions",
+          "System.Threading",
+          "System.Threading.Thread",
+          "System.Windows.Forms",
+          "System.Windows.Forms.Primitives",
+          "WuMgr.Core"
+        ]
+      },
+      {
+        "name": "WuMgr.Tests",
+        "machine": "Amd64",
+        "embedded": {
+          "TaskScheduler": 3,
+          "WUApiLib": 15
+        },
+        "references": [
+          "Microsoft.CSharp",
+          "Microsoft.Win32.Registry",
+          "Spectre.Console",
+          "System.Collections",
+          "System.Collections.Immutable",
+          "System.Console",
+          "System.Linq",
+          "System.Linq.Expressions",
+          "System.Runtime",
+          "System.Runtime.InteropServices",
+          "System.Text.Json",
+          "System.Threading",
+          "System.Threading.Thread",
+          "Terminal.Gui",
+          "WuMgr.Core"
+        ]
+      }
+    ]
+  },
+  "ownerRun": {
+    "primaryTarget": "Modified Windows 11 IoT Enterprise LTSC 2024 x64 with 26H2 eKB; system C: ReFS; Microsoft.WindowsStore and Microsoft.StorePurchaseApp absent",
+    "newBackendOnPrimaryClient": "PENDING_MANUAL_VALIDATION",
+    "cases": "F01-F15",
+    "procedure": "../../build/stage-04/MANUAL.md",
+    "comparisonOnNtfsOrBeforeEkb": "optional, only for a specific functional question"
+  },
+  "stage03AcceptanceCommit": "fade2d3060098e34881b9ce0359db5b4c88f1db3",
+  "status": {
+    "implementation": "COMPLETED",
+    "releaseBuildAndPublish": "PASS",
+    "unitTests": "PASS",
+    "newWindowsRuntimeCases": "PENDING_MANUAL_VALIDATION"
+  }
+}

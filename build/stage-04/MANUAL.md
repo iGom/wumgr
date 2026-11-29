@@ -1,6 +1,6 @@
 # WuMgr Stage 04 · pakiet właściciela
 
-Pakiet zawiera aplikację WinForms z nowym backendem, jego diagnostykę i manifest SHA-256. Każdy pomiar dotyczy rewizji z `build.json`, pełnego numeru Windows oraz tokenu wskazanego w `manual.json`. Do czasu otrzymania logów wszystkie próby Stage 04 na Windows mają status `PENDING_MANUAL_VALIDATION`. Dla minimum 26100.x można wykonać ten sam pakiet na dostępnym kliencie. Wyniki wcześniejszych etapów są w repozytorium.
+Pakiet zawiera aplikację WinForms z nowym backendem, jego diagnostykę i manifest SHA-256. Każdy pomiar dotyczy rewizji z `build.json`, pełnego numeru Windows oraz tokenu wskazanego w `manual.json`. Do czasu otrzymania logów wszystkie próby Stage 04 na Windows mają status `PENDING_MANUAL_VALIDATION`. Głównym klientem jest zmodyfikowany Windows 11 IoT Enterprise LTSC 2024 x64 z eKB 26H2 i systemowym C: na ReFS, bez Microsoft Store i Store Purchase App. Przypadki F01–F15 dotyczą tego backendu. Porównanie na NTFS lub bez eKB można wykorzystać przy diagnozie konkretnej rozbieżności. Wyniki wcześniejszych etapów są w repozytorium.
 
 ## Jeden przebieg
 

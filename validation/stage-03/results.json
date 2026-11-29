@@ -187,15 +187,18 @@
   },
   "manualValidation": {
     "owner": "project owner",
-    "status": "PENDING_MANUAL_VALIDATION",
-    "minimumClient": "Windows 11 24H2 / LTSC 2024 x64, 26100.x",
+    "status": "PASS",
+    "minimumClient": "Windows 11 24H2 / LTSC 2024 x64, SupportedOSPlatformVersion 10.0.26100.0",
     "cases": {
-      "wumgr.exe -console -help": "PENDING_MANUAL_VALIDATION",
-      "legacy WinForms window and menus": "PENDING_MANUAL_VALIDATION",
-      "Terminal.Gui Windows driver lifecycle": "PENDING_MANUAL_VALIDATION",
-      "Spectre.Console render": "PENDING_MANUAL_VALIDATION",
-      "WUA activation, SearchScope, offline BeginSearch/callback/EndSearch, VARIANT and collection": "PENDING_MANUAL_VALIDATION",
-      "Task Scheduler activation, Connect and root folder": "PENDING_MANUAL_VALIDATION"
+      "wumgr.exe -console -help": "PASS",
+      "legacy WinForms startup and update lists": "PASS",
+      "Terminal.Gui Windows driver lifecycle": "PASS",
+      "Spectre.Console render": "PASS",
+      "WUA activation, SearchScope, local BeginSearch/callback/EndSearch, VARIANT and collection": "PASS",
+      "Task Scheduler activation, Connect and root folder": "PASS",
+      "CAB download and start of offline search": "PASS",
+      "Alt+Space and tray menus": "PENDING_MANUAL_VALIDATION",
+      "completion of CAB search": "PENDING_MANUAL_VALIDATION"
     },
     "procedure": "../../build/stage-03/MANUAL.md",
     "measuredClients": {
@@ -228,9 +231,51 @@
         "remaining": {
           "Alt+Space and tray menus": "PENDING_MANUAL_VALIDATION",
           "completion of wsusscn2.cab offline search": "PENDING_MANUAL_VALIDATION"
+        },
+        "environment": {
+          "primaryProjectTarget": true,
+          "baseEdition": "Windows 11 IoT Enterprise LTSC 2024 x64",
+          "servicingBaseBuild": 26100,
+          "featureUpdate": "26H2 enablement package (eKB)",
+          "measuredBuild": "26300.10075",
+          "systemVolume": {
+            "drive": "C:",
+            "fileSystem": "ReFS"
+          },
+          "absentPackages": [
+            "Microsoft.WindowsStore",
+            "Microsoft.StorePurchaseApp"
+          ],
+          "provenance": {
+            "editionBuildArchitectureToken": "manual.json and probe.json",
+            "LTSCBaseEKbSystemReFSAndAbsentPackages": "project owner statement for this run"
+          }
+        },
+        "systemReFS": {
+          "status": "PASS",
+          "cases": [
+            "help",
+            "Terminal.Gui lifecycle",
+            "Spectre.Console render",
+            "local WUA search with callback and EndSearch",
+            "Task Scheduler root",
+            "WinForms startup and update lists",
+            "CAB download reported and offline search started"
+          ],
+          "scope": "Observed operation on this system volume and configuration."
         }
       }
     },
-    "statusScope": "Minimum client 26100.x; measurements for other builds are listed under measuredClients."
-  }
+    "statusScope": "Observed Stage 03 cases on the primary ReFS client. Remaining cases are separate functional observations.",
+    "acceptance": {
+      "stage03": "COMPLETED",
+      "decisionBy": "project owner",
+      "acceptedMeasurement": "26300.10075",
+      "servicingBranch": "24H2 / 25H2 / 26H2",
+      "microsoftSource": "https://blogs.windows.com/windows-insider/2026/08/27/releasing-windows-11-version-26h2-to-the-release-preview-channel/",
+      "separateClientWithoutEkbRequired": false,
+      "repeatOnNTFSRequired": false
+    }
+  },
+  "status": "COMPLETED"
 }
