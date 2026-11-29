@@ -1,0 +1,202 @@
+{
+  "stage": "03",
+  "date": "2026-11-29",
+  "branch": "modernize/stage-03",
+  "baseline": "0ca0c1e6c76aa9e45a06d95a997dee8a5fb5e004",
+  "architectureDecision": "0eaba9ef306af2a0a1978d279a9661704c08aa55",
+  "builtCommit": "85d15115427b7c23ee0348e6a72453c93beae6f6",
+  "workflow": {
+    "url": "https://github.com/iGom/wumgr/actions/runs/46309042305",
+    "attempt": 1,
+    "jobId": 141490981246,
+    "runner": "windows-2025",
+    "completedUtc": "2026-11-29T20:54:39Z",
+    "status": "success",
+    "sdk": "11.0.100",
+    "msbuild": "18.12.2-1.26529.118+297acf930"
+  },
+  "restore": {
+    "status": "PASS",
+    "lockedMode": true,
+    "initialNugetCache": "empty",
+    "properties": {
+      "TargetFramework": "net11.0-windows10.0.28000.0",
+      "TargetPlatformVersion": "10.0.28000.0",
+      "SupportedOSPlatformVersion": "10.0.26100.0",
+      "WindowsSdkPackageVersion": "10.0.28000.87",
+      "UseWindowsSDKPreview": "true",
+      "LangVersion": "15.0",
+      "PlatformTarget": "x64",
+      "RuntimeIdentifier": "win-x64",
+      "EnableNETAnalyzers": "true",
+      "AnalysisLevel": "latest"
+    },
+    "referenceFile": "microsoft.windows.sdk.net.ref/10.0.28000.87/lib/net9.0/Microsoft.Windows.SDK.NET.dll",
+    "referenceSha256": "11e8826cfe65959c95589aeb299f9fb7fe57a070a2857fcf3300dd422b988bd6",
+    "projects": {
+      "wumgr": {
+        "ridTargetPackages": [
+          "System.ServiceProcess.ServiceController/11.0.0"
+        ],
+        "native": []
+      },
+      "WuMgr.Tests": {
+        "ridTargetPackages": [
+          "ColorHelper/1.8.1",
+          "JetBrains.Annotations/2026.2.0",
+          "Markdig/1.4.2",
+          "Microsoft.Extensions.Configuration/11.0.0",
+          "Microsoft.Extensions.Configuration.Binder/11.0.0",
+          "Microsoft.Extensions.Configuration.FileExtensions/11.0.0",
+          "Microsoft.Extensions.Configuration.Json/11.0.0",
+          "Microsoft.Extensions.FileProviders.Physical/11.0.0",
+          "Microsoft.Extensions.FileSystemGlobbing/11.0.0",
+          "Onigwrap/1.0.11",
+          "Spectre.Console/0.57.2",
+          "Spectre.Console.Ansi/0.57.2",
+          "System.IO.Abstractions/23.0.1",
+          "Terminal.Gui/2.6.0",
+          "TestableIO.System.IO.Abstractions/23.0.1",
+          "TestableIO.System.IO.Abstractions.Wrappers/23.0.1",
+          "Testably.Abstractions.FileSystem.Interface/11.0.0",
+          "TextMateSharp/2.0.5",
+          "TextMateSharp.Grammars/2.0.5",
+          "Wcwidth/5.0.2"
+        ],
+        "native": [
+          "runtimes/win-x64/native/libonigwrap.dll"
+        ]
+      }
+    }
+  },
+  "compilation": {
+    "Debug": {
+      "status": "PASS",
+      "warnings": 222,
+      "errors": 0,
+      "warningsByCode": {
+        "CA2200": 2,
+        "CS8600": 38,
+        "CS8601": 5,
+        "CS8602": 17,
+        "CS8603": 9,
+        "CS8604": 13,
+        "CS8605": 6,
+        "CS8618": 22,
+        "CS8622": 23,
+        "CS8625": 83,
+        "CS8714": 1,
+        "CS8767": 2,
+        "SYSLIB0014": 1
+      }
+    },
+    "Release": {
+      "status": "PASS",
+      "warnings": 222,
+      "errors": 0,
+      "warningsByCode": {
+        "CA2200": 2,
+        "CS8600": 38,
+        "CS8601": 5,
+        "CS8602": 17,
+        "CS8603": 9,
+        "CS8604": 13,
+        "CS8605": 6,
+        "CS8618": 22,
+        "CS8622": 23,
+        "CS8625": 83,
+        "CS8714": 1,
+        "CS8767": 2,
+        "SYSLIB0014": 1
+      }
+    }
+  },
+  "CA1416": {
+    "status": "PASS",
+    "control": "Unguarded call to a member annotated windows10.0.28000 in WuMgr.Tests",
+    "minimum": "10.0.26100.0",
+    "negativeBuildErrors": 1,
+    "diagnostic": "CA1416",
+    "positiveBuildAfterRemovingControlErrors": 0
+  },
+  "interop": {
+    "generatorRun": "https://github.com/iGom/wumgr/actions/runs/46307763173/job/141486946514",
+    "inputs": "../../interop/provenance.json",
+    "tlbimpWarnings": {
+      "TI3015": 7
+    },
+    "managedPE": [
+      {
+        "file": "wumgr.dll",
+        "machine": "Amd64",
+        "assembly": "wumgr",
+        "version": "1.1.2.0",
+        "embeddedInteropTypes": 75,
+        "referencesWrapper": false
+      },
+      {
+        "file": "WuMgr.Tests.dll",
+        "machine": "Amd64",
+        "assembly": "WuMgr.Tests",
+        "version": "1.0.0.0",
+        "embeddedInteropTypes": 18,
+        "referencesWrapper": false
+      }
+    ]
+  },
+  "publish": {
+    "status": "PASS",
+    "selfContained": true,
+    "rid": "win-x64",
+    "kitFilename": "WuMgr-Stage03-win-x64.zip",
+    "zipSha256": "ca7662d94a383c7bd1ff7616339ad8decc92083bf53c2f60f386ddc7aeea4e6d",
+    "size": 136644709,
+    "entries": 715,
+    "files": {
+      "app/wumgr.exe": {
+        "machine": "AMD64",
+        "sha256": "7ba96a8f246842d4a1a326314402db6bb24b45cc22b2723425428126adaea4d4"
+      },
+      "app/wumgr.dll": {
+        "machine": "AMD64",
+        "sha256": "646facb7f67826b782aca8ec9dbb7ed937e9aceae8592a8627ab65a02c89d3bb"
+      },
+      "diagnostics/WuMgr.Tests.exe": {
+        "machine": "AMD64",
+        "sha256": "c6451e199d16ab38049d6bf4cb670b382e8078922f7a5a7a8ef3e9875a25eff4"
+      },
+      "diagnostics/WuMgr.Tests.dll": {
+        "machine": "AMD64",
+        "sha256": "ca9197da44b30c6e7ba375294a6177d17228efd352e487003c61f823125d9156"
+      },
+      "diagnostics/libonigwrap.dll": {
+        "machine": "AMD64",
+        "sha256": "435c563677fe6fab2cbd8d6a437ef72d9a8fc62db1f720ec30b38fd316834d28"
+      }
+    },
+    "archiveCrc": "PASS",
+    "manualKitArtifactId": 15329390852,
+    "outerArtifactSha256": "43986a6881f06c4dc4d4ede7f49e77ff841e334e2bca527c8ecf4d716e942821",
+    "evidenceArtifactId": 15329385948,
+    "evidenceArtifactSha256": "1f7825e858abd664a2c3982174d94a9b9855a0890e6acc38792588b4e00fae8a",
+    "actionsArtifactExpiresUtc": "2027-02-27T20:53:32Z"
+  },
+  "durableLogs": {
+    "file": "build-logs.zip",
+    "sha256": "d5a55e60be5a262444bf291be34890ea7a234d03bb83f747cffcb0557a83c7a4"
+  },
+  "manualValidation": {
+    "owner": "project owner",
+    "status": "PENDING_MANUAL_VALIDATION",
+    "minimumClient": "Windows 11 24H2 / LTSC 2024 x64, 26100.x",
+    "cases": {
+      "wumgr.exe -console -help": "PENDING_MANUAL_VALIDATION",
+      "legacy WinForms window and menus": "PENDING_MANUAL_VALIDATION",
+      "Terminal.Gui Windows driver lifecycle": "PENDING_MANUAL_VALIDATION",
+      "Spectre.Console render": "PENDING_MANUAL_VALIDATION",
+      "WUA activation, SearchScope, offline BeginSearch/callback/EndSearch, VARIANT and collection": "PENDING_MANUAL_VALIDATION",
+      "Task Scheduler activation, Connect and root folder": "PENDING_MANUAL_VALIDATION"
+    },
+    "procedure": "../../build/stage-03/MANUAL.md"
+  }
+}

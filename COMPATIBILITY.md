@@ -4,6 +4,8 @@
 
 **Pomiar Stage 02.** Oryginalny WuMgr `1.1.2` zbudowano i uruchomiono na runnerze Windows Server 2022 Datacenter x64, build `20348.5870`. Wyniki dotyczą klasycznej aplikacji .NET Framework 4.6.1. Weryfikację nowej aplikacji na klienckim Windows 11 build 26100 zaplanowano w macierzy poniżej. [Wyniki i artefakty B0–B6](baseline/stage-02/README.md)
 
+**Stage 03.** Build Windows x64 potwierdził kompilację WuMgr i projektu diagnostycznego na .NET 11, wybór ref packa 28000.87, próg analizatora 26100 i publikację self-contained. Wszystkie próby uruchomieniowe nowego zestawu mają stan `PENDING_MANUAL_VALIDATION`. W macierzy poniżej status ten dotyczy każdej pozycji kolumny „Próba pozostała do wykonania”. [Wyniki builda](validation/stage-03/results.json) · [Procedura właściciela](build/stage-03/MANUAL.md)
+
 ## Zakres wsparcia
 
 | Przedmiot | Decyzja lub wynik | Zakres potwierdzenia |
