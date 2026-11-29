@@ -113,11 +113,13 @@ try {
         $report.help = Invoke-WuMgrProbe 'help'
         if ($Scan -and $admin) { $report.scan = Invoke-WuMgrProbe 'scan' }
         elseif ($Scan) { $report.scan.reason = 'Original interactive startup requests elevation. Run the scan in an elevated test VM.' }
-        $policyArgs = if ($ExerciseStorePolicy) { @('-ExerciseStorePolicy') } else { @() }
-        & $desktopShell -STA -NoProfile -NonInteractive -File (Join-Path $PSScriptRoot 'Test-LegacyData.ps1') -Results $results @policyArgs
-        $fixturesExit = $LASTEXITCODE
-        $report.legacyData = Get-Content (Join-Path $results 'legacy-data.json') -Raw | ConvertFrom-Json
-        if ($fixturesExit -ne 0) { throw 'Legacy regression probe failed. See legacy-data.json.' }
+        $dataScript = Join-Path $PSScriptRoot 'Test-LegacyData.ps1'
+        $dataArgs = '-STA -NoProfile -NonInteractive -File "{0}" -Results "{1}"' -f $dataScript, $results
+        if ($ExerciseStorePolicy) { $dataArgs += ' -ExerciseStorePolicy' }
+        $dataRun = Start-Process $desktopShell -ArgumentList $dataArgs -PassThru -Wait -NoNewWindow -RedirectStandardError (Join-Path $results 'legacy-stderr.log') -RedirectStandardOutput (Join-Path $results 'legacy-stdout.log')
+        $dataPath = Join-Path $results 'legacy-data.json'
+        if (Test-Path $dataPath) { $report.legacyData = Get-Content $dataPath -Raw | ConvertFrom-Json }
+        if ($dataRun.ExitCode -ne 0 -or !$report.legacyData) { throw "Legacy data probe exited with $($dataRun.ExitCode). See legacy-data.json and legacy-stderr.log." }
     }
     if ($report.builds.Debug.status -ne 'pass' -or $report.builds.Release.status -ne 'pass') { throw 'A baseline build failed. See the Debug and Release logs.' }
     if ($report.help.status -ne 'pass') { throw 'Runtime help could not be verified. See help.log.' }

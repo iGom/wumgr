@@ -4,14 +4,20 @@ param(
     [switch]$ExerciseStorePolicy
 )
 $ErrorActionPreference = 'Stop'
-$work = Join-Path (Split-Path -Parent $Results) 'fixture-work'
+$outcomes = [ordered]@{}
+$reportPath = Join-Path $Results 'legacy-data.json'
+trap {
+    $outcomes['harness'] = @{ status = 'fail'; error = $_.Exception.GetBaseException().Message; line = $_.InvocationInfo.ScriptLineNumber }
+    $outcomes | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $reportPath -Encoding UTF8
+    exit 1
+}
+[string]$work = Join-Path (Split-Path -Parent $Results) 'fixture-work'
 $null = New-Item -ItemType Directory -Path "$work\Updates","$work\Tools" -Force
 $assembly = [Reflection.Assembly]::LoadFrom((Join-Path $Results 'Release\wumgr.exe'))
 $program = $assembly.GetType('wumgr.Program', $true)
-$program.GetField('appPath').SetValue($null, $work)
-$program.GetField('wrkPath').SetValue($null, $work)
+$program.GetField('appPath').SetValue($null, $work.PSObject.BaseObject)
+$program.GetField('wrkPath').SetValue($null, $work.PSObject.BaseObject)
 $program.GetField('args').SetValue($null, [string[]]@())
-$outcomes = [ordered]@{}
 
 function Test-Case([string]$Name, [scriptblock]$Body) {
     try {
@@ -20,6 +26,7 @@ function Test-Case([string]$Name, [scriptblock]$Body) {
     } catch {
         $outcomes[$Name] = @{ status = 'fail'; error = $_.Exception.GetBaseException().Message }
     }
+    $outcomes | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $reportPath -Encoding UTF8
 }
 
 Test-Case 'cachedLists' {
@@ -106,5 +113,5 @@ if ($ExerciseStorePolicy) {
     }
 } else { $outcomes.storePolicyRoundTrip = @{ status = 'not run' } }
 
-$outcomes | ConvertTo-Json -Depth 5 | Set-Content (Join-Path $Results 'legacy-data.json') -Encoding UTF8
+$outcomes | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $reportPath -Encoding UTF8
 if ($outcomes.Values.status -contains 'fail') { exit 1 }
