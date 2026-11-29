@@ -185,17 +185,50 @@
     ]
   },
   "ownerRun": {
-    "primaryTarget": "Modified Windows 11 IoT Enterprise LTSC 2024 x64 with 26H2 eKB; system C: ReFS; Microsoft.WindowsStore and Microsoft.StorePurchaseApp absent",
-    "newBackendOnPrimaryClient": "PENDING_MANUAL_VALIDATION",
-    "cases": "F01-F15",
-    "procedure": "../../build/stage-04/MANUAL.md",
-    "comparisonOnNtfsOrBeforeEkb": "optional, only for a specific functional question"
+    "status": "PASS",
+    "scope": "Stage 04 backend acceptance",
+    "target": "Modified Windows 11 IoT Enterprise LTSC 2024 x64, 26H2 eKB, C: ReFS, no Microsoft.WindowsStore or Microsoft.StorePurchaseApp (owner-confirmed profile)",
+    "host": {
+      "edition": "IoTEnterpriseS",
+      "installationType": "Client",
+      "build": "26300.10075",
+      "arch": "AMD64",
+      "process64": true,
+      "elevated": false
+    },
+    "framework": ".NET 11.0.0",
+    "sourceCommit": "6944aa73372c6d37010cbb3ff3cc81a9000d4cf7",
+    "matchingManifestEntries": 8,
+    "archiveSha256": "ab933963dc3ad8e5a71d0617fa5872aac852b45239a5428c16a38fc3a10f124b",
+    "stepsPassed": 11,
+    "stepsTotal": 11,
+    "diagnosticExit": 0,
+    "guiLauncherExit": 0,
+    "guiLauncherRequestedRunas": true,
+    "guiObservation": "Owner ran the application and observed no regression in the functionality inspected; child token and individual F01-F15 results were not instrumented.",
+    "probeOffers": {
+      "Offers": 20,
+      "ByState": {
+        "Installed": 17,
+        "Hidden": 3
+      }
+    },
+    "probeHistory": 177,
+    "reopened": {
+      "Reopened": 20,
+      "HasLiveInventory": false
+    },
+    "sourcesFound": 4,
+    "evidenceDirectory": "owner-26300.10075",
+    "separateInventory": "owner-26300.10075/inventory-summary.json",
+    "remainingFunctionalCases": "PENDING_MANUAL_VALIDATION for individually unobserved scenarios on the target interfaces; see ROADMAP.md and Stage 10."
   },
   "stage03AcceptanceCommit": "fade2d3060098e34881b9ce0359db5b4c88f1db3",
   "status": {
     "implementation": "COMPLETED",
     "releaseBuildAndPublish": "PASS",
     "unitTests": "PASS",
-    "newWindowsRuntimeCases": "PENDING_MANUAL_VALIDATION"
+    "newWindowsRuntimeCases": "PASS in the eleven named diagnostic checks and owner-observed application scope",
+    "backendOwnerAcceptance": "PASS"
   }
 }

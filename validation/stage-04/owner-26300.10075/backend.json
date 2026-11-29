@@ -1,0 +1,118 @@
+{
+  "Steps": [
+    {
+      "Name": "win-x64 client floor",
+      "Status": "PASS",
+      "Value": {
+        "OS": "10.0.26300.0",
+        "Runtime": ".NET 11.0.0"
+      }
+    },
+    {
+      "Name": "Initialize backend",
+      "Status": "PASS",
+      "Value": {
+        "Status": "Succeeded",
+        "Detail": null,
+        "HResult": null
+      }
+    },
+    {
+      "Name": "Registered WUA sources",
+      "Status": "PASS",
+      "Value": [
+        {
+          "Id": "7971f918-a847-4430-9279-4a52d1efe18d",
+          "Managed": false,
+          "Default": true
+        },
+        {
+          "Id": "8b24b027-1dee-babb-9a95-3517dfb9c552",
+          "Managed": false,
+          "Default": false
+        },
+        {
+          "Id": "855e8a7c-ecb4-4ca3-b045-1dfa50104289",
+          "Managed": false,
+          "Default": false
+        },
+        {
+          "Id": "9482f4b4-e343-43b6-b170-9a65bc822c77",
+          "Managed": false,
+          "Default": false
+        }
+      ]
+    },
+    {
+      "Name": "Refresh ordered history",
+      "Status": "PASS",
+      "Value": {
+        "Status": "Succeeded",
+        "Detail": null,
+        "HResult": null
+      }
+    },
+    {
+      "Name": "History state",
+      "Status": "PASS",
+      "Value": {
+        "Count": 177
+      }
+    },
+    {
+      "Name": "Search local WUA metadata",
+      "Status": "PASS",
+      "Value": {
+        "Status": "Succeeded",
+        "Detail": null,
+        "HResult": null
+      }
+    },
+    {
+      "Name": "Scoped revisions and separate lists",
+      "Status": "PASS",
+      "Value": {
+        "Offers": 20,
+        "ByState": {
+          "Installed": 17,
+          "Hidden": 3
+        }
+      }
+    },
+    {
+      "Name": "Reopen session with saved inventory",
+      "Status": "PASS",
+      "Value": {
+        "Status": "Succeeded",
+        "Detail": null,
+        "HResult": null
+      }
+    },
+    {
+      "Name": "Reload preserves rows and requires fresh scan for actions",
+      "Status": "PASS",
+      "Value": {
+        "Reopened": 20,
+        "HasLiveInventory": false
+      }
+    },
+    {
+      "Name": "Close reopened session",
+      "Status": "PASS",
+      "Value": {
+        "Status": "Succeeded",
+        "Detail": null,
+        "HResult": null
+      }
+    },
+    {
+      "Name": "Close original session",
+      "Status": "PASS",
+      "Value": {
+        "Status": "Succeeded",
+        "Detail": null,
+        "HResult": null
+      }
+    }
+  ]
+}

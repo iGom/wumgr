@@ -67,9 +67,11 @@ Głównym środowiskiem projektu jest zmodyfikowany Windows 11 IoT Enterprise LT
 | Przedmiot | Wynik | Dowód |
 |---|---|---|
 | Modele, import INI, wersjonowany cache, konkurencyjny zapis, wyniki rewizji, niepełne transfery | **PASS 13/13** lokalnie i w CI. Zarządzane dane, pliki tymczasowe i odpowiedzi HTTP z pamięci | [Wyniki](validation/stage-04/results.json) · [Zestaw jednostkowy](WuMgr.UnitTests/Program.cs) |
-| Rzeczywisty backend Stage 04 na Windows 11 IoT Enterprise LTSC x64 26300.10075 | `PENDING_MANUAL_VALIDATION` | PASS powyżej odnosi się do binariów Stage 03. [Pakiet dla nowej implementacji](build/stage-04/MANUAL.md) |
+| Rzeczywisty backend Stage 04 na głównym LTSC/ReFS 26300.10075 | **PASS 11/11**. Standardowy token, .NET 11.0.0. Skan lokalny zwrócił 17 zainstalowanych i 3 ukryte, historia 177 zdarzeń. Ponowne otwarcie cache odtworzyło 20 tożsamości i wymagało świeżego skanu do mutacji. | [Log kroków](validation/stage-04/owner-26300.10075/backend.json) · [Manifest uruchomienia](validation/stage-04/owner-26300.10075/manual.json) |
 | Docelowe API x64 od 26100.0 | CA1416 jako błąd podczas kompilacji | Porównanie zachowania konkretnej funkcji bez eKB jest opcjonalne. |
 | Offline CAB do końca, instalacja/odinstalowanie, ukrycie, usługi, polityki i konteksty kont na głównym ReFS | `PENDING_MANUAL_VALIDATION` dla nowego backendu | Osobne obserwacje w F01–F15. Rozwinięcia DCAT, AppX i CSP pozostają w Stage 06–10. |
+
+Osobno przesłany cache schematu v1 ma 15 unikatowych ofert Windows Update (12 zainstalowanych, 3 ukryte) oraz 177 zdarzeń historii. Lokalny skan diagnostyczny odczytał 20 ofert. Są to dwa odrębne zbiory, bez wspólnego identyfikatora skanu. Spośród zdarzeń historycznych 108 miało wynik powodzenia i 69 wynik błędu. To historia WUA urządzenia. W logu startowym formularza widać próbę `runas`. Właściciel potwierdził start i brak zauważonych regresji w sprawdzanym zakresie. Szczegółowe obserwacje F01–F15 przechodzą na docelowe interfejsy. [Zestawienie cache](validation/stage-04/owner-26300.10075/inventory-summary.json) · [Obserwacje źródłowe](validation/stage-04/owner-26300.10075/observations.csv)
 
 ## Macierz środowisk i ograniczeń
 
