@@ -12,7 +12,7 @@ static class WinConsole
 {
     static public bool Initialize(bool alwaysCreateNewConsole = true)
     {
-        if (AttachConsole(ATTACH_PARRENT) != 0)
+        if (GetConsoleCP() != 0 || AttachConsole(ATTACH_PARRENT) != 0)
             return true;
         if (!alwaysCreateNewConsole)
             return false;
@@ -55,6 +55,9 @@ static class WinConsole
         }
         return null;
     }
+
+    [DllImport("kernel32.dll")]
+    private static extern uint GetConsoleCP();
 
     #region Win API Functions and Constants
     [DllImport("kernel32.dll",

@@ -106,13 +106,15 @@ Przy niestandardowym `TargetFrameworkRootPath` ustalić faktyczne reference asse
 
 ### Weryfikacja Stage 03
 
+Restore, build, publish i kontrolę CA1416 wykonuje [skrypt kompilacji](build/stage-03/Build.ps1). Część uruchomieniową wykonuje osobiście właściciel. Pakiet zawiera [skrypt diagnostyczny](build/stage-03/Invoke-ManualValidation.ps1) i [instrukcję](build/stage-03/MANUAL.md). Stan bieżącej aplikacji na Windows to `PENDING_MANUAL_VALIDATION`. Ta zasada dotyczy również późniejszych prób B/N oraz wydania. [AGENTS.md](AGENTS.md)
+
 Poniższe próby dotyczą zmodernizowanych projektów i ich rzeczywistych zależności. Punktem wejścia jest [konfiguracja .NET 11 STS i C# 15](ARCHITECTURE.md#konfiguracja-stage-03).
 
 1. **SDK i targeting pack.** W czystej kopii repozytorium na Windows x64 ustawić `NUGET_PACKAGES` na pusty katalog. Z katalogu rozwiązania zapisać `dotnet --version` i `dotnet --info`, w tym faktyczną wersję z pasma `11.0.1xx`. Wykonać `dotnet restore <projekt.csproj> -r win-x64` oraz `dotnet build <projekt.csproj> -c Release -r win-x64 --no-restore -bl:stage03.binlog`, podstawiając ścieżkę modernizowanego projektu. W logu MSBuild sprawdzić efektywny TFM, `SupportedOSPlatformVersion`, `WindowsSdkPackageVersion` i `UseWindowsSDKPreview`. W logu wyboru referencji lub w `obj/project.assets.json` wskazać faktycznie użyty targeting pack `10.0.28000.87` oraz jego ścieżkę lub źródło.
 2. **Zależności i CA1416.** Sprawdzić wersje Terminal.Gui, Spectre.Console i zależności przechodnich, w tym natywne pliki wybierane dla `win-x64`. Włączyć analizatory z progiem `10.0.26100.0` i regułą CA1416 jako błędem. W roboczej próbie wywołać API oznaczone jako dostępne powyżej tego minimum i potwierdzić diagnostykę. Usunąć wywołanie testowe, zabezpieczyć rzeczywiste odwołania do nowszych API i zapisać wynik czystej kompilacji. [CA1416][ca1416]
 3. **Uruchomienie na minimalnym systemie.** Uruchomić artefakt tej kompilacji na klienckim Windows 11 24H2 / LTSC 2024 x64 o rzeczywistym buildzie `26100.x`. Zapisać edycję, build z numerem poprawki i architekturę procesu. W próbie zależności otworzyć i zamknąć sesję Terminal.Gui oraz wyrenderować tekst Spectre.Console. Aktywować `Microsoft.Update.Session`, utworzyć searcher i odczytać `IUpdateSearcher3.SearchScope`. Ustawić `Online=false`, wykonać lokalny skan przez `BeginSearch`, odebrać callback i wynik `EndSearch`. Połączyć się z `Schedule.Service` i odczytać folder główny. Zapisać wynik każdego wywołania wraz z HRESULT w razie błędu.
 
-Do odbioru Stage 03 potrzebne są wynik restore i kompilacji, aktywna reguła CA1416 oraz wynik prób zależności i COM na `26100.x`. Build `26300.10075` z R1 dokumentuje odrębny przypadek DCAT. Przy braku hosta 26100 oznaczyć próbę uruchomienia jako `not run`. Pełny WuMgr podlega później próbom N1–N6 w konfiguracjach NTFS/ReFS i z kontami określonymi w macierzy.
+Do odbioru Stage 03 potrzebne są wynik restore i kompilacji, aktywna reguła CA1416 oraz wynik prób zależności i COM na `26100.x`. Build `26300.10075` z R1 dokumentuje odrębny przypadek DCAT. Do otrzymania logów właściciela z klienta 26100 utrzymywać stan `PENDING_MANUAL_VALIDATION`. Pełny WuMgr podlega później próbom N1–N6 w konfiguracjach NTFS/ReFS i z kontami określonymi w macierzy.
 
 ### N1–N6 · kryteria dla modernizacji
 

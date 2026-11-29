@@ -15,57 +15,27 @@ using System.Runtime.InteropServices;
 using System.IO;
 using System.Diagnostics;
 using System.Globalization;
+using Timer = System.Windows.Forms.Timer;
 
 namespace wumgr
 {
     public partial class WuMgr : Form
     {
 
-        public const Int32 WM_SYSCOMMAND = 0x112;
+        private ToolStripMenuItem? systemAbout;
+        private readonly SystemToolsMenu systemMenu = new();
 
-        public const Int32 MF_BITMAP = 0x00000004;
-        public const Int32 MF_CHECKED = 0x00000008;
-        public const Int32 MF_DISABLED = 0x00000002;
-        public const Int32 MF_ENABLED = 0x00000000;
-        public const Int32 MF_GRAYED = 0x00000001;
-        public const Int32 MF_MENUBARBREAK = 0x00000020;
-        public const Int32 MF_MENUBREAK = 0x00000040;
-        public const Int32 MF_OWNERDRAW = 0x00000100;
-        public const Int32 MF_POPUP = 0x00000010;
-        public const Int32 MF_SEPARATOR = 0x00000800;
-        public const Int32 MF_STRING = 0x00000000;
-        public const Int32 MF_UNCHECKED = 0x00000000;
-
-        public const Int32 MF_BYPOSITION = 0x400;
-        public const Int32 MF_BYCOMMAND = 0x000;
-        //public const Int32 MF_REMOVE = 0x1000;
-
-        public const Int32 MYMENU_ABOUT = 1000;
-
-        [DllImport("user32.dll")]
-        private static extern IntPtr GetSystemMenu(IntPtr hWnd, bool bRevert);
-        [DllImport("user32.dll")]
-        private static extern bool InsertMenu(IntPtr hMenu, Int32 wPosition, Int32 wFlags, Int32 wIDNewItem, string lpNewItem);
-        [DllImport("user32.dll")]
-        private static extern int AppendMenu(IntPtr hMenu, int Flags, int NewID, String Item);
-        [DllImport("user32.dll")]
-        static extern int GetMenuItemCount(IntPtr hMenu);
-        [DllImport("user32.dll")]
-        static extern bool RemoveMenu(IntPtr hMenu, uint uPosition, uint uFlags);
+        protected override void OnHandleCreated(EventArgs e)
+        {
+            base.OnHandleCreated(e);
+            if (systemAbout != null)
+                systemMenu.Attach(Handle, mToolsMenu, systemAbout);
+        }
 
         protected override void WndProc(ref Message msg)
         {
-            switch (msg.Msg)
-            {
-                case WM_SYSCOMMAND:
-                    {
-                        switch (msg.WParam.ToInt32())
-                        {
-                            case MYMENU_ABOUT: menuAbout_Click(null, null); return;
-                        }
-                    }
-                    break;
-            }
+            if (systemMenu != null && systemMenu.HandleMessage(msg))
+                return;
             base.WndProc(ref msg);
         }
 
@@ -272,29 +242,27 @@ namespace wumgr
                 tabs.Enabled = false;
 
 
-            mToolsMenu = new MenuItem();
+            mToolsMenu = new ToolStripMenuItem();
             mToolsMenu.Text = Translate.fmt("menu_tools");
 
             BuildToolsMenu();
 
-            notifyIcon.ContextMenu = new ContextMenu();
+            notifyIcon.ContextMenuStrip = new ContextMenuStrip(components);
 
-            MenuItem menuAbout = new MenuItem();
+            ToolStripMenuItem menuAbout = new ToolStripMenuItem();
             menuAbout.Text = Translate.fmt("menu_about"); 
             menuAbout.Click += new System.EventHandler(menuAbout_Click);
 
-            MenuItem menuExit = new MenuItem();
+            ToolStripMenuItem menuExit = new ToolStripMenuItem();
             menuExit.Text = Translate.fmt("menu_exit"); 
             menuExit.Click += new System.EventHandler(menuExit_Click);
 
-            notifyIcon.ContextMenu.MenuItems.AddRange(new MenuItem[] { mToolsMenu, menuAbout, new MenuItem("-"), menuExit });
+            notifyIcon.ContextMenuStrip.Items.AddRange(new ToolStripItem[] { mToolsMenu, menuAbout, new ToolStripSeparator(), menuExit });
 
 
-            IntPtr MenuHandle = GetSystemMenu(this.Handle, false); // Note: to restore default set true
-            InsertMenu(MenuHandle, 5, MF_BYPOSITION | MF_SEPARATOR, 0, string.Empty); // <-- Add a menu seperator
-            InsertMenu(MenuHandle, 6, MF_BYPOSITION | MF_POPUP, (int)mToolsMenu.Handle, mToolsMenu.Text);
-            InsertMenu(MenuHandle, 7, MF_BYPOSITION, MYMENU_ABOUT, menuAbout.Text);
-
+            systemAbout = menuAbout;
+            if (IsHandleCreated)
+                systemMenu.Attach(Handle, mToolsMenu, menuAbout);
 
             UpdateCounts();
             SwitchList(UpdateLists.UpdateHistory);
@@ -600,7 +568,7 @@ namespace wumgr
                 if (lvg == null)
                 {
                     lvg = updateView.Groups.Add(Update.Category, Update.Category);
-                    ListViewExtended.setGrpState(lvg, ListViewGroupState.Collapsible);
+                    lvg.CollapsedState = ListViewGroupCollapsedState.Expanded;
                 }
                 item.Group = lvg;
                 items.Add(item);
@@ -608,7 +576,6 @@ namespace wumgr
             updateView.Items.AddRange(items.ToArray());
 
             // Note: this has caused issues in the past
-            //updateView.SetGroupState(ListViewGroupState.Collapsible);
         }
 
         public List<MsUpdate> GetUpdates()
@@ -678,17 +645,17 @@ namespace wumgr
             btnGetLink.Enabled = isChecked && CurrentList != UpdateLists.UpdateHistory;
         }
 
-        private MenuItem mToolsMenu = null;
-        private MenuItem wuauMenu = null;
+        private ToolStripMenuItem mToolsMenu = null;
+        private ToolStripMenuItem wuauMenu = null;
 
         private void BuildToolsMenu()
         {
-            wuauMenu = new MenuItem();
+            wuauMenu = new ToolStripMenuItem();
             wuauMenu.Text = Translate.fmt("menu_wuau");
             wuauMenu.Checked = agent.TestWuAuServ();
             wuauMenu.Click += new System.EventHandler(menuWuAu_Click);
-            mToolsMenu.MenuItems.Add(wuauMenu);
-            mToolsMenu.MenuItems.Add(new MenuItem("-"));
+            mToolsMenu.DropDownItems.Add(wuauMenu);
+            mToolsMenu.DropDownItems.Add(new ToolStripSeparator());
 
             if (Directory.Exists(Program.GetToolsPath()))
             {
@@ -697,7 +664,7 @@ namespace wumgr
                     string Name = Path.GetFileName(subDir);
                     string INIPath = subDir + @"\" + Name + ".ini";
 
-                    MenuItem toolMenu = new MenuItem();
+                    ToolStripMenuItem toolMenu = new ToolStripMenuItem();
                     toolMenu.Text = Program.IniReadValue("Root", "Name", Name, INIPath);
 
                     string Exec = Program.IniReadValue("Root", "Exec", "", INIPath);
@@ -717,27 +684,27 @@ namespace wumgr
                                 break;
                             }
 
-                            MenuItem subMenu = new MenuItem();
+                            ToolStripMenuItem subMenu = new ToolStripMenuItem();
                             subMenu.Text = name;
 
                             string exec = Program.IniReadValue("Entry" + i.ToString(), "Exec", "", INIPath);
                             bool silent = MiscFunc.parseInt(Program.IniReadValue("Entry" + i.ToString(), "Silent", "0", INIPath)) != 0;
                             subMenu.Click += delegate (object sender, EventArgs e) { menuExec_Click(sender, e, exec, subDir, silent); };
 
-                            toolMenu.MenuItems.Add(subMenu);
+                            toolMenu.DropDownItems.Add(subMenu);
                         }
                     }
 
-                    mToolsMenu.MenuItems.Add(toolMenu);
+                    mToolsMenu.DropDownItems.Add(toolMenu);
                 }
 
-                mToolsMenu.MenuItems.Add(new MenuItem("-"));
+                mToolsMenu.DropDownItems.Add(new ToolStripSeparator());
             }
 
-            MenuItem refreshMenu = new MenuItem();
+            ToolStripMenuItem refreshMenu = new ToolStripMenuItem();
             refreshMenu.Text = Translate.fmt("menu_refresh");
             refreshMenu.Click += new System.EventHandler(menuRefresh_Click);
-            mToolsMenu.MenuItems.Add(refreshMenu);
+            mToolsMenu.DropDownItems.Add(refreshMenu);
         }
 
         private void menuExec_Click(object Sender, EventArgs e, string exec, string dir, bool silent = false)
@@ -784,11 +751,9 @@ namespace wumgr
 
         private void menuRefresh_Click(object Sender, EventArgs e)
         {
-            IntPtr MenuHandle = GetSystemMenu(this.Handle, false); // Note: to restore default set true
-            RemoveMenu(MenuHandle, 6, MF_BYPOSITION);
-            mToolsMenu.MenuItems.Clear();
+            while (mToolsMenu.DropDownItems.Count > 0)
+                mToolsMenu.DropDownItems[0].Dispose();
             BuildToolsMenu();
-            InsertMenu(MenuHandle, 6, MF_BYPOSITION | MF_POPUP, (int)mToolsMenu.Handle, Translate.fmt("menu_tools"));
         }
 
         private void btnWinUpd_CheckedChanged(object sender, EventArgs e)
@@ -1281,7 +1246,7 @@ namespace wumgr
         private void lblSupport_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
         {
             string target = e.Link.LinkData as string;
-            System.Diagnostics.Process.Start(target);
+            Process.Start(new ProcessStartInfo(target) { UseShellExecute = true });
         }
 
 
@@ -1511,7 +1476,7 @@ namespace wumgr
 
         private void lblPatreon_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
         {
-            System.Diagnostics.Process.Start("https://www.patreon.com/DavidXanatos");
+            Process.Start(new ProcessStartInfo("https://www.patreon.com/DavidXanatos") { UseShellExecute = true });
         }
     }
 }

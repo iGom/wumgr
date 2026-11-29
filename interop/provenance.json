@@ -1,0 +1,39 @@
+{
+  "os": "10.0.26100.0",
+  "machine": "X64",
+  "importer": {
+    "file": "TlbImp.exe",
+    "version": "4.8.9037.0 built by: NET481REL1",
+    "sha256": "209e3091f3f60879df60129d5ca868f446b8a2330bccd8ef1622401158a54f94"
+  },
+  "libraries": {
+    "WUApiLib": {
+      "guid": "b596cc9f-56e5-419e-a622-e01bb457431e",
+      "typeLibraryVersion": "2.0",
+      "input": {
+        "file": "wuapi.dll",
+        "version": "1506.2611.3012.0",
+        "sha256": "d781b5a3c2de9263768b8f038c5105fa52163bf6311a4a57a85f0c9a197f5113"
+      },
+      "wrapper": {
+        "file": "Interop.WUApiLib.dll",
+        "version": "2.0.0.0",
+        "sha256": "89e116ccf9516d40494e3658a972195e44f53181de0785464a1da939108e2ee8"
+      }
+    },
+    "TaskScheduler": {
+      "guid": "e34cb9f1-c7f7-424c-be29-027dcc09363a",
+      "typeLibraryVersion": "1.0",
+      "input": {
+        "file": "taskschd.dll",
+        "version": "10.0.26100.33822 (WinBuild.160101.0800)",
+        "sha256": "1e3292a4c58708ca4e3a73b82db0e9ca4a2c1fc640526b9a14337a1a55a36aa7"
+      },
+      "wrapper": {
+        "file": "Interop.TaskScheduler.dll",
+        "version": "1.0.0.0",
+        "sha256": "89c16eedf50476bd3be10d79ecca8d056d79f78137fde078a5471baf4efb46af"
+      }
+    }
+  }
+}

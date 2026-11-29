@@ -92,7 +92,7 @@ class PipeIPC
             PipeSecurity pipeSa = new PipeSecurity();
             pipeSa.SetAccessRule(new PipeAccessRule(new SecurityIdentifier(FileOps.SID_Worls), PipeAccessRights.FullControl, AccessControlType.Allow));
             int buffLen = 1029; // 4 + 1024 + 1
-            pipeStream = new NamedPipeServerStream(pipeName, PipeDirection.InOut, NamedPipeServerStream.MaxAllowedServerInstances, PipeTransmissionMode.Message, PipeOptions.Asynchronous,  buffLen, buffLen,  pipeSa);
+            pipeStream = NamedPipeServerStreamAcl.Create(pipeName, PipeDirection.InOut, NamedPipeServerStream.MaxAllowedServerInstances, PipeTransmissionMode.Message, PipeOptions.Asynchronous,  buffLen, buffLen,  pipeSa);
             pipeStream.BeginWaitForConnection(new AsyncCallback(PipeConnected), null);
         }
 

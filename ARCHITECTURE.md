@@ -17,7 +17,7 @@ WuMgr przyjmuje **.NET 11 STS, C# 15 i wyłącznie `win-x64`**. Do kompilacji pr
 
 ### Konfiguracja Stage 03
 
-W Stage 03 modernizowane projekty otrzymają wspólne właściwości MSBuild.
+Właściwy projekt WuMgr i projekt diagnostyczny dziedziczą te ustawienia z [Directory.Build.props](Directory.Build.props). Przypięcie SDK definiuje [global.json](global.json).
 
 ```xml
 <Project>
@@ -50,11 +50,11 @@ W katalogu głównym rozwiązania `global.json` wybiera stabilny .NET SDK z pasm
 }
 ```
 
-**Wynik właściciela projektu.** Przy domyślnych ustawieniach minimalny projekt z tym TFM zgłaszał `NETSDK1140` na .NET SDK `11.0.100`. Po łącznym ustawieniu `WindowsSdkPackageVersion=10.0.28000.87` i `UseWindowsSDKPreview=true` kompilacja zakończyła się bez błędów. Weryfikacja WuMgr z jego zależnościami i uruchomienie na buildzie 26100 należą do kolejnych etapów.
+**Wynik właściciela projektu.** Przy domyślnych ustawieniach minimalny projekt z tym TFM zgłaszał `NETSDK1140` na .NET SDK `11.0.100`. Po łącznym ustawieniu `WindowsSdkPackageVersion=10.0.28000.87` i `UseWindowsSDKPreview=true` kompilacja zakończyła się bez błędów. Wynik pełnego builda i osobny stan walidacji na 26100 rejestruje [RESUME.md](RESUME.md).
 
 `SupportedOSPlatformVersion` wyznacza dla analizatora dolną granicę `10.0.26100.0`. W Stage 03 reguła `dotnet_diagnostic.CA1416.severity = error` w sekcji `[*.cs]` pliku `.editorconfig` ma zatrzymywać build przy użyciu adnotowanego API poza zadeklarowanym zakresem. Wywołanie opcjonalnego API wprowadzonego później wymaga sprawdzenia odpowiedniej wersji Windows w miejscu użycia. Dostępność COM i WinRT sprawdza się również w działającym procesie x64. [Reguła CA1416][ca1416] · [Próby na buildzie 26100](COMPATIBILITY.md#weryfikacja-stage-03)
 
-Terminal.Gui obsługuje TUI, a Spectre.Console formatuje tekst CLI. W audycie odnotowano Terminal.Gui 2.6.0 i Spectre.Console 0.57.2. Stage 03 sprawdzi zgodność bibliotek i ich zależności przechodnich z .NET 11 na `win-x64` oraz przypnie zweryfikowane wersje w pliku blokady NuGet. [Terminal.Gui][tui] · [Spectre.Console][spectre]
+Terminal.Gui obsługuje TUI, a Spectre.Console formatuje tekst CLI. W audycie odnotowano Terminal.Gui 2.6.0 i Spectre.Console 0.57.2. Wersje przechodnie zapisano w [pliku blokady diagnostyki](WuMgr.Tests/packages.lock.json). Kompilację obu bibliotek na .NET 11 i pomiar ich działania na Windows odnotowuje się oddzielnie. [Terminal.Gui][tui] · [Spectre.Console][spectre]
 
 ## Kontrakty w Core
 
@@ -71,7 +71,7 @@ Terminal.Gui obsługuje TUI, a Spectre.Console formatuje tekst CLI. W audycie od
 ### WUA, COM i operacje równoległe
 
 1. Adapter WUA tworzy lokalną sesję z `ClientApplicationID`, osobne searchery dla źródeł i zakresów, żywe obiekty tylko na czas operacji. Na granicy Core przekazuje rekordy i stabilne identyfikatory. Przed zapisem odszukuje tę samą rewizję, źródło oraz kontekst i ponownie sprawdza kwalifikację.
-2. Stage 03 sprawdzi interop .NET 11 na Windows x64 build 26100 dla używanych interfejsów z publicznych nagłówków/metadanych Windows SDK. Próba obejmuje aktywację WUA i Task Scheduler, `QueryInterface` (w tym `IUpdateSearcher3`), kolekcje, przekazywanie VARIANT i callbacki. Dopuszczalny wariant to kontrolowane generowanie wrappera narzędziem `tlbimp` z opisanym wejściem, wersją i sumą. Czysty checkout ma odtwarzać wrapper z ustalonych wejść. Natywne DLL ładuje Windows w czasie pracy. [ResolveComReference][msbuild]
+2. Właściciel sprawdza interop .NET 11 na Windows x64 build 26100 dla używanych interfejsów z publicznych nagłówków/metadanych Windows SDK. Próba obejmuje aktywację WUA i Task Scheduler, `QueryInterface` (w tym `IUpdateSearcher3`), kolekcje, przekazywanie VARIANT i callbacki. Wybrano kontrolowany import x64 przez TlbImp. Czysty checkout używa wersjonowanych referencji No-PIA z typami osadzanymi przez kompilator. [Pochodzenie i SHA-256](interop/provenance.json) · [Generator](build/interop/Import-TypeLibraries.ps1). Natywne DLL ładuje Windows w czasie pracy. [ResolveComReference][msbuild]
 3. Życiem RCW, zadaniami `Begin…/End…` oraz callbackami zarządza wykonawca COM z jawnym modelem apartment. Zweryfikować na Windows dostarczanie callbacków, zamykanie sesji i ewentualną potrzebę pompowania komunikatów. Callback przekazuje krótki, typowany komunikat, a zakończenie i sprzątanie odbywa się poza nim. Frontend tylko subskrybuje postęp. [Wskazówki asynchronicznego WUA][async]
 4. Koordynator rozdziela tożsamość operacji od żądania anulowania. `RequestAbort` jest prośbą. Odpowiadające `End…` wykonuje się raz, a ostateczny stan pochodzi z API. Zewnętrzny instalator może dokończyć bieżący pakiet. Każdy `GetUpdateResult(i)` koreluje się z rzeczywistym indeksem przekazanej kolekcji.
 5. Odczyty CLI mogą działać obok TUI. Kolidujące mutacje na tym samym zasobie zwracają `Busy`. Blokada i dziennik uwzględniają zasięg użytkownika lub maszyny. Po awarii następne uruchomienie uzgadnia stan z WUA, historią lub AppX. Ponowienie skutkujące instalacją wymaga sprawdzenia bieżącego stanu. Ekskluzywne aktualizacje otrzymują oddzielną partię.

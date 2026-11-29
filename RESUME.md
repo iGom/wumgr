@@ -1,6 +1,6 @@
 # WuMgr · punkt wznowienia
 
-**Stage 02 — Baseline Build zakończony 29 listopada 2026. Następny etap to Stage 03 — Build Environment Modernization.** Gałąź `baseline/stage-02` wywodzi się z [decyzji architektonicznej 0eaba9e](https://github.com/iGom/wumgr/commit/0eaba9ef306af2a0a1978d279a9661704c08aa55).
+**Stage 03 — Build Environment Modernization.** Wejście z zachowanego [checkpointu Stage 02](https://github.com/iGom/wumgr/commit/0ca0c1e6c76aa9e45a06d95a997dee8a5fb5e004). Gałąź `baseline/stage-02` wywodzi się z [decyzji architektonicznej 0eaba9e](https://github.com/iGom/wumgr/commit/0eaba9ef306af2a0a1978d279a9661704c08aa55).
 
 | Element | Trwały punkt odniesienia |
 |---|---|
@@ -23,16 +23,16 @@
 
 - **Cel.** .NET 11 STS, C# 15, Windows SDK `10.0.28000.0`, TFM `net11.0-windows10.0.28000.0`, `SupportedOSPlatformVersion=10.0.26100.0`. Wydanie wyłącznie `win-x64` dla Windows 11 od 24H2, w tym LTSC 2024. Terminal.Gui dla TUI i Spectre.Console dla CLI. [Założenia platformy](ARCHITECTURE.md#platforma-docelowa)
 - **Wykonana próba.** Właściciel projektu potwierdził kompilację minimalnego projektu na .NET SDK `11.0.100`. Domyślnie wystąpił `NETSDK1140`. Łączne ustawienie `WindowsSdkPackageVersion=10.0.28000.87` i `UseWindowsSDKPreview=true` dało build bez błędów. Ten wynik dotyczy przykładu z podanym TFM.
-- **Do wykonania w Stage 03.** Wprowadzić udokumentowane właściwości MSBuild i `global.json` (`11.0.100`, `latestPatch`, `allowPrerelease=false`). Zweryfikować targeting pack na czystym restore, zależności terminalowe i COM Interop na .NET 11, działanie CA1416 oraz uruchomienie na klienckim Windows x64 build 26100. Pełna aplikacja i jej zależności oczekują na weryfikację. [Konfiguracja](ARCHITECTURE.md#konfiguracja-stage-03) · [Procedura Windows](COMPATIBILITY.md#weryfikacja-stage-03)
+- **Kryteria z wejścia do Stage 03.** Wprowadzić udokumentowane właściwości MSBuild i `global.json` (`11.0.100`, `latestPatch`, `allowPrerelease=false`). Zweryfikować targeting pack na czystym restore, zależności terminalowe i COM Interop na .NET 11, działanie CA1416 oraz uruchomienie na klienckim Windows x64 build 26100. Pełna aplikacja i jej zależności oczekują na weryfikację. [Konfiguracja](ARCHITECTURE.md#konfiguracja-stage-03) · [Procedura Windows](COMPATIBILITY.md#weryfikacja-stage-03)
 
 ## Checkpoint Stage 02
 
 Oryginalne `wumgr.sln` skompilowało się w Debug i Release na Windows Server 2022 Datacenter x64. Dla obu konfiguracji pełny MSBuild zgłosił siedem ostrzeżeń `MSB3305` podczas importu COM i zero błędów. EXE Release wyświetlił pomoc i zakończył ją kodem 0. Podstawowy skan oryginalnego WuMgr przeszedł przez usługę Windows Update. Liczbę ofert, pełne SHA-256, wersje narzędzi i wyniki B0–B6 zapisano przy artefaktach. [Raport Stage 02](baseline/stage-02/README.md) · [Wyniki pomiaru](baseline/stage-02/results.json) · [Oba EXE i logi](baseline/stage-02/classic-baseline.zip)
 
-## Wejście do Stage 03
+## Checkpoint prac Stage 03
 
-1. Utworzyć gałąź modernizacji z checkpointu `baseline/stage-02`. Do porównań używać zarchiwizowanych binariów, danych testowych i wyników B0–B6. Otwarte próby z hosta klienckiego mają procedury w raporcie.
-2. Wprowadzić uzgodnioną [konfigurację MSBuild i global.json](ARCHITECTURE.md#konfiguracja-stage-03). Zastosować ją w modernizowanych projektach. Klasyczna rewizja pozostaje pod wyżej podanym SHA.
-3. Sprawdzić odtworzenie targeting packa, CA1416, zależności terminalowe oraz WUA i Task Scheduler w procesie .NET 11 x64 na Windows 11 build 26100. Zachować wejścia i pochodzenie wrapperów COM. Siedem ostrzeżeń z kompilacji klasycznej stanowi punkt porównania. [Kryteria odbioru](COMPATIBILITY.md#weryfikacja-stage-03)
+Gałąź `modernize/stage-03` zawiera migrację właściwego WuMgr do SDK-style i osobny projekt diagnostyczny. Próby Windows mają stan `PENDING_MANUAL_VALIDATION`. Właściciel wykonuje je zbiorczo z zestawu [instrukcji i oczekiwanych wyników](build/stage-03/MANUAL.md). Logi wiąże się z rewizją źródeł i sumami wydanych binariów. Kompilacja i publikacja należą do CI. Pomiar zgodności uruchomieniowej należy do właściciela. [Stałe zasady pracy](AGENTS.md)
+
+Przy wznowieniu kontynuować zadania niezależne od pomiaru. Wstrzymać wyłącznie decyzję, dla której potrzebne są konkretne obserwacje. Grupować testy ręczne raz na etap i analizować zwrócony katalog wyników.
 
 Na późniejsze etapy pozostają działanie CSP na konkretnym stanie zarządzania LTSC, pełna weryfikacja zaufania podpisu na Windows, inne pakiety na `win-x64` i działanie obu interfejsów na rzeczywistym systemie. W R1 zakończono ustalanie źródła Gaming Services oraz odzyskanie archiwum. Wrócić do tego przypadku przy testowaniu nowego backendu, korzystając z zapisanej tożsamości, grafu i hashy.

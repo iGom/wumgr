@@ -41,9 +41,20 @@ namespace wumgr
         [STAThread]
         static void Main(string[] args)
         {
+            Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
             Program.args = args;
 
             mConsole = WinConsole.Initialize(TestArg("-console"));
+
+            if (!OperatingSystem.IsWindowsVersionAtLeast(10, 0, 26100) ||
+                System.Runtime.InteropServices.RuntimeInformation.OSArchitecture != System.Runtime.InteropServices.Architecture.X64)
+            {
+                const string requirement = "WuMgr requires Windows 11 24H2 (build 26100) or later on x64.";
+                if (mConsole) Console.Error.WriteLine(requirement);
+                else MessageBox.Show(requirement, mName);
+                Environment.ExitCode = 1;
+                return;
+            }
 
             if (TestArg("-help") || TestArg("/?"))
             {
@@ -226,6 +237,7 @@ namespace wumgr
 
             ProcessStartInfo startInfo = new ProcessStartInfo();
             startInfo.FileName = exec;
+            startInfo.UseShellExecute = !silent;
             startInfo.Arguments = arguments;
             if (silent)
             {
@@ -309,7 +321,7 @@ namespace wumgr
             var subKey = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run", true);
             if (enable)
             {
-                string value = "\"" + System.Reflection.Assembly.GetExecutingAssembly().Location + "\"" + " -tray";
+                string value = "\"" + Application.ExecutablePath + "\"" + " -tray";
                 subKey.SetValue("wumgr", value);
             }
             else
@@ -345,7 +357,7 @@ namespace wumgr
                 ITaskFolder folder = service.GetFolder(@"\"); // root
                 if (is_enable)
                 {
-                    string exePath = System.Reflection.Assembly.GetExecutingAssembly().Location;
+                    string exePath = Application.ExecutablePath;
 
                     ITaskDefinition task = service.NewTask(0);
                     task.RegistrationInfo.Author = "WuMgr";
@@ -374,9 +386,9 @@ namespace wumgr
                         if (!FileOps.TakeOwn(exePath))
                             return false;
 
-                        FileSecurity ac = File.GetAccessControl(exePath);
+                        FileSecurity ac = new FileInfo(exePath).GetAccessControl();
                         ac.AddAccessRule(new FileSystemAccessRule(new SecurityIdentifier(FileOps.SID_Worls), FileSystemRights.ReadAndExecute, AccessControlType.Allow));
-                        File.SetAccessControl(exePath, ac);
+                        new FileInfo(exePath).SetAccessControl(ac);
                     }
                 }
                 else
@@ -404,7 +416,7 @@ namespace wumgr
                 AppLog.Line("Trying to SkipUAC ...");
 
                 IExecAction action = (IExecAction)task.Definition.Actions[1];
-                if (action.Path.Equals(System.Reflection.Assembly.GetExecutingAssembly().Location, StringComparison.CurrentCultureIgnoreCase))
+                if (action.Path.Equals(Application.ExecutablePath, StringComparison.CurrentCultureIgnoreCase))
                 {
                     string arguments = "\"" + string.Join("\" \"", args) + "\"";
 

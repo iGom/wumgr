@@ -1,33 +1,46 @@
-name: Stage 03 Windows
+name: WuMgr Windows x64 build
 on:
   push:
-    branches: [modernize/stage-03]
     paths:
-      - .github/workflows/stage-03-windows.yml
-      - build/interop/Import-TypeLibraries.ps1
+      - '.github/workflows/stage-03-windows.yml'
+      - 'build/**'
+      - 'interop/**'
+      - 'wumgr/**'
+      - 'WuMgr.Tests/**'
+      - 'wumgr.sln'
+      - 'Directory.Build.*'
+      - 'global.json'
+      - '.editorconfig'
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
-  import:
+  build:
     runs-on: windows-2025
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
-      - name: Generate reference assemblies from x64 Windows type libraries
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1
+        with:
+          global-json-file: global.json
+      - name: Restore, compile, check CA1416 and publish for manual validation
         shell: pwsh
-        run: ./build/interop/Import-TypeLibraries.ps1 -OutputDirectory "$env:RUNNER_TEMP/wumgr-interop"
+        run: ./build/stage-03/Build.ps1
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: stage03-build-evidence
+          path: artifacts/stage-03/evidence/
+          if-no-files-found: warn
+          retention-days: 90
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: stage03-interop
-          path: ${{ runner.temp }}/wumgr-interop/
+          name: WuMgr-Stage03-win-x64
+          path: |
+            artifacts/stage-03/WuMgr-Stage03-win-x64.zip
+            artifacts/stage-03/SHA256SUMS.txt
+          compression-level: 0
           if-no-files-found: error
-  vm-host:
-    runs-on: ubuntu-24.04
-    steps:
-      - name: Check hardware virtualization and guest installation media
-        shell: bash
-        run: |
-          ls -l /dev/kvm
-          df -h / /mnt
-          curl -fsSIL --retry 2 --max-time 40 'https://go.microsoft.com/fwlink/?linkid=2289029' | awk 'BEGIN{IGNORECASE=1}/^HTTP\/|^content-length:|^location:/{print}'
+          retention-days: 90

@@ -1,0 +1,14 @@
+<Project>
+  <ItemGroup>
+    <Reference Include="Interop.WUApiLib">
+      <HintPath>$(MSBuildThisFileDirectory)Interop.WUApiLib.dll</HintPath>
+      <EmbedInteropTypes>true</EmbedInteropTypes>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="Interop.TaskScheduler">
+      <HintPath>$(MSBuildThisFileDirectory)Interop.TaskScheduler.dll</HintPath>
+      <EmbedInteropTypes>true</EmbedInteropTypes>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+</Project>
