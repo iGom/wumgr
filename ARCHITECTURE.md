@@ -10,6 +10,23 @@
 | `WuMgr.Tui` | Sesja Terminal.Gui, stan zaznaczeń, tabele, szczegóły, formularze i prezentacja zdarzeń operacji. | `WuMgr.Core` i Terminal.Gui. Widok wywołuje usługi jako metody .NET. |
 | `WuMgr.Core` | Kontrakty, przypadki użycia, modele, WUA/DCAT, AppX, polityki, archiwum, konfiguracja, diagnostyka oraz kontrola uprawnień. | BCL i interfejsy Windows. Biblioteki renderujące oraz Dispatcher pozostają w warstwie prezentacji lub w historycznej wersji referencyjnej. |
 | `WuMgr.Tests` | Testy logiki, adapterów na Windows, CLI jako procesu i TUI z wejściem klawiaturowym. Te same dane testowe dla obu prezenterów. | Projekty produkcyjne stosownie do rodzaju testu. Jedno środowisko testów .NET, wybrane przy modernizacji. |
+| `WuMgr.UnitTests` | Jednostkowe testy modeli, cache, planowania i transferów z kontrolowanymi danymi. | Core. Dozwolony, jawnie wskazany zestaw automatyczny. |
+
+## Implementacja przejściowa Stage 04
+
+`WuMgr.Core` jest samodzielną biblioteką SDK-style. Formularz wywołuje ją przez adapter `WuAgent`, a diagnostyka właściciela przez publiczne `UpdateManager`. Core zawiera referencję osadzaną WUA, BCL i zależność od `System.ServiceProcess.ServiceController`. WPF, WinForms, Harmonogram zadań i biblioteki terminalowe pozostają poza zależnościami Core. Program przejściowy zachowuje formularz do porównania F01–F15. [Backend](WuMgr.Core/UpdateManager.cs) · [Adapter formularza](wumgr/WuAgent.cs)
+
+| Kontrakt | Zachowanie obecnej implementacji |
+|---|---|
+| Sesja i odczyt | `InitializeAsync`, `Sources`, `RefreshHistoryAsync`, `SearchAsync`, `Snapshot` i `CloseSessionAsync`. Usługi wybierane po GUID lub nazwie. Domyślny WUA, WU, zarządzany serwer, konkretna usługa i katalog CAB korzystają ze swoich selektorów. Online, lokalne metadane WUA i skan z CAB to odrębne warianty. |
+| Tożsamość | Klucz oferty obejmuje źródło, GUID, rewizję, SID czytającego i użyty zakres. Obecny zakres to `Default`. Każdy wiersz historii może zachować źródło, identyfikator, rewizję, akcję i klienta. SID inicjatora historycznej instalacji pozostaje nieustalony. |
+| Operacje | `ExecuteAsync` przyjmuje jawny rodzaj, wybór rewizji, postęp, token anulowania i decyzję o EULA. Rezultat odróżnia powodzenie, błąd, częściowy wynik, pominięcie, zajętość i anulowanie. Osobne partie dla instalacji ekskluzywnych, wyniki WUA według indeksu faktycznie wysłanej kolekcji. Klient formularza zachowuje historyczną akceptację EULA przy zleconym pobraniu lub instalacji. |
+| Współbieżność i trwałość | Jedna aktywna operacja WUA na sesję, blokada międzyprocesowa dla mutacji aktualizacji. Operacje WUA i kończenie callbacków używają MTA. Zapis cache korzysta z pliku tymczasowego, atomowej podmiany i wersji SHA-256. Ustawienia, reguły i tłumaczenia zachowują format INI. |
+| Stan po zmianie | Potwierdzony wynik WUA jest stosowany wyłącznie do odpowiadającej mu rewizji. Po zewnętrznym instalatorze lub instalacji wymagającej restartu kolejna zmiana wymaga odświeżenia skanu. Ręczne pakiety są przypisane do pełnej rewizji i zakończonych transferów sesji. |
+
+Rejestracje CAB Stage 04 są oznaczane procesem i czasem jego rozpoczęcia. Przy następnym skanie CAB backend może usunąć własne osierocone wpisy. Dla historycznego, wspólnego wpisu „Offline Sync Service” bez danych właściciela zachowuje istniejącą rejestrację.
+
+Polityki i usługi legacy zostały wydzielone do Core. Pełny dziennik odtwarzania polityk i CSP pozostają w Stage 09. Graficzne hooki, zasobnik i zadania rozruchowe mają przypadki porównawcze w pakiecie właściciela. Graf DCAT, AppX i eksport oryginalnych pakietów są przedmiotem Stage 06–08. [Procedura i przypisanie F01–F15](build/stage-04/MANUAL.md)
 
 ## Platforma docelowa
 

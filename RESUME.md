@@ -1,6 +1,6 @@
 # WuMgr · punkt wznowienia
 
-**Stage 03 — migracja i publikacja ukończone 29 listopada 2026. Walidacja właściciela na 26300.10075 ma wynik PASS, a minimum 26100.x pozostaje `PENDING_MANUAL_VALIDATION`.** Wejście z zachowanego [checkpointu Stage 02](https://github.com/iGom/wumgr/commit/0ca0c1e6c76aa9e45a06d95a997dee8a5fb5e004). Gałąź `baseline/stage-02` wywodzi się z [decyzji architektonicznej 0eaba9e](https://github.com/iGom/wumgr/commit/0eaba9ef306af2a0a1978d279a9661704c08aa55).
+**Stage 04 — wydzielono i podłączono `WuMgr.Core`. W Stage 03 przypadki właściciela na 26300.10075 mają PASS. Minimum 26100.x i próby nowego backendu pozostają `PENDING_MANUAL_VALIDATION`.** Wejście z zachowanego [checkpointu Stage 02](https://github.com/iGom/wumgr/commit/0ca0c1e6c76aa9e45a06d95a997dee8a5fb5e004). Gałąź `baseline/stage-02` wywodzi się z [decyzji architektonicznej 0eaba9e](https://github.com/iGom/wumgr/commit/0eaba9ef306af2a0a1978d279a9661704c08aa55).
 
 | Element | Trwały punkt odniesienia |
 |---|---|
@@ -57,8 +57,17 @@ Wynik trafia do `artifacts/stage-03/`. Skrypt zapisuje ZIP, SHA-256 i logi, w ty
 
 **PASS.** Windows 11 IoT Enterprise LTSC x64, kod `85d1511`, runtime .NET 11.0.0, diagnostyka z podniesionym tokenem, MTA. Cztery SHA-256 zgadzają się z binariami, manifestem i checkpointem `852c1d2`. Wszystkie 20 kroków ma zgodne pary w dzienniku JSONL. Pomoc i diagnostyka zwróciły kod 0. Właściciel uruchomił także właściwy formularz i sprawdził listy. Dwa skany aplikacji wypisały po 20 tytułów i po 0 oczekujących. Log CAB kończy się po rozpoczęciu skanu. Minimalny klient 26100.x, menu zasobnika/systemowe i końcowy wynik skanu CAB mają status `PENDING_MANUAL_VALIDATION`. [Pomiar](validation/stage-03/owner-26300.10075/probe.json) · [Log aplikacji z rozmowy, z anonimową ścieżką profilu](validation/stage-03/owner-26300.10075/application.txt)
 
-## Wznowienie od Stage 04
+## Stage 04 · Backend Refactoring
 
-Pierwsze niezależne prace to wydzielenie modeli operacji i tożsamości oraz odczytu istniejących danych INI do `WuMgr.Core`, z testami jednostkowymi na zapisanych przypadkach F01–F15. Można je rozpocząć z checkpointu Stage 03 bez oczekiwania na pomiar ręczny. Po otrzymaniu katalogu `results-*` dopisać zaobserwowane wyniki do macierzy i odnieść je do SHA binariów. Odbiór zachowania callbacków i interop na minimalnej platformie zależy od tego pomiaru. Właściciel wykonuje jeden pakiet prób na koniec etapu. [Stałe zasady pracy](AGENTS.md)
+Gałąź `refactor/stage-04` wychodzi z [zapisu pomiarów fe1d123](https://github.com/iGom/wumgr/commit/fe1d123bcbf00169693a9be5ce337b5366053205). Dokumentuje on logi właściciela dla [checkpointu 852c1d2](https://github.com/iGom/wumgr/commit/852c1d23e38e20997a72e967101e666fa35c23a5). Zachowano założenia 0eaba9e oraz drzewa oryginalnego baseline i dowodów Stage 03.
+
+- `UpdateManager` obsługuje źródła, skany, historię i operacje na pełnej tożsamości oferty. Zwrot zawiera wynik całej operacji i poszczególnych rewizji, HRESULT, kod instalatora oraz stan restartu. Formularz deleguje operacje do tego API. Historyczne narzędzia, harmonogram i zasobnik są jeszcze w aplikacji przejściowej.
+- Stary plik cache pozostaje czytelny i zachowuje bajty. Nowy cache JSON rozróżnia oferty według źródła, ID, rewizji, zakresu i SID czytającego. Historia ma osobne rekordy. Działanie na ofercie wymaga świeżego skanu.
+- Tylko jawne polecenie instalacji w formularzu łączy pobranie i instalację. Błąd pobrania, niepełna partia lub anulowanie kończy ten ciąg. Wyniki procesów zewnętrznych i wymagany restart trafiają do logu. Stan po instalatorze zewnętrznym wymaga odświeżenia skanu.
+- Dozwolony zestaw jednostkowy to wyłącznie `WuMgr.UnitTests`. `WuMgr.Tests` jest binarium diagnostycznym właściciela. Nowe wejście `--stage04` używa tego samego backendu co formularz. [Instrukcja i wszystkie F01–F15](build/stage-04/MANUAL.md) · [Zasady wykonawców](AGENTS.md)
+
+### Wznowienie od Stage 05
+
+Implementować CLI i TUI korzystające bezpośrednio z Core. Wykorzystać mapę F01–F15 jako kryterium parzystości przed wycofaniem WinForms. W razie otrzymania wyników Stage 04 przypisać każde faktyczne wykonanie do hasha binariów i pełnego buildu. Uzupełnić niepotwierdzone przypadki bez powtarzania potwierdzonych prób Stage 03. Pomiary minimalnego buildu i czynności zależnych od stanu maszyny pozostają otwarte, a prace niezależne mogą trwać.
 
 Na późniejsze etapy pozostają działanie CSP na konkretnym stanie zarządzania LTSC, pełna weryfikacja zaufania podpisu na Windows, inne pakiety na `win-x64` i działanie obu interfejsów na rzeczywistym systemie. W R1 zakończono ustalanie źródła Gaming Services oraz odzyskanie archiwum. Wrócić do tego przypadku przy testowaniu nowego backendu, korzystając z zapisanej tożsamości, grafu i hashy.

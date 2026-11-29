@@ -56,6 +56,7 @@ internal static class Program
     [MTAThread]
     private static int Main(string[] args)
     {
+        if (args is ["--stage04", var output]) return BackendValidation.Run(output).GetAwaiter().GetResult();
         if (args.Length != 1)
         {
             Console.Error.WriteLine("Usage: WuMgr.Tests.exe <result.json>");

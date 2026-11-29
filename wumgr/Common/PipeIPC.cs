@@ -8,7 +8,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using System.Windows.Threading;
+
 using System.Collections.Concurrent;
 
 class PipeIPC
@@ -156,14 +156,14 @@ class PipeIPC
         }
     }
 
-    private Dispatcher mDispatcher;
+    private readonly SynchronizationContext context;
 
     private List<PipeServer> serverPipes;
     private List<PipeClient> clientPipes;
 
     public PipeIPC(string PipeName)
     {
-        mDispatcher = Dispatcher.CurrentDispatcher;
+        context = SynchronizationContext.Current ?? throw new InvalidOperationException("Missing desktop context.");
 
         mPipeName = PipeName;
 
@@ -181,21 +181,21 @@ class PipeIPC
         serverPipes.Add(serverPipe);
 
         serverPipe.DataReceived += (sndr, data) => {
-            mDispatcher.Invoke(new Action(() => {
+            context.Post(_ => {
                 PipeMessage?.Invoke(serverPipe, data);
-            }));
+            }, null);
         };
 
         serverPipe.Connected += (sndr, args) => {
-            mDispatcher.Invoke(new Action(() => {
+            context.Post(_ => {
                 Listen();
-            }));
+            }, null);
         };
 
         serverPipe.PipeClosed += (sndr, args) => {
-            mDispatcher.Invoke(new Action(() => {
+            context.Post(_ => {
                 serverPipes.Remove(serverPipe);
-            }));
+            }, null);
         };
     }
 
@@ -208,9 +208,9 @@ class PipeIPC
         clientPipes.Add(clientPipe);
 
         clientPipe.PipeClosed += (sndr, args) => {
-            mDispatcher.Invoke(new Action(() => {
+            context.Post(_ => {
                 clientPipes.Remove(clientPipe);
-            }));
+            }, null);
         };
 
         return clientPipe;

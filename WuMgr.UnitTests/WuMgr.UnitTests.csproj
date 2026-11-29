@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../WuMgr.Core/WuMgr.Core.csproj" />
+    <None Include="../baseline/stage-02/fixtures/updates.ini" Link="fixtures/updates.ini" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

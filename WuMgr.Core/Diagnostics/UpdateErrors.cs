@@ -4,7 +4,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace wumgr
+namespace WuMgr.Core
 {
     static class UpdateErrors
     {

@@ -1,0 +1,71 @@
+using System.Collections.Immutable;
+
+namespace WuMgr.Core;
+
+public sealed record UpdateIdentity(string Service, Guid UpdateId, int Revision, string UserSid, string Scope);
+public sealed record UpdateSource(string Name, string Id, bool Managed, bool Default);
+
+public enum OfferKind { Unknown, Software, Driver }
+public enum HistoryOperation { Installation = 1, Uninstallation = 2 }
+public enum HistoryResult { NotStarted, InProgress, Succeeded, SucceededWithErrors, Failed, Aborted }
+
+public sealed record MsUpdate
+{
+    public enum UpdateState { None, Pending, Installed, Hidden, History }
+    [Flags]
+    public enum UpdateAttr { None = 0, Beta = 1, Downloaded = 2, Hidden = 4, Installed = 8, Mandatory = 16,
+        Uninstallable = 32, Exclusive = 64, Reboot = 128, AutoSelect = 256 }
+
+    public UpdateIdentity? Identity { get; init; }
+    public OfferKind Kind { get; init; }
+    public string? HistoryServiceId { get; init; }
+    public int? HistoryRevision { get; init; }
+    public HistoryOperation? HistoryAction { get; init; }
+    public string UUID { get; init; } = "";
+    public string KB { get; init; } = "";
+    public string Title { get; init; } = "";
+    public string Description { get; init; } = "";
+    public string Category { get; init; } = "";
+    public DateTime Date { get; init; }
+    public decimal Size { get; init; }
+    public string SupportUrl { get; init; } = "";
+    public string ApplicationID { get; init; } = "";
+    public ImmutableArray<string> Downloads { get; init; } = [];
+    public UpdateState State { get; init; }
+    public int Attributes { get; init; }
+    public int ResultCode { get; init; }
+    public int HResult { get; init; }
+}
+
+public sealed record Inventory(ImmutableArray<MsUpdate> Offers, ImmutableArray<MsUpdate> History)
+{
+    public static Inventory Empty { get; } = new([], []);
+}
+
+public enum UpdateAction { Download, Install, ManualDownload, ManualInstall, Uninstall, Hide, Unhide }
+public enum Outcome { Succeeded, Partial, Failed, Canceled, Skipped, Busy }
+public sealed record ItemResult(UpdateIdentity? Identity, Outcome Status, int? HResult = null,
+    string? Detail = null, bool Reboot = false, int? ExitCode = null);
+public sealed record OperationResult(Outcome Status, ImmutableArray<ItemResult> Items,
+    string? Detail = null, int? HResult = null, bool Reboot = false)
+{
+    internal static OperationResult FromItems(IEnumerable<ItemResult> items)
+    {
+        var rows = items.ToImmutableArray();
+        var outcomes = rows.Select(r => r.Status).Distinct().ToArray();
+        var overall = outcomes.Length switch { 0 => Outcome.Skipped, 1 => outcomes[0], _ => Outcome.Partial };
+        return new(overall, rows, Reboot: rows.Any(r => r.Reboot));
+    }
+
+    internal static OperationResult Error(Exception error)
+    {
+        var detail = error is System.Runtime.InteropServices.COMException
+            ? $"{error.Message} (0x{error.HResult:X8}, {UpdateErrors.GetErrorStr(unchecked((uint)error.HResult))})"
+            : error.Message;
+        return new(Outcome.Failed, [], detail, error.HResult);
+    }
+}
+
+public sealed record UpdateProgress(int Count, int Percent, int Index, int ItemPercent, string Title);
+public sealed record SearchOptions(string? Source = null, bool OfflineCab = false, bool RefreshCab = false,
+    bool IncludeSuperseded = false, string CabUrl = "https://go.microsoft.com/fwlink/p/?LinkID=74689", bool LocalMetadata = false);

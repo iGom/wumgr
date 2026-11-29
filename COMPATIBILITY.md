@@ -60,6 +60,15 @@ Nazwy i sekcje wskazują oryginalne raporty dostarczone przez właściciela proj
 
 [Pomiar właściciela](validation/stage-03/owner-26300.10075/manual.json) · [20 kroków](validation/stage-03/owner-26300.10075/probe.json) · [Log aplikacji](validation/stage-03/owner-26300.10075/application.txt) · [Weryfikacja i sumy](validation/stage-03/results.json)
 
+## Stage 04 · backend
+
+| Przedmiot | Wynik | Dowód |
+|---|---|---|
+| Modele, import INI, wersjonowany cache, konkurencyjny zapis, wyniki rewizji, niepełne transfery | Testy jednostkowe uruchamiane na zarządzanych danych, plikach tymczasowych i odpowiedziach HTTP z pamięci | [Zestaw jednostkowy](WuMgr.UnitTests/Program.cs) |
+| Rzeczywisty backend Stage 04 na Windows 11 IoT Enterprise LTSC x64 26300.10075 | `PENDING_MANUAL_VALIDATION` | PASS powyżej odnosi się do binariów Stage 03. [Pakiet dla nowej implementacji](build/stage-04/MANUAL.md) |
+| Ten sam backend na minimalnym kliencie x64 26100.x | `PENDING_MANUAL_VALIDATION` | W raporcie właściciela zapisać build i UBR. Implementacja Stage 05 może postępować przed tym pomiarem. |
+| Offline CAB do końca, instalacja/odinstalowanie, ukrycie, usługi, polityki, NTFS/ReFS i konteksty kont | `PENDING_MANUAL_VALIDATION` dla nowego backendu | Osobne obserwacje w F01–F15. Rozwinięcia DCAT, AppX i CSP pozostają w Stage 06–10. |
+
 ## Macierz środowisk i ograniczeń
 
 | Środowisko / funkcja | Co wynika z dostępnych źródeł | Próba pozostała do wykonania |

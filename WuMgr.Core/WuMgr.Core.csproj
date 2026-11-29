@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <UseSchedulerInterop>false</UseSchedulerInterop>
+  </PropertyGroup>
+  <Import Project="../interop/WuMgr.Interop.props" />
+  <ItemGroup>
+    <PackageReference Include="System.ServiceProcess.ServiceController" Version="11.0.0" />
+    <InternalsVisibleTo Include="WuMgr.UnitTests" />
+  </ItemGroup>
+</Project>

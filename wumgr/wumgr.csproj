@@ -1,8 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
+    <UseWuaInterop>false</UseWuaInterop>
     <UseWindowsForms>true</UseWindowsForms>
-    <UseWPF>true</UseWPF>
     <Version>1.1.2</Version>
     <Description>Update Manager for Windows</Description>
     <Product>wumgr</Product>
@@ -12,6 +12,6 @@
   </PropertyGroup>
   <Import Project="../interop/WuMgr.Interop.props" />
   <ItemGroup>
-    <PackageReference Include="System.ServiceProcess.ServiceController" Version="11.0.0" />
+    <ProjectReference Include="../WuMgr.Core/WuMgr.Core.csproj" />
   </ItemGroup>
 </Project>

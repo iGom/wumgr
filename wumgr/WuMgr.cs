@@ -7,7 +7,6 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using WUApiLib;//this is required to use the Interfaces given by microsoft. 
 using System.Collections;
 using Microsoft.Win32;
 using System.Security.AccessControl;
@@ -40,9 +39,13 @@ namespace wumgr
         }
 
         WuAgent agent;
+        private readonly SynchronizationContext ui = SynchronizationContext.Current ?? new WindowsFormsSynchronizationContext();
+        private readonly int uiThreadId = Environment.CurrentManagedThreadId;
 
         void LineLogger(object sender, AppLog.LogEventArgs args)
         {
+            if (IsDisposed || Disposing) return;
+            if (Environment.CurrentManagedThreadId != uiThreadId) { ui.Post(_ => LineLogger(sender, args), null); return; }
             logBox.AppendText(args.line + Environment.NewLine);
             logBox.ScrollToCaret();
         }
@@ -56,7 +59,6 @@ namespace wumgr
 
         private bool mSuspendUpdate = false;
         GPO.Respect mGPORespect = GPO.Respect.Unknown;
-        float mWinVersion = 0.0f;
 
         enum AutoUpdateOptions
         {
@@ -107,7 +109,7 @@ namespace wumgr
             logBox.ScrollToCaret();
 
 
-            agent = WuAgent.GetInstance();
+            agent = Program.Agent;
             agent.Progress += OnProgress;
             agent.UpdatesChaged += OnUpdates;
             agent.Finished += OnFinished;
@@ -125,10 +127,7 @@ namespace wumgr
             chkDrivers.CheckState = (CheckState)GPO.GetDriverAU();
 
             mGPORespect = GPO.GetRespect();
-            mWinVersion = GPO.GetWinVersion();
 
-            if (mWinVersion < 10) // 8.1 or below
-                chkHideWU.Enabled = false;
             chkHideWU.Checked = GPO.IsUpdatePageHidden();
 
             if (mGPORespect == GPO.Respect.Partial || mGPORespect == GPO.Respect.None)
@@ -153,11 +152,8 @@ namespace wumgr
                 dlShDay.SelectedIndex = day; dlShTime.SelectedIndex = time;
             }catch{ }
 
-            if (mWinVersion >= 10) // 10 or abive
-                chkDisableAU.Checked = GPO.GetDisableAU();
+            chkDisableAU.Checked = GPO.GetDisableAU();
 
-            if (mWinVersion < 6.2) // win 7 or below
-                chkStore.Enabled = false;
             chkStore.Checked = GPO.GetStoreAU();
 
             try{
@@ -395,6 +391,7 @@ namespace wumgr
                 return;
             }
 
+            AppLog.Logger -= LineLogger;
             agent.Progress -= OnProgress;
             agent.UpdatesChaged -= OnUpdates;
             agent.Finished -= OnFinished;
@@ -451,7 +448,7 @@ namespace wumgr
             }
         }
 
-        void LoadList(List<MsUpdate> List)
+        void LoadList(IReadOnlyList<MsUpdate> List)
         {
             string INIPath = Program.wrkPath + @"\Updates.ini";
 
@@ -464,14 +461,14 @@ namespace wumgr
                 switch (Update.State)
                 {
                     case MsUpdate.UpdateState.History:
-                        switch ((OperationResultCode)Update.ResultCode)
+                        switch ((HistoryResult)Update.ResultCode)
                         {
-                            case OperationResultCode.orcNotStarted: State = Translate.fmt("stat_not_start"); break;
-                            case OperationResultCode.orcInProgress: State = Translate.fmt("stat_in_prog"); break;
-                            case OperationResultCode.orcSucceeded: State = Translate.fmt("stat_success"); break;
-                            case OperationResultCode.orcSucceededWithErrors: State = Translate.fmt("stat_success_2"); break;
-                            case OperationResultCode.orcFailed: State = Translate.fmt("stat_failed"); break;
-                            case OperationResultCode.orcAborted: State = Translate.fmt("stat_abbort"); break;
+                            case HistoryResult.NotStarted: State = Translate.fmt("stat_not_start"); break;
+                            case HistoryResult.InProgress: State = Translate.fmt("stat_in_prog"); break;
+                            case HistoryResult.Succeeded: State = Translate.fmt("stat_success"); break;
+                            case HistoryResult.SucceededWithErrors: State = Translate.fmt("stat_success_2"); break;
+                            case HistoryResult.Failed: State = Translate.fmt("stat_failed"); break;
+                            case HistoryResult.Aborted: State = Translate.fmt("stat_abbort"); break;
                         }
                         State += " (0x" + String.Format("{0:X8}", Update.HResult) + ")";
                         break;
@@ -632,15 +629,14 @@ namespace wumgr
             lblStatus.Visible = busy;
 
             bool isValid = agent.IsValid();
-            bool isValid2 = isValid || chkManual.Checked;
 
             bool admin = MiscFunc.IsAdministrator() || !MiscFunc.IsRunningAsUwp();
 
             bool enable = agent.IsActive() && !busy;
             btnSearch.Enabled = enable;
-            btnDownload.Enabled = isChecked && enable && isValid2 && (CurrentList == UpdateLists.PendingUpdates);
-            btnInstall.Enabled = isChecked && admin && enable && isValid2 && (CurrentList == UpdateLists.PendingUpdates);
-            btnUnInstall.Enabled = isChecked && admin && enable && (CurrentList == UpdateLists.InstaledUpdates);
+            btnDownload.Enabled = isChecked && enable && isValid && (CurrentList == UpdateLists.PendingUpdates);
+            btnInstall.Enabled = isChecked && admin && enable && isValid && (CurrentList == UpdateLists.PendingUpdates);
+            btnUnInstall.Enabled = isChecked && admin && enable && isValid && (CurrentList == UpdateLists.InstaledUpdates);
             btnHide.Enabled = isChecked && enable && isValid && (CurrentList == UpdateLists.PendingUpdates || CurrentList == UpdateLists.HiddenUpdates);
             btnGetLink.Enabled = isChecked && CurrentList != UpdateLists.UpdateHistory;
         }
@@ -892,11 +888,11 @@ namespace wumgr
             return Translate.fmt("op_unk");
         }
 
-        void OnProgress(object sender, WuAgent.ProgressArgs args)
+        void OnProgress(object sender, UpdateProgress args)
         {
             string Status = GetOpStr(agent.CurOperation());
 
-            if (args.TotalCount == -1)
+            if (args.Count == -1)
             {
                 progTotal.Style = ProgressBarStyle.Marquee;
                 progTotal.MarqueeAnimationSpeed = 30;
@@ -907,17 +903,17 @@ namespace wumgr
                 progTotal.Style = ProgressBarStyle.Continuous;
                 progTotal.MarqueeAnimationSpeed = 0;
 
-                if(args.TotalPercent >= 0 && args.TotalPercent <= 100)
-                    progTotal.Value = args.TotalPercent;
+                if(args.Percent >= 0 && args.Percent <= 100)
+                    progTotal.Value = args.Percent;
 
-                if(args.TotalCount > 1)
-                    Status += " " + args.CurrentIndex + "/" + args.TotalCount + " ";
+                if(args.Count > 1)
+                    Status += " " + args.Index + "/" + args.Count + " ";
 
                 //if (args.UpdatePercent != 0)
                 //    Status += " " + args.UpdatePercent + "%";
             }
             lblStatus.Text = Status;
-            toolTip.SetToolTip(lblStatus, args.Info);
+            toolTip.SetToolTip(lblStatus, args.Title);
 
             UpdateState();
         }
@@ -988,6 +984,7 @@ namespace wumgr
                 case WuAgent.RetCodes.Abborted:
                 case WuAgent.RetCodes.InProgress: return;
                 case WuAgent.RetCodes.AccessError: status = Translate.fmt("err_admin"); break;
+                case WuAgent.RetCodes.Partial: status = Translate.fmt("err_partial"); break;
                 case WuAgent.RetCodes.Busy: status = Translate.fmt("err_busy"); break;
                 case WuAgent.RetCodes.DownloadFailed: status = Translate.fmt("err_dl"); break;
                 case WuAgent.RetCodes.InstallFailed: status = Translate.fmt("err_inst"); break;
@@ -1067,7 +1064,7 @@ namespace wumgr
                         chkDisableAU.Checked = true;
                         break;
                     case GPO.Respect.Full: // we can do whatever we want
-                        chkDisableAU.Enabled = mWinVersion >= 10;
+                        chkDisableAU.Enabled = true;
                         break;
                 }
             }

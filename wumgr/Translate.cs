@@ -50,6 +50,7 @@ namespace wumgr
             mStrings.Add("msg_inst_done", "Updates successfully installed, however, a reboot is required.");
             mStrings.Add("msg_inst_err", "Installation of some Updates has failed, also a reboot is required.");
             mStrings.Add("err_admin", "Required privileges are not available");
+            mStrings.Add("err_partial", "Partially completed (see log)");
             mStrings.Add("err_busy", "Another operation is already in progress");
             mStrings.Add("err_dl", "Download failed");
             mStrings.Add("err_inst", "Installation failed");

@@ -1,9 +1,12 @@
-name: WuMgr Windows x64 build
+name: WuMgr Stage 04 Windows x64
 on:
   push:
     paths:
-      - '.github/workflows/stage-03-windows.yml'
-      - 'build/**'
+      - '.github/workflows/stage-04-windows.yml'
+      - 'build/stage-04/**'
+      - 'WuMgr.Core/**'
+      - 'WuMgr.UnitTests/**'
+      - 'baseline/stage-02/fixtures/updates.ini'
       - 'interop/**'
       - 'wumgr/**'
       - 'WuMgr.Tests/**'
@@ -25,22 +28,22 @@ jobs:
       - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1
         with:
           global-json-file: global.json
-      - name: Restore, compile, check CA1416 and publish for manual validation
+      - name: Build Stage 04, run managed unit tests and package the owner kit
         shell: pwsh
-        run: ./build/stage-03/Build.ps1
+        run: ./build/stage-04/Build.ps1
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: stage03-build-evidence
-          path: artifacts/stage-03/evidence/
+          name: stage04-build-evidence
+          path: artifacts/stage-04/evidence/
           if-no-files-found: warn
           retention-days: 90
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: WuMgr-Stage03-win-x64
+          name: WuMgr-Stage04-win-x64
           path: |
-            artifacts/stage-03/WuMgr-Stage03-win-x64.zip
-            artifacts/stage-03/SHA256SUMS.txt
+            artifacts/stage-04/WuMgr-Stage04-win-x64.zip
+            artifacts/stage-04/SHA256SUMS.txt
           compression-level: 0
           if-no-files-found: error
           retention-days: 90

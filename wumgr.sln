@@ -7,12 +7,24 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "wumgr", "wumgr\wumgr.csproj
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "WuMgr.Tests", "WuMgr.Tests\WuMgr.Tests.csproj", "{B7ABF67C-8E04-46D3-AD41-F3BAA3A03B1E}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "WuMgr.Core", "WuMgr.Core\WuMgr.Core.csproj", "{4FD020C1-7580-479B-8AD2-B473D1067F33}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "WuMgr.UnitTests", "WuMgr.UnitTests\WuMgr.UnitTests.csproj", "{B82B67DA-2F36-4A57-83E4-B35069E3094C}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|x64 = Debug|x64
 		Release|x64 = Release|x64
 	EndGlobalSection
 	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{B82B67DA-2F36-4A57-83E4-B35069E3094C}.Debug|x64.ActiveCfg = Debug|x64
+		{B82B67DA-2F36-4A57-83E4-B35069E3094C}.Debug|x64.Build.0 = Debug|x64
+		{B82B67DA-2F36-4A57-83E4-B35069E3094C}.Release|x64.ActiveCfg = Release|x64
+		{B82B67DA-2F36-4A57-83E4-B35069E3094C}.Release|x64.Build.0 = Release|x64
+		{4FD020C1-7580-479B-8AD2-B473D1067F33}.Debug|x64.ActiveCfg = Debug|x64
+		{4FD020C1-7580-479B-8AD2-B473D1067F33}.Debug|x64.Build.0 = Debug|x64
+		{4FD020C1-7580-479B-8AD2-B473D1067F33}.Release|x64.ActiveCfg = Release|x64
+		{4FD020C1-7580-479B-8AD2-B473D1067F33}.Release|x64.Build.0 = Release|x64
 		{76CAAB57-2E67-4EBE-A538-EF63371C6A76}.Debug|x64.ActiveCfg = Debug|x64
 		{76CAAB57-2E67-4EBE-A538-EF63371C6A76}.Debug|x64.Build.0 = Debug|x64
 		{76CAAB57-2E67-4EBE-A538-EF63371C6A76}.Release|x64.ActiveCfg = Release|x64

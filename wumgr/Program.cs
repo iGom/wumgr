@@ -78,7 +78,10 @@ namespace wumgr
 
             Translate.Load(IniReadValue("Options", "Lang", ""));
 
-            AppLog Log = new AppLog();
+            Application.EnableVisualStyles();
+            Application.SetCompatibleTextRenderingDefault(false);
+            SynchronizationContext.SetSynchronizationContext(new WindowsFormsSynchronizationContext());
+            AppLog.Logger += (_, entry) => Console.WriteLine("LOG: " + entry.line);
             AppLog.Line("{0}, Version v{1} by David Xanatos", mName, mVersion);
             AppLog.Line("This Tool is Open Source under the GNU General Public License, Version 3\r\n");
 
@@ -164,17 +167,15 @@ namespace wumgr
 
             AppLog.Line("Working Directory: {0}", wrkPath);
 
-            Agent = new WuAgent();
+            Agent = new WuAgent(wrkPath, mName);
 
             ExecOnStart();
 
             Agent.Init();
 
-            Application.EnableVisualStyles();
-            Application.SetCompatibleTextRenderingDefault(false);
             Application.Run(new WuMgr());
 
-            Agent.UnInit();
+            Agent.Shutdown();
 
             ExecOnClose();
         }
@@ -268,28 +269,16 @@ namespace wumgr
 
         }
 
-        [DllImport("kernel32")]
-        private static extern long WritePrivateProfileString(string section, string key, string val, string filePath);
         public static void IniWriteValue(string Section, string Key, string Value, string INIPath = null)
         {
-            WritePrivateProfileString(Section, Key, Value, INIPath != null ? INIPath : GetINIPath());
+            try { ProfileSettings.Set(INIPath ?? GetINIPath(), Section, Key, Value); }
+            catch (System.ComponentModel.Win32Exception e) { AppLog.Line("Cannot save {0}/{1}: {2}", Section, Key, e.Message); }
         }
 
-        [DllImport("kernel32")]
-        private static extern int GetPrivateProfileString(string section, string key, string def, [In, Out] char[] retVal, int size, string filePath);
-        public static string IniReadValue(string Section, string Key, string Default = "", string INIPath = null)
-        {
-            char[] chars = new char[8193];
-            int size = GetPrivateProfileString(Section, Key, Default, chars, 8193, INIPath != null ? INIPath : GetINIPath());
-            return new String(chars, 0, size);
-        }
+        public static string IniReadValue(string Section, string Key, string Default = "", string INIPath = null) =>
+            ProfileSettings.Get(INIPath ?? GetINIPath(), Section, Key, Default);
 
-        public static string[] IniEnumSections(string INIPath = null)
-        {
-            char[] chars = new char[8193];
-            int size = GetPrivateProfileString(null, null, null, chars, 8193, INIPath != null ? INIPath : GetINIPath());
-            return new String(chars, 0, size).Split('\0');
-        }
+        public static string[] IniEnumSections(string INIPath = null) => ProfileSettings.Sections(INIPath ?? GetINIPath());
 
         public static bool TestArg(string name)
         {
