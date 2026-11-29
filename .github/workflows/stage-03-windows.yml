@@ -1,0 +1,33 @@
+name: Stage 03 Windows
+on:
+  push:
+    branches: [modernize/stage-03]
+    paths:
+      - .github/workflows/stage-03-windows.yml
+      - build/interop/Import-TypeLibraries.ps1
+permissions:
+  contents: read
+jobs:
+  import:
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Generate reference assemblies from x64 Windows type libraries
+        shell: pwsh
+        run: ./build/interop/Import-TypeLibraries.ps1 -OutputDirectory "$env:RUNNER_TEMP/wumgr-interop"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: stage03-interop
+          path: ${{ runner.temp }}/wumgr-interop/
+          if-no-files-found: error
+  vm-host:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check hardware virtualization and guest installation media
+        shell: bash
+        run: |
+          ls -l /dev/kvm
+          df -h / /mnt
+          curl -fsSIL --retry 2 --max-time 40 'https://go.microsoft.com/fwlink/?linkid=2289029' | awk 'BEGIN{IGNORECASE=1}/^HTTP\/|^content-length:|^location:/{print}'
