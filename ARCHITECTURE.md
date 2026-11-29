@@ -1,0 +1,122 @@
+# WuMgr · architektura docelowa
+
+**Decyzje projektowe Stage 01.** Użytkownik uruchamia jeden program `wumgr.exe`. Bez argumentów otwiera się TUI. Argumenty wybierają CLI, również dla `--help` i poleceń automatyzacji. Wspólny backend tworzy ten sam plan operacji, dobiera kontekst Windows i zwraca ten sam wynik dla obu interfejsów. Poniższe nazwy poleceń i kontrakty opisują przyszłą implementację.
+
+## Projekty i granice zależności
+
+| Projekt | Odpowiedzialność | Zależności |
+|---|---|---|
+| `WuMgr.Cli` | Konsolowy EXE, punkt wejścia, złożenie usług, parser, formatowanie danych dla ludzi i maszyn. Dla `args.Length == 0` przekazuje już utworzone usługi do TUI w tym samym procesie. Pomoc działa bez inicjalizacji WUA. | `WuMgr.Core`, `WuMgr.Tui` jako biblioteka i Spectre.Console dla tekstu w terminalu. JSON przez `System.Text.Json`. |
+| `WuMgr.Tui` | Sesja Terminal.Gui, stan zaznaczeń, tabele, szczegóły, formularze i prezentacja zdarzeń operacji. | `WuMgr.Core` i Terminal.Gui. Widok wywołuje usługi jako metody .NET. |
+| `WuMgr.Core` | Kontrakty, przypadki użycia, modele, WUA/DCAT, AppX, polityki, archiwum, konfiguracja, diagnostyka oraz kontrola uprawnień. | BCL i interfejsy Windows. Biblioteki renderujące oraz Dispatcher pozostają w warstwie prezentacji lub w historycznej wersji referencyjnej. |
+| `WuMgr.Tests` | Testy logiki, adapterów na Windows, CLI jako procesu i TUI z wejściem klawiaturowym. Te same dane testowe dla obu prezenterów. | Projekty produkcyjne stosownie do rodzaju testu. Jedno środowisko testów .NET, wybrane przy modernizacji. |
+
+Proponowany wybór to **.NET 10 LTS i C# 14**. Dla adapterów WinRT punktem startowym jest `net10.0-windows10.0.26100.0` z osobno zadeklarowaną minimalną wersją platformy, wstępnie `10.0.19041.0`. TFM ustala dostępne podczas kompilacji API. Zakres dystrybucji zależy także od wsparcia runtime, edycji i wyników prób na rzeczywistym Windows. Pierwszą architekturą jest x64. Stage 03 przypnie SDK, wersje pakietów, lockfile i wersję API na podstawie powtarzalnego buildu. Wersje bibliotek widoczne podczas audytu to Terminal.Gui 2.6.0 i Spectre.Console 0.57.2. [Wsparcie .NET][dotnet] · [Windows obsługiwane przez .NET 10][os] · [Język C#][csharp] · [Terminal.Gui][tui] · [Spectre.Console][spectre]
+
+## Kontrakty w Core
+
+| Pojęcie | Dane i zasady |
+|---|---|
+| Żądanie wyszukiwania | Dostawca i `ServiceID`, tryb online / lokalne metadane / plik CAB, zakres, filtry dostępności, ukrycia i zastąpienia oraz kryteria GUID. Każda odpowiedź zawiera faktycznie zastosowane parametry, czas i ewentualne ograniczenie. |
+| Tożsamość oferty | Co najmniej `(ServiceID, UpdateID, RevisionNumber)`. Wynik wyszukiwania ma dodatkowo zakres, podmiot i znacznik czasu. Ten sam węzeł może mieć kilku rodziców. KB i tytuł to dane opisowe. Numeryczna rewizja serwera, WUA `RevisionNumber` i wersja aplikacji mają oddzielne pola. |
+| Tożsamość pakietu | PFN, `PackageFullName`, wersja, architektura, wydawca, zasób/rodzaj i opcjonalne Product ID oraz AppCategoryID z opisem pochodzenia. Dla jednego PFN mogą istnieć różne pełne nazwy i stany na różnych kontach. Brak dopasowania pozostaje jawny. |
+| Sterownik | Typ WUA `Driver`, producent, model, klasa, Hardware ID i `DriverVerDate` z dostępnych interfejsów sterownika. Wersję bieżącą i urządzenie ustala adapter PnP/SetupAPI. Pokazuje wersję oferty tylko z wiarygodnych metadanych. Wspólna nazwa i sama data nie wystarczają do dopasowania. [Metadane sterownika][driver] |
+| Stan | Osobno oferta, instalacja WUA, stan pobrania, ukrycie, rejestracja dla SID, staging, provisioning, polityka, wynik ostatniej operacji. Pola opcjonalne rozróżniają brak danych, brak uprawnień i brak zastosowania. Zwykła aktualizacja systemowa może w ogóle nie mieć porównywalnej wersji pakietu. |
+| Możliwości operacji | Dla wybranej pozycji i kontekstu backend zwraca dostępność, wymagane uprawnienia, przyczynę odmowy, potrzebę interakcji/EULA i przewidywane zmiany. Dwa interfejsy wyświetlają ten sam rezultat. |
+| Wykonanie | `PlanAsync` przygotowuje identyfikatory i skutki. `ExecuteAsync` przyjmuje zatwierdzony plan, cancellation token i odbiorcę postępu. Wynik partii zawiera stan globalny oraz wynik każdej pozycji, fazę, oryginalny HRESULT/exit code, restart, stan po operacji i ActivityId, gdy dostępny. |
+
+### WUA, COM i operacje równoległe
+
+1. Adapter WUA tworzy lokalną sesję z `ClientApplicationID`, osobne searchery dla źródeł i zakresów, żywe obiekty tylko na czas operacji. Na granicy Core przekazuje rekordy i stabilne identyfikatory. Przed zapisem odszukuje tę samą rewizję, źródło oraz kontekst i ponownie sprawdza kwalifikację.
+2. Stage 03 sprawdzi jedną jawnie wersjonowaną warstwę interop dla używanych interfejsów z publicznych nagłówków/metadanych Windows SDK. Próba obejmuje aktywację WUA i Task Scheduler, `QueryInterface` (w tym `IUpdateSearcher3`), kolekcje, przekazywanie VARIANT i callbacki. Dopuszczalny wariant to kontrolowane generowanie wrappera narzędziem `tlbimp` z opisanym wejściem, sumą i pochodzeniem. Czysty build SDK nie powinien zależeć od rejestru COM losowej maszyny budującej. Natywne DLL ładuje Windows w czasie pracy. [ResolveComReference][msbuild]
+3. Życiem RCW, zadaniami `Begin…/End…` oraz callbackami zarządza wykonawca COM z jawnym modelem apartment. Zweryfikować na Windows dostarczanie callbacków, zamykanie sesji i ewentualną potrzebę pompowania komunikatów. Callback przekazuje krótki, typowany komunikat, a zakończenie i sprzątanie odbywa się poza nim. Frontend tylko subskrybuje postęp. [Wskazówki asynchronicznego WUA][async]
+4. Koordynator rozdziela tożsamość operacji od żądania anulowania. `RequestAbort` jest prośbą. Odpowiadające `End…` wykonuje się raz, a ostateczny stan pochodzi z API. Zewnętrzny instalator może dokończyć bieżący pakiet. Każdy `GetUpdateResult(i)` koreluje się z rzeczywistym indeksem przekazanej kolekcji.
+5. Odczyty CLI mogą działać obok TUI. Kolidujące mutacje na tym samym zasobie zwracają `Busy`. Blokada i dziennik uwzględniają zasięg użytkownika lub maszyny. Po awarii następne uruchomienie uzgadnia stan z WUA, historią lub AppX. Ponowienie skutkujące instalacją wymaga sprawdzenia bieżącego stanu. Ekskluzywne aktualizacje otrzymują oddzielną partię.
+
+### DCAT i inwentarz AppX
+
+| Krok | Decyzja |
+|---|---|
+| Wybór usługi | Dla wskazanego DCAT użyć `ssOthers=3` oraz `855E8A7C-ECB4-4CA3-B045-1DFA50104289`. Odczytać dostępność usługi. Rejestracja usługi i jej dołączenie do Automatic Updates to osobne zmiany stanu. Dla WU, zarządzanego WSUS i CAB zachować właściwe selektory. [ServiceID][service] |
+| Zakres | Domyślny skan aplikacji działa jako osoba obsługująca program, `CurrentUserOnly=2`. Skan machine-only ma odrębną sesję/żądanie. Publiczna enumeracja opisuje 3, 4 i 5 jako niewspierane. Widok łączny można zbudować z dwóch oznaczonych wyników. Zbiorczy skan wykonany wewnętrznie przez orkiestrator SYSTEM w raporcie ma inne gwarancje niż publiczne API. [SearchScope][scope] |
+| Kryteria | Szukać po `CategoryIDs contains '<GUID>'` lub `UpdateID='<GUID>' and RevisionNumber=n`. AppCategoryIDs w śladzie orkiestratora są źródłem informacji o kategoriach aplikacji. Dla znanego AppCategoryID raport potwierdza użycie `CategoryIDs contains` w COM. Product ID przechowywać z jawnym powiązaniem, np. z udokumentowanego katalogu projektu. Rozwiązywanie dowolnego Product ID do GUID pozostaje otwarte. [Kryteria WUA][criteria] |
+| Graf | Przejść rekurencyjnie po `BundledUpdates` także wtedy, gdy rodzic sam ma `DownloadContents`. Zachować krawędzie, deduplikować rozwinięcie po tożsamości, chronić przed cyklem. Rozróżnić rolę Install/Bundle/Content, framework, zależność i rolę nieznaną. Głębokość i tytuł same nie rozstrzygają roli. [BundledUpdates][bundles] |
+| Inwentarz lokalny | `Windows.Management.Deployment.PackageManager` pobiera pakiety użytkownika (`FindPackagesForUser`), informacje o użytkownikach pakietu i stan instalacji. `FindProvisionedPackages` lub udokumentowany interfejs DISM odczytuje provisioning obrazu. Zachować osobno main, bundle, framework, resource i zależności. Łączenie z ofertą wymaga sprawdzenia tożsamości i architektury. [Pakiety użytkownika][user-pkgs] · [Stan instalacji][pkg-state] · [Provisioning][provision] |
+
+Proces frontendu pozostaje `asInvoker`. Dla operacji maszynowej wymagającej administratora Core może uruchomić krótko żyjący proces pomocniczy z zamkniętym zestawem poleceń. Przekazuje typ operacji, identyfikatory i oczekiwany kontekst, weryfikuje tożsamość obu stron i zwraca wynik przez kanał ograniczony do tej sesji. Polecenia użytkownika, hooki i ścieżki z niesprawdzonego cache pozostają poza uprawnieniami pomocnika. Skan per-user oraz rejestracja pakietu odbywają się w procesie właściwego użytkownika. Przy innych poświadczeniach UAC zgłasza się różnicę SID. Dla SYSTEM `CurrentUserOnly` opisuje SYSTEM. Dostęp do innego konta przez inwentarz AppX albo proces w jego istniejącej sesji ma własny opis możliwości. [SearchScope][scope] · [Ograniczenia Secondary Logon][runas]
+
+### Pobieranie, odnowienie URL i lokalne archiwum
+
+1. Plan identyfikuje liść z właściwą tożsamością, rewizją, typem i zależnościami. Dla offline DCAT `Online=false` dotyczy wyszukiwania w lokalnym magazynie WUA. W trybie zakazującym sieci transfer i odnowienie URL są wyłączone.
+2. Zwykły download i ponowne pobranie są oddzielnymi operacjami. Dla żądanej, już zainstalowanej pozycji użyć `IUpdateDownloader.IsForced=true`, sprawdzić wynik całej operacji i `GetUpdateResult(i)`. Po powodzeniu odczytać ponownie ten sam węzeł i `DownloadContents`. Na opisanej maszynie dopiero pobranie odnowiło podpis URL. Mechanizm może pobrać cały plik. [IsForced][forced] · [Pomiar](COMPATIBILITY.md)
+3. `CopyFromCache(katalogTymczasowy, false)` na wybranym obiekcie zawartości zachowuje wyeksportowane bajty. Ustalić faktyczną nazwę zwróconego pliku. Rozpoznać APPX/MSIX i bundle po strukturze/manifestach. Osobno sklasyfikować zewnętrzny `AppxWUBlockTable`, wewnętrzny `AppxBlockMap.xml`, pieceshash, delta i nieznaną zawartość. Pozycja na liście URL, rozszerzenie ani obecność parametrów podpisu nie wystarczają do kwalifikacji. [CopyFromCache i ograniczenia przenoszenia cache][copy]
+4. Zweryfikować oczekiwany rozmiar, SHA-256, manifest i tożsamość, zewnętrzne hashe bloków, jeśli są dostępne, oraz wynik polityki zaufania podpisu pakietu na Windows. Osobno oznaczać zgodność bajtów, obecność podpisu i wynik weryfikacji łańcucha. Zapisać pochodzenie oczekiwanego hasha. Dla częściowego/zaszyfrowanego lub nierozpoznanego payloadu opisać ograniczenie eksportu. [Podpisy pakietów][sign]
+5. Zapisywać do katalogu tymczasowego na docelowym woluminie. Publikować kompletne archiwum wraz z metadanymi dopiero po weryfikacji, unikać nadpisania innego pliku, umożliwić bezpieczne ponowienie po przerwaniu. Lokalny rekord zawiera m.in. tożsamość oferty, PFN/wersję, czas, hash, typ payloadu i rezultat sprawdzenia podpisu. Podpisane URL są danymi chwilowymi. Pełny aktualny link udostępnia osobna, jawna czynność użytkownika. Zwykłe logi i cache pomijają parametry podpisu.
+6. Instalacja jest odrębną operacją. Dla WUA używa instalatora WUA na właściwej ofercie. Dla lokalnego, zweryfikowanego pakietu AppX używa mechanizmu wdrażania z jawnie dobranymi zależnościami i kontem. Przechowuje `DeploymentResult`, extended error i ActivityId. Tryb klasyczny zachowuje instalatory z F06/F07. Samo archiwizowanie działa bez uruchomienia któregokolwiek instalatora.
+
+### Polityki i ustawienia
+
+| Mechanizm | Model zarządzania |
+|---|---|
+| Zasady Windows Update | Osobno AU, harmonogram, sterowniki, źródła WSUS, blokada Internet WU i widoczność strony. Adapter odróżnia lokalny GPO, bezpośrednią wartość w gałęzi Policies, ustawienie zarządzane zewnętrznie i nieustalone pochodzenie. Do edycji lokalnego obiektu GPO sprawdzić udokumentowany interfejs lokalnej polityki i jej odświeżenie. Sam zapis rejestru nie potwierdza zmiany `Registry.pol` ani ostatecznego wyniku GPO. |
+| Automatyczne aktualizacje Store | F10 zapisuje DWORD `AutoDownload=2` lub usuwa wartość. `AllowAppStoreAutoUpdate` w Policy CSP ma własne kodowanie 0/1/2. Używać mapowania dla konkretnej warstwy i pokazać podmiot Device. [ApplicationManagement][app-policy] |
+| Konkretny obiekt WUA | `IUpdate.IsHidden` z odczytem po zapisie. Przechowywać ID i rewizję sprawdzanej oferty. Obsłużyć brak uprawnień i odrzucenie ukrycia aktualizacji obowiązkowej. [IsHidden][hidden] |
+| Rodzina aplikacji | Kandydatem dla Store jest `./Device/Vendor/MSFT/EnterpriseModernAppManagement/AppManagement/AppStore/{PFN}/DoNotUpdate`, `int`, 1/0. Sprawdzić dostępny kanał CSP/MDM lub WMI Bridge, jego partycję i tożsamość. Raportować osobno dostępność, read-back, obserwowaną automatyczną aktualizację i możliwość instalacji ręcznej. Wskazówki wdrożeniowe Microsoft opisują blokowanie Store na poziomie urządzenia. Sam wpis User w schemacie CSP nie uzasadnia obietnicy blokady per-user. Pin do numeru wersji wymaga odrębnego dowodu. [CSP][csp] · [Manage apps][manage-apps] |
+| Historia i cofanie | Plan wymienia każdy klucz/węzeł, stary typ, wartość lub brak, zasięg i zmiany uboczne. Przed zapisem utrwalić stan. Po każdej zmianie odczytać wynik, zapisać błąd i oznaczyć częściowe wykonanie. Przy cofaniu porównać obecny stan z zastosowanym, przywrócić wcześniejszą wartość/nieobecność, a konflikt z późniejszą zmianą pokazać użytkownikowi. |
+
+Ustawienia użytkownika, cache wyników i dziennik maszynowych zmian mają osobne uprawnienia i czas życia. Import INI pozostawia pliki źródłowe dostępne, identyfikuje osobno reguły KB oraz cache i sygnalizuje rekordy bez jednoznacznej tożsamości. Skan odświeża dane przed mutacją. Diagnoza LTSC pokazuje dostępne usługi/COM/WinRT, źródło i wolumin systemu, pakietów, eksportu oraz odrębny wynik aplikacji po wdrożeniu. Obejścia dla konkretnej gry pozostają informacją diagnostyczną.
+
+## Parzystość TUI i CLI
+
+| Sekcja TUI | Odpowiednik CLI i dane |
+|---|---|
+| Overview | `overview`, `diagnostics`. Użytkownik, rodzaj tokenu, dostępne usługi, ostatni skan, reboot i zadania. |
+| Windows Updates | `updates list/search/show`. WU/MU/WSUS/CAB, KB, źródło, stan, data i szczegóły. |
+| Drivers | `drivers list/search/show`. Urządzenie, producent, bieżąca i oferowana wersja z pochodzeniem. |
+| Applications | `apps list/search/show`. PFN, zakres, Product ID, bieżąca i dostępna wersja, role i zależności. |
+| Installed | `installed list/show`. Zainstalowane aktualizacje i pakiety według typu, rejestracji i woluminu. |
+| Hidden | `hidden list`, `hide/unhide`. Obiekt WUA i jego źródło. Szczegóły odsyłają do osobnej polityki PFN. |
+| History | `history list/show`. Historia WUA i własny dziennik z oznaczeniem źródła, wyniki elementów i restart. |
+| Policies | `policies list/plan/apply/restore`. Stan skonfigurowany, obserwowany, pochodzenie i stan eksperymentu. |
+| Settings | `settings get/set/import`. Język, źródła, katalogi, reguły KB, harmonogram i narzędzia użytkownika. |
+
+Dostępne akcje obejmują wyszukanie, zaznaczenie, pobranie, eksport, odnowienie linku, instalację, odinstalowanie, ukrycie i przywrócenie. TUI udostępnia je z kontekstu tabeli, CLI przyjmuje stabilne identyfikatory i wiele wybranych pozycji. TUI ma nawigację klawiaturą (Tab/Shift+Tab, strzałki), zaznaczanie Spacją, szczegóły Enterem, wyszukiwanie Ctrl+F, pomoc F1, odświeżenie F5 i menu operacji F6. Zaznaczenie jest związane z ID. Przed wykonaniem interfejs pokazuje pełen wybór, także po zmianie filtra. Zmiana szerokości zwija dodatkowe kolumny do panelu szczegółów. Tabele sortują wersje, liczby i daty według typu. Długie operacje pozostawiają aktywną nawigację i pokazują postęp oraz wynik każdej pozycji.
+
+CLI obsługuje `--json`, `--verbose`, `--dry-run`, `--non-interactive` i jawne potwierdzenie zmian. JSON na stdout jest jednym wersjonowanym dokumentem również dla błędów w rozpoznanym trybie JSON. Zdarzenia postępu, verbose i diagnostyka trafiają na stderr. W potoku tekst jest pozbawiony sekwencji sterowania terminalem. Tryb nieinteraktywny zwraca przyczynę wymaganej zgody lub elewacji bez otwierania dialogu. Dry-run oblicza plan bez faktycznej zmiany polityki, rejestracji usługi, akceptacji EULA, pobrania, odnowienia URL ani instalacji. Uruchomienie bez argumentów i bez interaktywnego terminala zwraca informację, jak użyć CLI.
+
+| Proponowany exit code | Znaczenie |
+|---|---|
+| 0 | Sukces, także pusta poprawna lista lub zrealizowany plan bez zmian. Restart w polu `rebootRequired`. |
+| 1 | Niepowodzenie operacji lub nieoczekiwany błąd. |
+| 2 | Nieprawidłowe argumenty, wybór, wymagany terminal lub potwierdzenie. |
+| 3 | Brak uprawnień lub niewłaściwy kontekst użytkownika. |
+| 4 | Niedostępna funkcja, wymagana usługa lub brak wskazanej tożsamości w danym źródle. Przyczyny rozróżnia kod w wyniku. |
+| 5 | Częściowe powodzenie partii. |
+| 6 | Konflikt lub zajęta operacja. |
+| 130 | Anulowanie przez użytkownika. Wynik wskazuje pozycje już zakończone. |
+
+Historyczne flagi otrzymują odpowiedniki CLI. Przykładowo, `-tray` może kierować do trybu pracy w tle na koncie użytkownika. Harmonogram i stan bezczynności działają po zamknięciu TUI. Adapter powłoki Windows może zachować ikonę i powiadomienia zasobnika przez `Shell_NotifyIcon` oraz otworzyć nową sesję TUI na żądanie użytkownika. Przy braku interaktywnej powłoki informacja trafia do historii zadań dostępnej przez oba interfejsy. Narzędzia, tłumaczenia i opcje F12–F15 pozostają elementami porównania przed wycofaniem formularza. [Inwentarz](AUDIT.md) · [Kolejność wdrożenia](ROADMAP.md)
+
+[dotnet]: https://dotnet.microsoft.com/en-us/platform/support/policy/dotnet-core
+[os]: https://github.com/dotnet/core/blob/main/release-notes/10.0/supported-os.md
+[csharp]: https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/configure-language-version
+[tui]: https://www.nuget.org/packages/Terminal.Gui
+[spectre]: https://www.nuget.org/packages/Spectre.Console/0.57.2
+[driver]: https://learn.microsoft.com/en-us/windows/win32/wua_sdk/iwindowsdriverupdateentry-properties
+[msbuild]: https://learn.microsoft.com/en-us/visualstudio/msbuild/resolvecomreference-task
+[async]: https://learn.microsoft.com/en-us/windows/win32/wua_sdk/guidelines-for-asynchronous-wua-operations
+[service]: https://learn.microsoft.com/en-us/windows/win32/api/wuapi/nf-wuapi-iupdatesearcher-put_serviceid
+[scope]: https://learn.microsoft.com/en-us/windows/win32/api/wuapi/ne-wuapi-searchscope
+[criteria]: https://learn.microsoft.com/en-us/windows/win32/api/wuapi/nf-wuapi-iupdatesearcher-search
+[bundles]: https://learn.microsoft.com/en-us/windows/win32/api/wuapi/nf-wuapi-iupdate-get_bundledupdates
+[user-pkgs]: https://learn.microsoft.com/en-us/uwp/api/windows.management.deployment.packagemanager.findpackagesforuser
+[pkg-state]: https://learn.microsoft.com/en-us/uwp/api/windows.management.deployment.packageinstallstate
+[provision]: https://learn.microsoft.com/en-us/uwp/api/windows.management.deployment.packagemanager.findprovisionedpackages
+[runas]: https://learn.microsoft.com/en-us/windows/win32/wua_sdk/using-wua-from-a-secondary-logon--run-as--process
+[forced]: https://learn.microsoft.com/en-us/windows/win32/api/wuapi/nf-wuapi-iupdatedownloader-put_isforced
+[copy]: https://learn.microsoft.com/en-us/windows/win32/api/wuapi/nf-wuapi-iupdate-copyfromcache
+[sign]: https://learn.microsoft.com/en-us/windows/msix/package/signing-package-overview
+[app-policy]: https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-applicationmanagement#allowappstoreautoupdate
+[hidden]: https://learn.microsoft.com/en-us/windows/win32/api/wuapi/nf-wuapi-iupdate-put_ishidden
+[csp]: https://learn.microsoft.com/en-us/windows/client-management/mdm/enterprisemodernappmanagement-csp
+[manage-apps]: https://learn.microsoft.com/en-us/windows/client-management/enterprise-app-management#prevent-app-from-automatic-updates

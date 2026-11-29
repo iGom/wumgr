@@ -1,0 +1,118 @@
+# WuMgr · zgodność i procedury weryfikacji
+
+**Stan na koniec Stage 01, 29 listopada 2026.** Istnieje udokumentowany udany eksport oryginalnego Gaming Services z DCAT na zmodyfikowanym LTSC z systemowym ReFS i bez aplikacji Store. Osiągnięto go przez WUA COM w sesji użytkownika. Klasycznego WuMgr ani przyszłego EXE nie uruchomiono w ramach tego audytu.
+
+## Materiał dowodowy projektu Windows
+
+Nazwy i sekcje wskazują oryginalne raporty dostarczone przez właściciela projektu. Oznaczenie **pomiar** opisuje wcześniejszą próbę udokumentowaną w takim raporcie. Źródłem tego audytu są raporty MD. Prywatne logi, identyfikatory hosta i binaria pozostają w materiałach źródłowych projektu Windows.
+
+| Raport | Zaobserwowane zachowanie | Granica wniosku dla WuMgr |
+|---|---|---|
+| R1 · `GamingServices-DCAT-WUA-APPXBUNDLE-recovery-2026-11-28.md`, rozdz. 3, 6–10 | Standardowe konto z zarejestrowanym Gaming Services odzyskało znany WUA pakiet. Zmienił się termin podpisanego adresu, eksport i porównanie bloków powiodły się. | Przypadek referencyjny dla wyszukiwania, pobrania i eksportu. Scalonej wersji skryptu zamieszczonej w raporcie nie uruchamiano jako odrębnego testu. |
+| R2 · `GamingServices-2026-11-28-raport.md`, „Aktualizacja, rejestracja i usługi” | Natywna poranna instalacja przez orkiestrator zrobiła staging i rejestrację dla jednego konta. Po aktualizacji zmieniły się katalog pakietu i konfiguracja usług. Dwie gry odzyskały możliwość startu po przywróceniu wcześniejszych uprawnień. | Fazy wdrożenia mają własne wyniki. Start aplikacji po instalacji i problemy FF1 na innym woluminie to oddzielne obserwacje. |
+| R3 · `Xbox-Game-Pass-LTSC-2024-XboxTest-isolation.md`, rozdz. 1, 4, 9 i 13–14 | Rejestracje i widoczność tej samej rodziny różniły się między kontami. Aplikacja/usługa mogła ponownie zarejestrować pakiet. Test AppLocker wycofano. | Inwentarz wymaga jawnego podmiotu i czasu. Stan main, bundle, resource i provisioning trzeba odczytywać oddzielnie. |
+| R4 · `Xbox-Game-Pass-LTSC-2024-GamingServices-fix.md`, rozdz. 1–3 i 5 | Zmodyfikowany Windows 11 IoT Enterprise LTSC, system i pakiet na ReFS. Brak `Microsoft.WindowsStore` oraz `Microsoft.StorePurchaseApp`. Zestaw dwóch wpisów uprawnień przywrócił start gier. | Obejście jest zależne od pakietu, wersji i konta. Późniejsza identyfikacja hosta podaje build 26300.10075. Numer 26100.10068 był wersją narzędzia DISM. |
+| R5 · `GamingServices-ReFS-gameflt-checkpoint-2026-11-26.md`, rozdz. 4–5 | W VM z NTFS próba A/B/A wykazała wpływ instancji `gameflt` na tworzenie procesu bootstrappera. Na badanym hoście filtr odrzucał podłączenie do ReFS. | Dotyczy ścieżki uruchamiania Gaming Services i badanej wersji sterownika. Eksport WUA na ReFS mierzy inne zachowanie. Przy rozbieżności danych hosta stosować późniejsze R2–R4. |
+| R6 · `AppX-MSIX-repair-notes.md`, rozdz. 1–4 | Brakujący komponent, niespójny stan rejestracji jednego użytkownika i stan AppXSvc mogły powodować osobne błędy wdrożenia. | Zachować zewnętrzny i wewnętrzny HRESULT, ActivityId i fazę błędu. Naprawy StateRepository lub uprawnień systemowych wykraczają poza operację zarządzania pakietem. |
+| R7 · `gameflt-GamingServices-ETW-raport.md`, rozdz. 1–3 | Ślad rozróżnia utworzenie procesu, powiadomienie woluminu i start usług. Część przypisań procesów wynika z korelacji czasowej. | Sama aktywność usługi nie stanowi potwierdzenia instalacji ani zmiany wersji. |
+
+## Przypadek referencyjny DCAT
+
+| Parametr | Wartość z R1 |
+|---|---|
+| System i konto | `IoTEnterpriseS`, 26H2, x64, `10.0.26300.10075`, standardowe konto testowe z rejestracją pakietu. `C:` system i pakiet na ReFS, `X:` gry na NTFS. Infrastruktura WUA i AppX dostępna mimo braku obu aplikacji Store. |
+| Usługa i aplikacja | DCAT `855E8A7C-ECB4-4CA3-B045-1DFA50104289`, Product ID `9MWPM2CQNLHN`, PFN `Microsoft.GamingServices_8wekyb3d8bbwe`, AppCategoryID `f2ea4abe-4e1e-48ff-9022-a8a758303181`. |
+| Graf, wszystkie rewizje WUA = 1 | Install `2d428cd9-07b5-427c-9d5b-1afc7f932fa5` → Bundle `8a3c3a46-6e3f-43a3-b383-9e1aee056faf` → Content `cff62ecb-d462-49e8-b855-731da2cd6b0b`. Bundle odwołuje się też do .NET Native Framework/Runtime 2.2 i VCLibs 140. |
+| Odczyt | `ssOthers=3`, ten `ServiceID`, `SearchScope=2`, `Online=false`, `IncludePotentiallySupersededUpdates=true` i `CategoryIDs contains '<AppCategoryID>'`. Brak oczekiwanych wyników bez właściwego zakresu. |
+| Transfer | Już zainstalowany Content, `IUpdateDownloader.IsForced=true`, `GetUpdateResult(0)` dał `ResultCode=2` i `HRESULT=0x00000000`. Po ponownym odczycie tego samego liścia podpis CDN miał późniejszy termin `P1`. Sam skan online nie odnowił podpisu w tej próbie. |
+| Eksport | `IUpdate.CopyFromCache(katalog, false)` na Content wyeksportował `b2b26bce-e375-489a-81dd-76bfd58c0357.appxbundle`, **205 431 552 B**. Operacja odzyskania przebiegła bez instalatora. |
+| Tożsamość i integralność | Manifest `Microsoft.GamingServices`, wersja `39.119.20001.0`, dwa pakiety aplikacji (x64 i arm64), 100 zasobowych. SHA-256 `ecc8e19ea572a7b761712262c7e32bad0492c3576814fc6cfa8467257a3a41ab`. SHA-1/FileId `8d05d6a2c37ac36f05acdf940b0f15bab281c37c`. CRC archiwum i 6270/6270 bloków SHA-256 zgodnych. |
+| Metadane | Drugi URL dostarczył archiwum 250 109 B z `BlockMap.xml`, format `AppxWUBlockTable`. Rozmiar bloku 32 768 B, ostatniego 8960 B. Wewnętrzny `AppxBlockMap.xml` i skrót DO pieceshash mają inne znaczenie. |
+
+**Do sprawdzenia.** R1 stwierdza obecność `AppxSignature.p7x`. Pełna weryfikacja zaufania podpisu Windows pozostaje otwarta. `PackageContentId` powtórzył się dla innej wersji. Nie ustalono ogólnej dostępności wersji nieznanych danemu klientowi. **Hipotezy** dotyczą wpływu poprzedniego pakietu GDK i ustawień rollout na kwalifikację do oferty. Nie są warunkami implementacji. Oryginalną instalację orkiestratora i późniejsze pobranie przez użytkownika udokumentowano osobno. R1 nie testował nowego backendu ani pełnego cyklu instalacji przez WuMgr.
+
+**API.** Microsoft dokumentuje wymuszenie pobrania również dla zainstalowanej aktualizacji i eksport poszczególnych elementów bundle. WUA może otrzymać tylko zawartość potrzebną na danym komputerze. Archiwum konkretnego APPXBUNDLE w R1 było kompletne. Kompletność kolejnego payloadu trzeba sprawdzić. [IsForced][forced] · [CopyFromCache][copy] · [BundledUpdates][bundles]
+
+## Macierz środowisk i ograniczeń
+
+| Środowisko / funkcja | Co wynika z dostępnych źródeł | Próba pozostała do wykonania |
+|---|---|---|
+| Zmodyfikowany Windows 11 IoT Enterprise LTSC 26H2 x64, bez Store, `C:` ReFS | **Pomiar R1–R5** dla opisanych operacji i wersji Gaming Services. | Uruchomienie WuMgr, odczyt bieżącej oferty, drugi pakiet, eksport do wskazanego woluminu i zgodność interfejsów. |
+| Czysty LTSC bez Store, NTFS | **Pomiar R5** wyłącznie dla wskazanej próby procesu/filtra. | Skan Windows/Drivers, DCAT, AppX i sprawdzenie pakietu kontrolnego przez przyszły backend. |
+| Windows 11 x64, NTFS, ze Store | Środowisko porównawcze. Brak wyniku w tym audycie. | Ta sama procedura i wynik z rozbiciem na konto i źródło. |
+| Konto standardowe, admin z tokenem zwykłym/podniesionym, UAC z innymi danymi, SYSTEM | **Pomiar R1** dla jednego konta standardowego, log wewnętrznego skanu SYSTEM. **API** wiąże `CurrentUserOnly` z właścicielem procesu. | Powiązać wynik z SID/tokenem i identyfikatorem sesji. Sprawdzić izolację, odmowę i osobne pomiary dla administratora/SYSTEM. [SearchScope][scope] |
+| Maszyna bez usługi DCAT, niesprawny AppXSvc lub WU odcięty przez zasady | **Pomiar R6** wskazuje rozdzielne awarie wdrożenia. Sam brak Store UI nie mówi, które API działają. | Zwracać błąd właściwej funkcji i utrzymać dostęp do działających funkcji. |
+| WUA `IsHidden`, GPO Store, CSP `DoNotUpdate`, pin wersji | **Kod/API** opisują odpowiednio ukrycie oferty, globalną politykę i węzeł PFN. Brak pomiaru skuteczności `DoNotUpdate` na badanym LTSC. Brak potwierdzonego mechanizmu pinu wersji. | Porównać A/B/A z drugą rodziną kontrolną i rzeczywistą ofertą. |
+| Inne LTSC, Windows Server, x86 i natywny ARM64 | Obecność payloadu arm64 w bundle nie testuje WuMgr na ARM64. Pozostają osobnymi kandydatami do macierzy. | Oznaczać zgodność wyłącznie dla przebadanej kombinacji systemu, architektury, funkcji i uprawnień. |
+| Windows 7/8.x | Historyczne ścieżki kodu i zachowany SHA. Nowa gałąź .NET 10 ma osobną macierz wsparcia runtime. | Utrzymać dostępny klasyczny punkt odniesienia. Ewentualną odrębną linię zgodności rozstrzygnąć przed zmianą deklaracji wsparcia. [Systemy .NET 10][net-os] |
+
+## Procedury do wykonania na Windows
+
+Poniższe kroki są **planem**. B0–B6 dotyczą Stage 02. Próby N1–N6 dotyczą przyszłych funkcji. Na kontrolowanej maszynie testowej zapisać SHA programu, wersję i edycję Windows, architekturę procesu, tożsamość/typ tokenu, woluminy, obecność usług, czas UTC, źródło i wynik. W materiale publikowanym użyć stałych aliasów kont. Do prób zmieniających ustawienia lub instalację użyć odtwarzalnego środowiska i zapisać stan początkowy.
+
+### B0 · oryginalny build
+
+W PowerShell, w klonie forka na Windows, poniższa procedura tworzy osobny checkout przypiętego źródła. Wymaga pełnego MSBuild z Visual Studio/Build Tools, reference assemblies .NET Framework 4.6.1, narzędzi .NET Framework SDK z `tlbimp` i zarejestrowanych bibliotek typów Windows Update Agent oraz Task Scheduler. Zestaw VS 2017/MSBuild 15 odpowiada formatowi projektu. Do próby z nowszym pełnym MSBuild odnotować dokładną wersję i faktycznie dostępne ścieżki. [MSBuild i COM][msbuild] · [.NET Framework targeting packs][packs]
+
+```powershell
+$base = '2f02767cc1b7882cb2f913cc2a5ab5cfed733203'
+git worktree add --detach ..\wumgr-baseline $base
+if ($LASTEXITCODE -ne 0) { throw 'Nie utworzono checkoutu baseline.' }
+Set-Location ..\wumgr-baseline
+git rev-parse HEAD
+$out = Join-Path $env:TEMP ('WuMgr-Baseline-' + (Get-Date -Format yyyyMMdd-HHmmss))
+New-Item -ItemType Directory -Path $out | Out-Null
+$pf86 = [Environment]::GetFolderPath('ProgramFilesX86')
+$vswhere = Join-Path $pf86 'Microsoft Visual Studio\Installer\vswhere.exe'
+$msbuild = & $vswhere -latest -products '*' -requires Microsoft.Component.MSBuild -find 'MSBuild\**\Bin\MSBuild.exe' |
+    Select-Object -First 1
+if (-not $msbuild) { throw 'Wskaż MSBuild.exe z Visual Studio/Build Tools.' }
+& $msbuild -version
+$ref = Join-Path $pf86 'Reference Assemblies\Microsoft\Framework\.NETFramework\v4.6.1\mscorlib.dll'
+Write-Output "Reference assemblies w standardowej lokalizacji: $(Test-Path $ref)"
+foreach ($cfg in 'Debug','Release') {
+    $log = Join-Path $out "$cfg.log"
+    & $msbuild .\wumgr.sln /t:Build "/p:Configuration=$cfg" '/p:Platform=Any CPU' /v:normal /fl "/flp:logfile=$log;verbosity=diagnostic"
+    if ($LASTEXITCODE -ne 0) { throw "Build $cfg nieudany. Zobacz $log" }
+    $exe = Get-Item ".\wumgr\bin\$cfg\wumgr.exe"
+    $exe.VersionInfo | Select-Object FileVersion, ProductVersion
+    Get-FileHash $exe.FullName -Algorithm SHA256
+}
+```
+
+Przy niestandardowym `TargetFrameworkRootPath` ustalić faktyczne reference assemblies z logu. Przy błędzie zachować nazwę zadania MSBuild, GUID/wersję biblioteki, bitowość i pierwszy błąd. Zachować zadeklarowany TFM dla buildu referencyjnego. Jeżeli worktree już istnieje, wejść do niego i sprawdzić SHA przed kontynuacją. Wynik B0 obejmuje oryginalne EXE, hash i log obu konfiguracji.
+
+### B1–B6 · zachowanie oryginału
+
+| Próba | Kroki | Co zapisać |
+|---|---|---|
+| B1 · start i konfiguracja (F12–F15) | W konsoli uruchomić `.\wumgr\bin\Release\wumgr.exe -console -help`, następnie bez flag. Zamknąć okno i sprawdzić stan procesu/tray. Osobno uruchomić `-tray`, wywołać drugą instancję i wrócić do widoku. W katalogu testowym dodać nieszkodliwe narzędzie użytkownika, tłumaczenie i reguły KB. | Argumenty, wynik GUI/wyjście, użyty katalog, efekt drugiej instancji, rodzaj tokenu, odczyt starych INI. Tryb zwykłego użytkownika sprawdzić także po odrzuceniu elewacji. |
+| B2 · źródła i listy (F01–F04, F09) | Odczytać zarejestrowane usługi WUA. W formularzu wykonać skan WU, a przy dostępności MU i zarządzanego WSUS. Osobno wykonać lokalny skan ze znaną wersją `wsusscn2.cab` w `Updates`. Otworzyć History, Installed i Hidden. Użyć filtra, sortowania dat/rozmiarów, grupowania i wybrać kilka pozycji. | ID i faktyczne źródło, hash/datę CAB, status, zanonimizowane rekordy, widoczny wynik i błędy. Listy z różnych usług mogą się różnić. |
+| B3 · transfer i instalacja (F05–F07) | Na VM wybrać nadającą się aktualizację. Najpierw samo pobranie WUA, potem instalacja z widoku, sprawdzenie historii i potrzeby restartu. Osobno sprawdzić tryb ręczny i WUSA dla obsługiwanego, odinstalowywalnego KB. Przerwać operację będącą w toku. | Stan przed/po, pochodzenie pliku, efekt download-only, HRESULT/exit code instalatora, restart i zachowanie po anulowaniu. Brak odpowiedniej oferty oznaczyć jako brak warunków. |
+| B4 · ukrywanie i prezentacja (F08–F09) | Dla nieobowiązkowej oferty wykonać hide, ponowny skan, unhide i odczyt. Odrębnie sprawdzić `BlackList/Select/Remove/Color` w roboczym INI, kopiowanie linku i wyświetlenie odnośnika wsparcia. | Faktyczne `IsHidden`, ID/rewizję, stan zaznaczenia po filtrze i po ponownym uruchomieniu. |
+| B5 · zasady i usługi (F10–F11) | W migawce VM odczytać początkowe wartości AU, Store, WSUS, widoczność strony, tryby usług i uprawnienia. Przez UI przetestować pojedyncze zmiany i odczyt po cofnięciu. Użyć oddzielnej kopii do starych opcji ingerujących w usługi. | Wartość, typ i istnienie przed/po, konflikty z konfiguracją zewnętrzną oraz wynik odtworzenia migawki. |
+| B6 · praca w tle i rozszerzenia (F12–F15) | Sprawdzić start przy logowaniu, warunek bezczynności/przypomnienie, pracę po zamknięciu widoku, konfigurację harmonogramu i wywołanie nieszkodliwego hooka zapisującego znacznik do katalogu testowego. Porównać dodatki w publicznym ZIP z czystym buildem. | Rejestrowany użytkownik, powiadomienie, znacznik wykonania, język i obecność dodatków. Rozróżnić pliki paczki upstream i własnego buildu. |
+
+### N1–N6 · kryteria dla modernizacji
+
+1. **N1 · kontekst i inwentarz.** Na zwykłym koncie A i innym koncie B zestawić `whoami /user`, `Get-AppxPackage -PackageTypeFilter Main,Framework,Bundle,Resource` i odpowiednie wyszukanie DCAT. Osobno, z administracyjnym tokenem, odczytać `Get-AppxPackage -AllUsers` z tym samym filtrem oraz `Get-AppxProvisionedPackage -Online`. Sprawdzić w nowym kliencie machine-only i current-user-only, następnie UAC z innymi poświadczeniami i osobną sesję SYSTEM. Porównać rekordy wg PFN, pełnej nazwy, SID i roli. Odróżnić odmowę dostępu od pustej listy. [Inwentarz][get-appx] · [Provisioning][dism]
+2. **N2 · DCAT i eksport.** Użyć zapisanego R1 jako wzorca offline dla modelu, grafu i parsera wyników. Na Windows wybrać aktualnie znaną ofertę, odczytać ją online i z lokalnych metadanych. Zapisać rolę, ID, rewizję i rodzica każdego węzła, w tym zależności. Przeprowadzić pobranie bez instalacji, wymuszone pobranie zainstalowanego liścia, ponowny odczyt URL i eksport do pustego katalogu. Do zapisu wyniku wystarczy tożsamość zasobu i termin wygaśnięcia URL. Sprawdzić manifest, rozmiar, `Get-FileHash -Algorithm SHA256` oraz `signtool verify /pa /v "<plik>"` na Windows, zachować wynik i ustawienia zaufania. Przy dostępnej zewnętrznej mapie porównać każdy blok i koniec pliku. Odczytać wersję/rejestrację po operacji. Historyczny hash R1 ma zastosowanie tylko do dokładnie tego archiwum. [SignTool][signtool]
+3. **N3 · pobieranie i wdrożenia.** Przetestować przerwany transfer, brak miejsca, przeterminowany URL, samą mapę bloków, częściowy sukces dwóch pozycji, brak usługi i konflikt równoległego install. Sprawdzić, że niekompletny plik nie staje się gotowym archiwum. W VM przeprowadzić osobną instalację z zależnościami, spróbować przypadku brakującej zależności, odczytać stan pakietu i `Get-AppxLog -ActivityId <id>` dla błędu. Wykonać reprezentatywny test na ReFS i NTFS, zapisując osobno wolumin systemu, pakietu i eksportu. Dla WU i Drivers porównać tożsamość oferty, wersję zainstalowaną i dopasowanie do urządzenia w Windows.
+4. **N4 · blokada rodziny.** W VM zapewnić znaną ofertę nowszej wersji dla rodziny A i rodzinę B z dostępną aktualizacją jako kontrolę, włączone globalne auto-update i kopię początkowego stanu. W próbie A bez reguły odnotować faktyczną automatyczną aktualizację. Z tej samej migawki w próbie B ustawić device-scoped CSP `AppStore/{PFN}/DoNotUpdate=1` dostępnym kanałem zarządzania, odczytać wartość i obserwować ten sam cykl automatyczny. Porównać z rodziną kontrolną. Instalację ręczną sprawdzić w osobnej kopii. Przywrócić poprzednią wartość lub brak wpisu i przeprowadzić próbę A′ z porównywalnym stanem początkowym oraz ofertą. Osobno zbadać globalny `AutoDownload` oraz `IsHidden` dla jednej oferty. Brak nowszej wersji lub działającej kontroli daje wynik nierozstrzygający. Zachować edycję, build, stan zarządzania, kontekst i kanał zapisu. [CSP][csp] · [Zakres działania według Microsoft][manage-apps]
+5. **N5 · CLI i TUI.** Na tym samym zapisanym zbiorze porównać listy, szczegóły, wybór operacji i wyniki. Uruchomić EXE bez argumentów w terminalu, przejść klawiaturą przez dziewięć sekcji, zmienić rozmiar okna, sortowanie i filtr, zaznaczyć kilka elementów, otworzyć szczegóły, anulować potwierdzenie oraz zadanie w toku. Z CLI oddzielnie przechwycić stdout, stderr i exit code dla sukcesu, błędnych argumentów, odmowy, częściowego powodzenia i anulowania. Dla `--json --verbose --non-interactive` sprawdzić `ConvertFrom-Json` i brak dialogów. Dla `--dry-run` porównać stan przed/po, transfer, rejestrację i uprawnienia.
+6. **N6 · degradacja i wznowienie.** W testowym środowisku bez Store oraz z niedostępnym pojedynczym dostawcą otworzyć oba interfejsy, odczytać historię i stan pozostałych funkcji. Przerwać proces między zapisaniem planu i potwierdzeniem operacji. Wznowić go i sprawdzić dziennik, zgodność ze stanem OS oraz wynik powtórzenia. Zweryfikować zachowanie po zmianie cudzej wartości WSUS między apply i restore. Zewnętrzny konflikt musi pozostać widoczny.
+
+Każdy wynik otrzymuje status wykonania, np. `pass`, `fail`, `inconclusive` albo `not run`, wraz z ID próby i artefaktem. R1–R7 pozostają materiałem wejściowym. Test nowej implementacji ma osobny zapis i może korzystać z innej dostępnej oferty bez ponawiania zakończonego dochodzenia.
+
+[forced]: https://learn.microsoft.com/en-us/windows/win32/api/wuapi/nf-wuapi-iupdatedownloader-put_isforced
+[copy]: https://learn.microsoft.com/en-us/windows/win32/api/wuapi/nf-wuapi-iupdate-copyfromcache
+[bundles]: https://learn.microsoft.com/en-us/windows/win32/api/wuapi/nf-wuapi-iupdate-get_bundledupdates
+[scope]: https://learn.microsoft.com/en-us/windows/win32/api/wuapi/ne-wuapi-searchscope
+[net-os]: https://github.com/dotnet/core/blob/main/release-notes/10.0/supported-os.md
+[msbuild]: https://learn.microsoft.com/en-us/visualstudio/msbuild/resolvecomreference-task
+[packs]: https://learn.microsoft.com/en-us/dotnet/framework/install/guide-for-developers
+[get-appx]: https://learn.microsoft.com/en-us/powershell/module/appx/get-appxpackage
+[dism]: https://learn.microsoft.com/en-us/powershell/module/dism/get-appxprovisionedpackage
+[signtool]: https://learn.microsoft.com/en-us/windows/win32/seccrypto/using-signtool-to-verify-a-file-signature
+[csp]: https://learn.microsoft.com/en-us/windows/client-management/mdm/enterprisemodernappmanagement-csp
+[manage-apps]: https://learn.microsoft.com/en-us/windows/client-management/enterprise-app-management#prevent-app-from-automatic-updates
