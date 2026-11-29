@@ -1,10 +1,10 @@
 # Stage 03 · pakiet ręczny dla właściciela
 
-**Stan przy publikacji: `PENDING_MANUAL_VALIDATION`.** Pakiet self-contained zawiera aplikację WinForms, diagnostykę, natywne zależności x64 i środowisko .NET. Do wykonania tych prób wystarczy rozpakowane archiwum. Wersję źródeł i sumy czterech binariów identyfikuje `build.json`.
+**Stage 03 zakończony.** Właściciel wykonał poniższą procedurę dla binariów `85d1511`. Wynik odbioru na głównym kliencie z systemowym ReFS to **PASS (26300.10075)**. Poniżej zachowano procedurę pozwalającą zinterpretować zebrane logi. [Pomiar i sumy](../../validation/stage-03/results.json)
 
 ## Jedno uruchomienie pakietu
 
-Użyj 64-bitowego PowerShell w interaktywnym terminalu, na koncie aktualnie zalogowanego użytkownika. Zwykły token wystarcza dla planowanych odczytów. Do odbioru minimalnej platformy potrzebny jest **kliencki Windows 11 24H2 lub LTSC 2024 x64, build 26100.x**. Skrypt zapisuje edycję, dokładny build, architekturę, token i wyniki. Test wykonany na późniejszym Windows otrzymuje własny wynik, a pole `client26100` ma wartość `false`.
+Pomiar przeprowadzono w 64-bitowym PowerShell na Windows 11 IoT Enterprise LTSC 2024 z eKB 26H2, bez obu aplikacji Store. Pole `client26100=false` w oryginalnym raporcie oznacza porównanie numeru buildu z dokładną wartością 26100. Kryterium odbioru spełnia pomiar 26300.10075 na wspólnej bazie. Skrypt dopuszcza kliencki Windows x64 od buildu 26100. [Decyzja o odbiorze](../../COMPATIBILITY.md#weryfikacja-stage-03)
 
 Umieść `WuMgr-Stage03-win-x64.zip` i `SHA256SUMS.txt` obok siebie. W artefakcie z GitHub Actions oba pliki znajdują się w pobranym zewnętrznym archiwum. W ich katalogu wykonaj:
 
