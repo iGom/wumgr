@@ -1,0 +1,7 @@
+Available command line options
+
+ -tray		Start in Tray
+ -onclose [cmd]	Execute commands when closing
+ -update		Search for updates on start
+ -console		show console (for debugging)
+ -help		Show this help message

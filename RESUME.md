@@ -1,6 +1,6 @@
 # WuMgr · punkt wznowienia
 
-**Stage 03 — migracja i publikacja ukończone 29 listopada 2026. Walidacja na Windows ma status `PENDING_MANUAL_VALIDATION`.** Wejście z zachowanego [checkpointu Stage 02](https://github.com/iGom/wumgr/commit/0ca0c1e6c76aa9e45a06d95a997dee8a5fb5e004). Gałąź `baseline/stage-02` wywodzi się z [decyzji architektonicznej 0eaba9e](https://github.com/iGom/wumgr/commit/0eaba9ef306af2a0a1978d279a9661704c08aa55).
+**Stage 03 — migracja i publikacja ukończone 29 listopada 2026. Walidacja właściciela na 26300.10075 ma wynik PASS, a minimum 26100.x pozostaje `PENDING_MANUAL_VALIDATION`.** Wejście z zachowanego [checkpointu Stage 02](https://github.com/iGom/wumgr/commit/0ca0c1e6c76aa9e45a06d95a997dee8a5fb5e004). Gałąź `baseline/stage-02` wywodzi się z [decyzji architektonicznej 0eaba9e](https://github.com/iGom/wumgr/commit/0eaba9ef306af2a0a1978d279a9661704c08aa55).
 
 | Element | Trwały punkt odniesienia |
 |---|---|
@@ -52,6 +52,10 @@ pwsh -File .\build\stage-03\Build.ps1
 ```
 
 Wynik trafia do `artifacts/stage-03/`. Skrypt zapisuje ZIP, SHA-256 i logi, w tym binlogi obu konfiguracji. Domyślny build działa z wersjonowanymi definicjami COM. Opcjonalna regeneracja korzysta z x64 TlbImp z .NET Framework SDK oraz z opisanych bibliotek typów Windows. Generator zapisuje wersje i hashe rzeczywistych wejść i wyjść. [Generator](build/interop/Import-TypeLibraries.ps1) · [Pochodzenie wrapperów](interop/provenance.json)
+
+## Walidacja właściciela na 26300.10075
+
+**PASS.** Windows 11 IoT Enterprise LTSC x64, kod `85d1511`, runtime .NET 11.0.0, diagnostyka z podniesionym tokenem, MTA. Cztery SHA-256 zgadzają się z binariami, manifestem i checkpointem `852c1d2`. Wszystkie 20 kroków ma zgodne pary w dzienniku JSONL. Pomoc i diagnostyka zwróciły kod 0. Właściciel uruchomił także właściwy formularz i sprawdził listy. Dwa skany aplikacji wypisały po 20 tytułów i po 0 oczekujących. Log CAB kończy się po rozpoczęciu skanu. Minimalny klient 26100.x, menu zasobnika/systemowe i końcowy wynik skanu CAB mają status `PENDING_MANUAL_VALIDATION`. [Pomiar](validation/stage-03/owner-26300.10075/probe.json) · [Log aplikacji z rozmowy, z anonimową ścieżką profilu](validation/stage-03/owner-26300.10075/application.txt)
 
 ## Wznowienie od Stage 04
 

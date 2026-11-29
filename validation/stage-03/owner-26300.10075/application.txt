@@ -1,0 +1,76 @@
+WuMgr Windows x64
+Results: %USERPROFILE%\Downloads\WuMgr-Stage03-win-x64\WuMgr-Stage03\results-20261129-211103
+PS %USERPROFILE%\Downloads\WuMgr-Stage03-win-x64\WuMgr-Stage03> .\app\wumgr.exe
+PS %USERPROFILE%\Downloads\WuMgr-Stage03-win-x64\WuMgr-Stage03> Starting...
+Update Services:
+Microsoft Update: 7971f918-a847-4430-9279-4a52d1efe18d
+DCat Flighting Prod: 8b24b027-1dee-babb-9a95-3517dfb9c552
+Windows Store (Prod): 855e8a7c-ecb4-4ca3-b045-1dfa50104289
+Windows Update: 9482f4b4-e343-43b6-b170-9a65bc822c77
+LOG: Update Manager for Windows, Version v1.1b by David Xanatos
+LOG: This Tool is Open Source under the GNU General Public License, Version 3
+
+LOG: Working Directory: %USERPROFILE%\Downloads\WuMgr-Stage03-win-x64\WuMgr-Stage03\app
+LOG: Windows Update Agent Version: 8.0 (1512.2611.3032.0)
+LOG: Searching for updates
+Security Update for Microsoft Visual C++ 2005 Service Pack 1 Redistributable Package (KB2538242)
+Windows Malicious Software Removal Tool x64 - v5.147 (KB890830)
+MSXML 6.0 RTM Security Update  (925673)
+Security Intelligence Update for Microsoft Defender Antivirus - KB2267602 (Version 1.463.531.0) - Current Channel (Broad)
+2026-11 .NET 10.0.15 Security Update for x64 Client (KB5135241)
+2026-11 .NET 8.0.34 Security Update for x64 Client (KB5135243)
+Security Update for Microsoft Visual C++ 2008 Service Pack 1 Redistributable Package (KB2538243)
+Update for Windows Security platform - KB5007651 (Version 10.0.29680.1000) - Internal Selfhost Only
+Update for Windows Security platform - KB5007651 (Version 10.0.29680.1000) - Internal Only
+Update for Windows Security platform - KB5007651 (Version 10.0.29680.1000) - Prerelease
+Update for Windows Security platform - KB5007651 (Version 10.0.29680.1000) - Current Channel (Preview)
+Update for Windows Security platform - KB5007651 (Version 10.0.29680.1000) - Current Channel (Staged)
+Update for Windows Security platform - KB5007651 (Version 10.0.29680.1000) - Current Channel (Broad)
+Update for Microsoft Defender Antivirus antimalware platform - KB4052623 (Version 4.18.26100.4) - Current Channel (Broad)
+Update for Windows Defender Antivirus antimalware platform - KB4052623 (Version 4.18.2001.10)
+Intel Corporation - Display - 31.0.101.3251
+Apple, Inc. - USBDevice - 538.0.0.0
+Apple, Inc. USBDevice Driver Update (552.0.0.0)
+2026-11 .NET Framework Preview Update (KB5137006)
+2026-11 Preview Update (KB5132057) (26300.10075)
+LOG: Found 0 pending updates.
+LOG: Searching for updates
+Security Update for Microsoft Visual C++ 2005 Service Pack 1 Redistributable Package (KB2538242)
+Windows Malicious Software Removal Tool x64 - v5.147 (KB890830)
+MSXML 6.0 RTM Security Update  (925673)
+Security Intelligence Update for Microsoft Defender Antivirus - KB2267602 (Version 1.463.531.0) - Current Channel (Broad)
+2026-11 .NET 10.0.15 Security Update for x64 Client (KB5135241)
+2026-11 .NET 8.0.34 Security Update for x64 Client (KB5135243)
+Security Update for Microsoft Visual C++ 2008 Service Pack 1 Redistributable Package (KB2538243)
+Update for Windows Security platform - KB5007651 (Version 10.0.29680.1000) - Internal Selfhost Only
+Update for Windows Security platform - KB5007651 (Version 10.0.29680.1000) - Internal Only
+Update for Windows Security platform - KB5007651 (Version 10.0.29680.1000) - Prerelease
+Update for Windows Security platform - KB5007651 (Version 10.0.29680.1000) - Current Channel (Preview)
+Update for Windows Security platform - KB5007651 (Version 10.0.29680.1000) - Current Channel (Staged)
+Update for Windows Security platform - KB5007651 (Version 10.0.29680.1000) - Current Channel (Broad)
+Update for Microsoft Defender Antivirus antimalware platform - KB4052623 (Version 4.18.26100.4) - Current Channel (Broad)
+Update for Windows Defender Antivirus antimalware platform - KB4052623 (Version 4.18.2001.10)
+Intel Corporation - Display - 31.0.101.3251
+Apple, Inc. - USBDevice - 538.0.0.0
+Apple, Inc. USBDevice Driver Update (552.0.0.0)
+2026-11 .NET Framework Preview Update (KB5137006)
+2026-11 Preview Update (KB5132057) (26300.10075)
+LOG: Found 0 pending updates.
+LOG: downloading wsusscn2.cab
+The server at https://catalog.s.download.windowsupdate.com/microsoftupdate/v6/wsusscan/wsusscn2.cab returned OK
+With headers:
+        Accept-Ranges:bytes
+        ETag:"80c3f9c83571dd1:0"
+        Cache-Control:no-cache, max-age=0
+        Pragma:no-cache
+        Date:Sun, 29 Nov 2026 21:18:37 GMT
+        Connection:keep-alive
+        X-CCC:GB
+        X-CID:2
+        Content-Type:application/vnd.ms-cab-compressed
+        Last-Modified:Tue, 10 Nov 2026 17:06:11 GMT
+        Content-Length:690399498
+        Expires:Sun, 29 Nov 2026 21:18:37 GMT
+LOG: wsusscn2.cab downloaded
+LOG: Setting up 'Offline Sync Service'
+LOG: Searching for updates

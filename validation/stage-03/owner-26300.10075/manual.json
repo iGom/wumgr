@@ -1,0 +1,24 @@
+{
+  "source": "85d15115427b7c23ee0348e6a72453c93beae6f6",
+  "sdk": "11.0.100",
+  "files": {
+    "app/wumgr.exe": "7BA96A8F246842D4A1A326314402DB6BB24B45CC22B2723425428126ADAEA4D4",
+    "app/wumgr.dll": "646FACB7F67826B782ACA8EC9DBB7ED937E9ACEAE8592A8627AB65A02C89D3BB",
+    "diagnostics/WuMgr.Tests.exe": "C6451E199D16AB38049D6BF4CB670B382E8078922F7A5A7A8EF3E9875A25EFF4",
+    "diagnostics/WuMgr.Tests.dll": "CA9197DA44B30C6E7BA375294A6177D17228EFD352E487003C61F823125D9156"
+  },
+  "startedUtc": "2026-11-29T21:11:05.1946258Z",
+  "edition": "IoTEnterpriseS",
+  "caption": "Microsoft Windows 11 IoT Enterprise LTSC",
+  "build": 26300,
+  "ubr": 10075,
+  "productType": 1,
+  "cpuArchitecture": 9,
+  "elevated": true,
+  "client26100": false,
+  "help": "PASS",
+  "probe": "PASS",
+  "helpExit": 0,
+  "probeExit": 0,
+  "finishedUtc": "2026-11-29T21:11:10.5958396Z"
+}

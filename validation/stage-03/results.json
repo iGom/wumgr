@@ -197,6 +197,40 @@
       "WUA activation, SearchScope, offline BeginSearch/callback/EndSearch, VARIANT and collection": "PENDING_MANUAL_VALIDATION",
       "Task Scheduler activation, Connect and root folder": "PENDING_MANUAL_VALIDATION"
     },
-    "procedure": "../../build/stage-03/MANUAL.md"
+    "procedure": "../../build/stage-03/MANUAL.md",
+    "measuredClients": {
+      "26300.10075": {
+        "status": "PASS",
+        "scope": "owner-observed cases only",
+        "edition": "IoTEnterpriseS",
+        "framework": ".NET 11.0.0",
+        "elevated": true,
+        "artifactMatches": 4,
+        "probeStepsPassed": 20,
+        "sources": {
+          "help.stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "help.txt": "96406d8d05ef6cc08d9d4c7f5833102d1de647d4a919e5b41938c47744d4551c",
+          "manual.json": "155f8a89161ce89c5df7e0f4d4c748633306920ff96870e8077fa5c3691ead6a",
+          "probe.json": "2f2c9a73c185d1f4d3f30bbe65cb29795fdb476441bb3c532f4848a38e01579d",
+          "probe.json.jsonl": "f1a92a21be75c9355181b14c022277d4bf2aa8c08ff0d0953274e72cfb6afb26"
+        },
+        "archiveSha256": "a578a444b761bf5a59ee2b9e98fcc9d7938ad291aa1acf5d0417c31b81dd9b69",
+        "directory": "owner-26300.10075",
+        "cases": {
+          "help": "PASS",
+          "Terminal.Gui lifecycle": "PASS",
+          "Spectre.Console render": "PASS",
+          "local WUA search with callback and EndSearch": "PASS",
+          "Task Scheduler root": "PASS",
+          "WinForms startup and update lists": "PASS",
+          "CAB download reported and offline search started": "PASS"
+        },
+        "remaining": {
+          "Alt+Space and tray menus": "PENDING_MANUAL_VALIDATION",
+          "completion of wsusscn2.cab offline search": "PENDING_MANUAL_VALIDATION"
+        }
+      }
+    },
+    "statusScope": "Minimum client 26100.x; measurements for other builds are listed under measuredClients."
   }
 }

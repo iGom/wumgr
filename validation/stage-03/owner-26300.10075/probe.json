@@ -1,0 +1,153 @@
+{
+  "edition": "IoTEnterpriseS",
+  "build": 26300,
+  "ubr": 10075,
+  "os": "X64",
+  "process": "X64",
+  "framework": ".NET 11.0.0",
+  "apartment": "MTA",
+  "terminalGui": "2.6.0.0",
+  "steps": [
+    {
+      "Call": "x64 process and operating system",
+      "Passed": true,
+      "Value": "X64",
+      "HResult": null,
+      "Error": null
+    },
+    {
+      "Call": "Terminal.Gui Application.Create",
+      "Passed": true,
+      "Value": null,
+      "HResult": null,
+      "Error": null
+    },
+    {
+      "Call": "Terminal.Gui Init (Windows console)",
+      "Passed": true,
+      "Value": "Terminal.Gui.Drivers.DriverImpl",
+      "HResult": null,
+      "Error": null
+    },
+    {
+      "Call": "Terminal.Gui Dispose",
+      "Passed": true,
+      "Value": null,
+      "HResult": null,
+      "Error": null
+    },
+    {
+      "Call": "Spectre.Console render",
+      "Passed": true,
+      "Value": "0.0.0.0",
+      "HResult": null,
+      "Error": null
+    },
+    {
+      "Call": "Microsoft.Update.Session activation",
+      "Passed": true,
+      "Value": null,
+      "HResult": null,
+      "Error": null
+    },
+    {
+      "Call": "CreateUpdateSearcher",
+      "Passed": true,
+      "Value": null,
+      "HResult": null,
+      "Error": null
+    },
+    {
+      "Call": "QI IUpdateSearcher3",
+      "Passed": true,
+      "Value": null,
+      "HResult": null,
+      "Error": null
+    },
+    {
+      "Call": "IUpdateSearcher3.SearchScope",
+      "Passed": true,
+      "Value": "searchScopeDefault",
+      "HResult": null,
+      "Error": null
+    },
+    {
+      "Call": "IUpdateSearcher.Online",
+      "Passed": true,
+      "Value": true,
+      "HResult": null,
+      "Error": null
+    },
+    {
+      "Call": "BeginSearch (local metadata)",
+      "Passed": true,
+      "Value": null,
+      "HResult": null,
+      "Error": null
+    },
+    {
+      "Call": "ISearchCompletedCallback.Invoke",
+      "Passed": true,
+      "Value": 3,
+      "HResult": null,
+      "Error": null
+    },
+    {
+      "Call": "EndSearch",
+      "Passed": true,
+      "Value": null,
+      "HResult": null,
+      "Error": null
+    },
+    {
+      "Call": "ISearchJob.AsyncState (VARIANT)",
+      "Passed": true,
+      "Value": "WuMgr.Stage03",
+      "HResult": null,
+      "Error": null
+    },
+    {
+      "Call": "ISearchResult.ResultCode",
+      "Passed": true,
+      "Value": "orcSucceeded",
+      "HResult": null,
+      "Error": null
+    },
+    {
+      "Call": "IUpdateCollection.Count",
+      "Passed": true,
+      "Value": 3,
+      "HResult": null,
+      "Error": null
+    },
+    {
+      "Call": "ISearchJob.CleanUp",
+      "Passed": true,
+      "Value": null,
+      "HResult": null,
+      "Error": null
+    },
+    {
+      "Call": "Schedule.Service activation",
+      "Passed": true,
+      "Value": null,
+      "HResult": null,
+      "Error": null
+    },
+    {
+      "Call": "ITaskService.Connect",
+      "Passed": true,
+      "Value": true,
+      "HResult": null,
+      "Error": null
+    },
+    {
+      "Call": "ITaskService.GetFolder",
+      "Passed": true,
+      "Value": "\\",
+      "HResult": null,
+      "Error": null
+    }
+  ],
+  "passed": true
+}

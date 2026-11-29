@@ -4,7 +4,7 @@
 
 **Pomiar Stage 02.** Oryginalny WuMgr `1.1.2` zbudowano i uruchomiono na runnerze Windows Server 2022 Datacenter x64, build `20348.5870`. Wyniki dotyczą klasycznej aplikacji .NET Framework 4.6.1. Weryfikację nowej aplikacji na klienckim Windows 11 build 26100 zaplanowano w macierzy poniżej. [Wyniki i artefakty B0–B6](baseline/stage-02/README.md)
 
-**Stage 03.** Build Windows x64 potwierdził kompilację WuMgr i projektu diagnostycznego na .NET 11, wybór ref packa 28000.87, próg analizatora 26100 i publikację self-contained. Wszystkie próby uruchomieniowe nowego zestawu mają stan `PENDING_MANUAL_VALIDATION`. W macierzy poniżej status ten dotyczy każdej pozycji kolumny „Próba pozostała do wykonania”. [Wyniki builda](validation/stage-03/results.json) · [Procedura właściciela](build/stage-03/MANUAL.md)
+**Stage 03.** Build Windows x64 potwierdził kompilację WuMgr i projektu diagnostycznego na .NET 11, wybór ref packa 28000.87, próg analizatora 26100 i publikację self-contained. Próby właściciela na 26300.10075 mają wynik PASS w opisanym zakresie. Minimalny klient 26100.x ma status `PENDING_MANUAL_VALIDATION`. W macierzy poniżej status ten dotyczy każdej pozycji kolumny „Próba pozostała do wykonania”. [Wyniki builda](validation/stage-03/results.json) · [Procedura właściciela](build/stage-03/MANUAL.md)
 
 ## Zakres wsparcia
 
@@ -46,6 +46,19 @@ Nazwy i sekcje wskazują oryginalne raporty dostarczone przez właściciela proj
 **Do sprawdzenia.** R1 stwierdza obecność `AppxSignature.p7x`. Pełna weryfikacja zaufania podpisu Windows pozostaje otwarta. `PackageContentId` powtórzył się dla innej wersji. Nie ustalono ogólnej dostępności wersji nieznanych danemu klientowi. **Hipotezy** dotyczą wpływu poprzedniego pakietu GDK i ustawień rollout na kwalifikację do oferty. Nie są warunkami implementacji. Oryginalną instalację orkiestratora i późniejsze pobranie przez użytkownika udokumentowano osobno. R1 nie testował nowego backendu ani pełnego cyklu instalacji przez WuMgr.
 
 **API.** Microsoft dokumentuje wymuszenie pobrania również dla zainstalowanej aktualizacji i eksport poszczególnych elementów bundle. WUA może otrzymać tylko zawartość potrzebną na danym komputerze. Archiwum konkretnego APPXBUNDLE w R1 było kompletne. Kompletność kolejnego payloadu trzeba sprawdzić. [IsForced][forced] · [CopyFromCache][copy] · [BundledUpdates][bundles]
+
+## Wynik Stage 03 na kliencie 26300.10075
+
+| Przypadek | Wynik i zakres dowodu |
+|---|---|
+| Identyfikacja | Windows 11 IoT Enterprise LTSC (`IoTEnterpriseS`), x64, build 26300.10075, .NET 11.0.0. Diagnostyka działała w MTA z podniesionym tokenem. Cztery hashe w raporcie zgadzają się z manifestem i binariami `85d1511` z checkpointu `852c1d2`. |
+| Pomoc i terminal | **PASS**. Pomoc aplikacji i diagnostyka zwróciły 0. Wszystkie 20 kroków ukończono, w tym otwarcie i zamknięcie Terminal.Gui 2.6.0 oraz render Spectre.Console. |
+| WUA i Harmonogram | **PASS**. Odczyt `searchScopeDefault`, ustawienie `Online=false` (pole `true` jest wynikiem sprawdzenia negacji), callback na wątku 3, `EndSearch` z `orcSucceeded`, 3 oferty z lokalnych metadanych, BSTR `WuMgr.Stage03` oraz `CleanUp`. Połączenie z Harmonogramem i odczyt folderu głównego powiodły się. |
+| Aplikacja i listy | **PASS**. Właściciel potwierdził start formularza i działanie list. Aplikacja zgłosiła WUA 8.0 (1512.2611.3032.0), cztery usługi, w tym GUID DCAT Prod. Dwa skany wypisały po 20 tytułów oraz po 0 pozycji oczekujących. Log nie podaje stanu każdego tytułu ani wybranego dostawcy tych skanów. |
+| CAB | **PASS** dla zgłoszonego pobrania, konfiguracji usługi i rozpoczęcia wyszukiwania. HTTP OK i nagłówek Content-Length 690399498. Wynik końcowy skanu CAB ma status `PENDING_MANUAL_VALIDATION`. |
+| Dalszy zakres | Minimum 26100.x, potwierdzenie obsługi menu Alt+Spacja/zasobnika, skan aplikacji DCAT per-user, pobieranie i instalowanie ofert wymagają osobnych pomiarów. |
+
+[Pomiar właściciela](validation/stage-03/owner-26300.10075/manual.json) · [20 kroków](validation/stage-03/owner-26300.10075/probe.json) · [Log aplikacji](validation/stage-03/owner-26300.10075/application.txt) · [Weryfikacja i sumy](validation/stage-03/results.json)
 
 ## Macierz środowisk i ograniczeń
 
@@ -108,7 +121,7 @@ Przy niestandardowym `TargetFrameworkRootPath` ustalić faktyczne reference asse
 
 ### Weryfikacja Stage 03
 
-Restore, build, publish i kontrolę CA1416 wykonuje [skrypt kompilacji](build/stage-03/Build.ps1). Część uruchomieniową wykonuje osobiście właściciel. Pakiet zawiera [skrypt diagnostyczny](build/stage-03/Invoke-ManualValidation.ps1) i [instrukcję](build/stage-03/MANUAL.md). Stan bieżącej aplikacji na Windows to `PENDING_MANUAL_VALIDATION`. Ta zasada dotyczy również późniejszych prób B/N oraz wydania. [AGENTS.md](AGENTS.md)
+Restore, build, publish i kontrolę CA1416 wykonuje [skrypt kompilacji](build/stage-03/Build.ps1). Część uruchomieniową wykonuje osobiście właściciel. Pakiet zawiera [skrypt diagnostyczny](build/stage-03/Invoke-ManualValidation.ps1) i [instrukcję](build/stage-03/MANUAL.md). Dla minimalnego klienta 26100.x stan tej próby to `PENDING_MANUAL_VALIDATION`. Ta zasada dotyczy również późniejszych prób B/N oraz wydania. [AGENTS.md](AGENTS.md)
 
 Poniższe próby dotyczą zmodernizowanych projektów i ich rzeczywistych zależności. Punktem wejścia jest [konfiguracja .NET 11 STS i C# 15](ARCHITECTURE.md#konfiguracja-stage-03).
 

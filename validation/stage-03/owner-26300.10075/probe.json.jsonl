@@ -1,0 +1,40 @@
+{"started":"x64 process and operating system"}
+{"Call":"x64 process and operating system","Passed":true,"Value":"X64","HResult":null,"Error":null}
+{"started":"Terminal.Gui Application.Create"}
+{"Call":"Terminal.Gui Application.Create","Passed":true,"Value":null,"HResult":null,"Error":null}
+{"started":"Terminal.Gui Init (Windows console)"}
+{"Call":"Terminal.Gui Init (Windows console)","Passed":true,"Value":"Terminal.Gui.Drivers.DriverImpl","HResult":null,"Error":null}
+{"started":"Terminal.Gui Dispose"}
+{"Call":"Terminal.Gui Dispose","Passed":true,"Value":null,"HResult":null,"Error":null}
+{"started":"Spectre.Console render"}
+{"Call":"Spectre.Console render","Passed":true,"Value":"0.0.0.0","HResult":null,"Error":null}
+{"started":"Microsoft.Update.Session activation"}
+{"Call":"Microsoft.Update.Session activation","Passed":true,"Value":null,"HResult":null,"Error":null}
+{"started":"CreateUpdateSearcher"}
+{"Call":"CreateUpdateSearcher","Passed":true,"Value":null,"HResult":null,"Error":null}
+{"started":"QI IUpdateSearcher3"}
+{"Call":"QI IUpdateSearcher3","Passed":true,"Value":null,"HResult":null,"Error":null}
+{"started":"IUpdateSearcher3.SearchScope"}
+{"Call":"IUpdateSearcher3.SearchScope","Passed":true,"Value":"searchScopeDefault","HResult":null,"Error":null}
+{"started":"IUpdateSearcher.Online"}
+{"Call":"IUpdateSearcher.Online","Passed":true,"Value":true,"HResult":null,"Error":null}
+{"started":"BeginSearch (local metadata)"}
+{"Call":"BeginSearch (local metadata)","Passed":true,"Value":null,"HResult":null,"Error":null}
+{"started":"ISearchCompletedCallback.Invoke"}
+{"Call":"ISearchCompletedCallback.Invoke","Passed":true,"Value":3,"HResult":null,"Error":null}
+{"started":"EndSearch"}
+{"Call":"EndSearch","Passed":true,"Value":null,"HResult":null,"Error":null}
+{"started":"ISearchJob.AsyncState (VARIANT)"}
+{"Call":"ISearchJob.AsyncState (VARIANT)","Passed":true,"Value":"WuMgr.Stage03","HResult":null,"Error":null}
+{"started":"ISearchResult.ResultCode"}
+{"Call":"ISearchResult.ResultCode","Passed":true,"Value":"orcSucceeded","HResult":null,"Error":null}
+{"started":"IUpdateCollection.Count"}
+{"Call":"IUpdateCollection.Count","Passed":true,"Value":3,"HResult":null,"Error":null}
+{"started":"ISearchJob.CleanUp"}
+{"Call":"ISearchJob.CleanUp","Passed":true,"Value":null,"HResult":null,"Error":null}
+{"started":"Schedule.Service activation"}
+{"Call":"Schedule.Service activation","Passed":true,"Value":null,"HResult":null,"Error":null}
+{"started":"ITaskService.Connect"}
+{"Call":"ITaskService.Connect","Passed":true,"Value":true,"HResult":null,"Error":null}
+{"started":"ITaskService.GetFolder"}
+{"Call":"ITaskService.GetFolder","Passed":true,"Value":"\\","HResult":null,"Error":null}
