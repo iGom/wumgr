@@ -62,5 +62,69 @@
       "observedAt": "2026-11-30T10:11:19.3008658+00:00"
     }
   },
-  "privacy": "The published manual.json substitutes a test SID. Original tui.csv and package-differences.json are byte-identical."
+  "privacy": "The published manual.json substitutes a test SID. Original tui.csv and package-differences.json are byte-identical.",
+  "observableInputsSha256": {
+    "08-local-graph.stdout.txt": "c38a6eccb613a9e223074e36e76b2d696e32bb1fbdaa4bd7cc99001f108ec6d7",
+    "10-online-graph.stdout.txt": "377616e299600e6e270f02d9f2c2645a1e6a37031bf892f4a06e1cb16a00a7cf",
+    "15-exact-revision.stdout.txt": "4a3805634b6b37924d010d9922b3d3ebc1df84851d4da9d617c3a36851a907e5",
+    "package-differences.json": "a5338d955b09046ec0b16f3a9625b7955c763aae07dc722e474e6078745f932f"
+  },
+  "registeredParentFullName": "Microsoft.GamingServices_39.119.20001.0_x64__8wekyb3d8bbwe",
+  "frameworkEvidence": [
+    {
+      "title": "9MW2LKJ0TPJF-Microsoft.NET.Native.Framework.2.2",
+      "revision": {
+        "updateId": "6dfb9d43-4d89-4e6a-a2bf-98feaead42a1",
+        "revision": 1
+      },
+      "measuredWuaPackageKind": null,
+      "measuredEdge": "Bundled",
+      "packageManagerDependency": {
+        "name": "Microsoft.NET.Native.Framework.2.2",
+        "family": "Microsoft.NET.Native.Framework.2.2_8wekyb3d8bbwe",
+        "fullName": "Microsoft.NET.Native.Framework.2.2_2.2.29512.0_x64__8wekyb3d8bbwe",
+        "version": "2.2.29512.0",
+        "architecture": "x64",
+        "resourceId": "",
+        "publisherId": "8wekyb3d8bbwe"
+      }
+    },
+    {
+      "title": "9PLL735RFDSM-Microsoft.NET.Native.Runtime.2.2",
+      "revision": {
+        "updateId": "7dd36a88-18a0-4765-8aa7-92c5968c4137",
+        "revision": 1
+      },
+      "measuredWuaPackageKind": null,
+      "measuredEdge": "Bundled",
+      "packageManagerDependency": {
+        "name": "Microsoft.NET.Native.Runtime.2.2",
+        "family": "Microsoft.NET.Native.Runtime.2.2_8wekyb3d8bbwe",
+        "fullName": "Microsoft.NET.Native.Runtime.2.2_2.2.28604.0_x64__8wekyb3d8bbwe",
+        "version": "2.2.28604.0",
+        "architecture": "x64",
+        "resourceId": "",
+        "publisherId": "8wekyb3d8bbwe"
+      }
+    },
+    {
+      "title": "9NBLGGH3FRZM-Microsoft.VCLibs.140.00",
+      "revision": {
+        "updateId": "0a4f2a27-94ad-47a1-b8b3-e0736726e762",
+        "revision": 1
+      },
+      "measuredWuaPackageKind": null,
+      "measuredEdge": "Bundled",
+      "packageManagerDependency": {
+        "name": "Microsoft.VCLibs.140.00",
+        "family": "Microsoft.VCLibs.140.00_8wekyb3d8bbwe",
+        "fullName": "Microsoft.VCLibs.140.00_14.0.33519.0_x64__8wekyb3d8bbwe",
+        "version": "14.0.33519.0",
+        "architecture": "x64",
+        "resourceId": "",
+        "publisherId": "8wekyb3d8bbwe"
+      }
+    }
+  ],
+  "sourceTimeDifference": "The final native local workspace snapshot postdates probe 08. Its full set of identities, metadata, roots and edges equals the earlier local graph."
 }

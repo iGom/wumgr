@@ -1,0 +1,50 @@
+{
+  "stage": 6,
+  "validationProfile": "stage06-projection-correction",
+  "source": "86e2e2ccef0047a5089337c2717b1fde2a52f3d7",
+  "utc": "2026-11-30T11:01:00.4261132+00:00",
+  "edition": "IoTEnterpriseS",
+  "build": "26300.10075",
+  "osArchitecture": "X64",
+  "systemVolume": "C:",
+  "fileSystem": "ReFS",
+  "callerSid": "S-1-5-21-100-200-300-1001",
+  "elevated": false,
+  "kitHashes": {
+    "app/wumgr.exe": "B57CFC615F4680B58636E687097669D5B1F97514A03DC11038F5B5928FC2C14C",
+    "app/wumgr.dll": "E99C741640116F2BC0E6DECA18E6F928B006A25A5CED723E77FA58EF00A37358",
+    "app/WuMgr.Core.dll": "2C2FA8F81255946D85125FC34BE82E3CE158E116B59BE822F22BC9DB01434AD7",
+    "app/WuMgr.Tui.dll": "B059C864E5B420BE9AA6D1E2AC80DC50317AB3F3541295517BF494BFDEC17724",
+    "app/Terminal.Gui.dll": "649BCF3337F45A3DCDEAE7F65125DAB557CAA4B6891903CDCD03297B64FA59D3",
+    "app/Spectre.Console.dll": "4F116678C1A711850FC20778098E19BDC2C1F7E6B27B21B82E1CE0443194157C",
+    "app/Microsoft.Windows.SDK.NET.dll": "11E8826CFE65959C95589AEB299F9FB7FE57A070A2857FCF3300DD422B988BD6",
+    "app/WinRT.Runtime.dll": "42AC514D4AECDD3137B5F6513270DE8082AF81D9F205A62B7379F0F3F229319C",
+    "app/wumgr.deps.json": "907002E4CE77CD44843AECCCCACCAB480129AE3D0B253FBD6006CEF670FD0038",
+    "app/wumgr.runtimeconfig.json": "F794D1E73FF9BD05454BADAAAC2B8AD9AEBCE7F8E94BCDFF45549D20DCF19F45",
+    "Invoke-TargetedValidation.ps1": "2F53B13FD1B1A3B045F7E38AA4971A72ECB48C60D3D37EAD33A018C40B412D54",
+    "MANUAL.md": "3121B13FE3F2D956261540DD36926C5131CC7AE55A55302E9A7CE73E78A54A67",
+    "CLI.md": "93A8AD1D157C33F565B95AAFE010E2FDBB25EA726607DC58D2B957731655121B",
+    "LICENSE": "0B383D5A63DA644F628D99C33976EA6487ED89AAA59F0B3257992DEAC1171E6B"
+  },
+  "inputHashes": {
+    "packages.v1.json": "BC591C2D9125A5BD4E867F662E38CE2756141E88A842D35507E606A221B6E552",
+    "dcat.v1.json": "8FF2BD80D4E9416D22C8698410ABA22F3DE463CFB140C91403A3E6C8B0074050"
+  },
+  "results": [
+    {
+      "name": "R1-registered-frameworks",
+      "result": "PASS",
+      "detail": "Three dependency edges matched the registered Main x64 package by full identity, version and architecture."
+    },
+    {
+      "name": "PFN-product-focus",
+      "result": "PASS",
+      "detail": "3 direct, 12 focus, 55 native nodes; metadata and edges preserved."
+    },
+    {
+      "name": "exact-revision-isolation",
+      "result": "PASS",
+      "detail": "1 exact match, 4 focused nodes, 52 native; non-R1 product/roles checked."
+    }
+  ]
+}

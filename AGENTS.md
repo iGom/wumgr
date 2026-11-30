@@ -12,3 +12,9 @@ Te ograniczenia obowiązują w całym repozytorium, we wszystkich kolejnych etap
 - Priorytetem jest wykorzystanie kredytów obliczeniowych na implementację. Agent nie przygotowuje środowisk testowych Windows, nie konfiguruje wirtualizacji ani nie instaluje systemów operacyjnych. Grupować próby ręczne w jeden pakiet na koniec etapu. Prace niezależne od konkretnego wyniku manualnego kontynuować bez czekania na logi. Zapisywać, której decyzji dotyczy ewentualna zależność od pomiaru.
 
 Głównym klientem projektu jest zmodyfikowany Windows 11 IoT Enterprise LTSC 2024 x64 z eKB 26H2, systemowym C: na ReFS, bez Microsoft Store i Store Purchase App. Właściciel odebrał Stage 03 na rzeczywistym buildzie 26300.10075. Minimum API i próg CA1416 wynoszą 10.0.26100.0. W kolejnych etapach przypisuj nowe próby do funkcji i rewizji binariów. Porównanie z NTFS lub innym poziomem eKB jest opcjonalne, gdy pomaga rozstrzygnąć konkretną różnicę.
+
+## Dystrybucja i dowody CI
+
+Podstawowym kanałem binariów i zestawów walidacyjnych jest GitHub Actions. Job publikujący zestaw tworzy manifest SHA-256 plików, sprawdza nagłówki i metadane binariów, weryfikuje CRC wpisów gotowego ZIP i publikuje SHA-256 tego ZIP razem z małym raportem. Podaj właścicielowi bezpośredni link Actions do artefaktu, pełny commit źródeł i SHA-256 wewnętrznego pakietu. GitHub raportuje osobny digest zewnętrznego artefaktu.
+
+Podczas odbioru korzystaj z raportu CI, metadanych artefaktu i małych plików diagnostycznych. Pełny artefakt pobierz wyłącznie przy konkretnym problemie technicznym wymagającym jego zawartości. Nie kopiuj pakietów binarnych na czat ani do Library. Nie powtarzaj ukończonych buildów, testów ani kontroli integralności bez technicznego uzasadnienia. Lokalna kompilacja i testy jednostkowe niezależne od Windows pozostają dostępne podczas implementacji.

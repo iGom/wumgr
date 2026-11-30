@@ -1,0 +1,99 @@
+{
+  "stage": 6,
+  "status": "ACCEPTED_IN_VALIDATED_SCOPE",
+  "initial": "../owner-26300.10075/summary.json",
+  "ci": {
+    "run": 46403534332,
+    "job": 141795859146,
+    "conclusion": "success",
+    "runner": "windows-2025",
+    "source": "86e2e2ccef0047a5089337c2717b1fde2a52f3d7",
+    "tree": "9c63fa4020d3c660ef99eab490784ebd96b191e6",
+    "binaries": {
+      "kind": "binaries",
+      "name": "WuMgr-Stage06-correction-win-x64",
+      "id": 15370622313,
+      "digest": "sha256:e2d89e3dca32abc5e0cb0eae5a72d72c3b4ca2fe5e280189ec3d81aa3551c0d8",
+      "size": 50511751
+    },
+    "evidence": {
+      "kind": "evidence",
+      "name": "stage06-correction-build-evidence",
+      "id": 15369943438,
+      "digest": "sha256:ec718e4901e83e6e8b77b51ad52d9a286fa10323626c29a64ce2df76a7576ff1",
+      "size": 4077
+    },
+    "packageSha256": "ffcbd593719b635926cf1fd972293336c416b321cbb6fbdce5be11cfe2e45828"
+  },
+  "ciUnitPassed": 49,
+  "originalManualSha256": "a22e65a0345750159e3922205a581dfbbb005c55b1601a4006671875638e4e4c",
+  "sourceArchive": "results-fix-workspace-20261130-110100-408.zip",
+  "ownerSha256EntriesMatchedToCi": 14,
+  "originalSnapshotsMatched": 2,
+  "graphs": {
+    "local-graph": {
+      "roots": 1,
+      "nodes": 12,
+      "edges": 11,
+      "directMatches": 3
+    },
+    "pfn-graph": {
+      "roots": 1,
+      "nodes": 12,
+      "edges": 11,
+      "directMatches": 3
+    },
+    "pfn-raw": {
+      "roots": 14,
+      "nodes": 55,
+      "edges": 44,
+      "directMatches": 3
+    },
+    "product-same-snapshot": {
+      "roots": 1,
+      "nodes": 12,
+      "edges": 11,
+      "directMatches": 3
+    },
+    "exact-graph": {
+      "roots": 1,
+      "nodes": 4,
+      "edges": 3,
+      "directMatches": 1
+    },
+    "exact-raw": {
+      "roots": 13,
+      "nodes": 52,
+      "edges": 39,
+      "directMatches": 1
+    },
+    "generic-product": {
+      "roots": 1,
+      "nodes": 4,
+      "edges": 3,
+      "directMatches": 4
+    }
+  },
+  "results": [
+    {
+      "name": "R1-registered-frameworks",
+      "result": "PASS",
+      "detail": "Three dependency edges matched the registered Main x64 package by full identity, version and architecture."
+    },
+    {
+      "name": "PFN-product-focus",
+      "result": "PASS",
+      "detail": "3 direct, 12 focus, 55 native nodes; metadata and edges preserved."
+    },
+    {
+      "name": "exact-revision-isolation",
+      "result": "PASS",
+      "detail": "1 exact match, 4 focused nodes, 52 native; non-R1 product/roles checked."
+    }
+  ],
+  "history": {
+    "12-r1-frameworks": "FAIL at 2f342db; PASS for the corrected native edges at 86e2e2c",
+    "13-r1-resource-metadata": "PENDING_MANUAL_VALIDATION in Stage 08"
+  },
+  "privacy": "Published manual.json substitutes a test SID."
+}
