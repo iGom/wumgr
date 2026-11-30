@@ -17,7 +17,7 @@ This branch builds the x64 terminal edition for Windows 11 24H2 / LTSC 2024 and 
 
 [Commands and keyboard controls](build/stage-06/CLI.md) · [Stage 07 scopes, package states and owner procedure](build/stage-07/MANUAL.md) · [Build checkpoints and binaries](RESUME.md) · [Compatibility and measured results](COMPATIBILITY.md)
 
-GitHub Actions publishes the self-contained win-x64 kit and a small verification report. The report records the source commit, SHA-256 of the inner ZIP, file manifest, ZIP CRC checks and static PE inspection. [Stage 07 kit](https://github.com/iGom/wumgr/actions/runs/46430600862/artifacts/15384328268) · [CI verification](https://github.com/iGom/wumgr/actions/runs/46430600862)
+GitHub Actions publishes the self-contained win-x64 kit and a small verification report. The report records the source commit, SHA-256 of the inner ZIP, file manifest, ZIP CRC checks and static PE inspection. [Stage 07 distribution and validation status](RESUME.md#stage-07--user-context-and-search-scopes)
 
 To build the same kit locally, run the following from the repository root with PowerShell 7, .NET SDK 11.0.100 and Python 3.11 or later on Windows x64.
 

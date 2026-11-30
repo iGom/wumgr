@@ -24,7 +24,7 @@ internal sealed class WuaSession
     private IUpdateService? offline;
     internal WuaSession(string clientName)
     {
-        using var identity = WindowsIdentity.GetCurrent();
+        using var identity = WindowsIdentity.GetCurrent(TokenAccessLevels.Query);
         sid = identity.User?.Value ?? throw new InvalidOperationException("Missing caller SID.");
         session.ClientApplicationID = clientName;
         var info = new WindowsUpdateAgentInfo();

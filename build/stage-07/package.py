@@ -22,12 +22,12 @@ def package(output, source, sdk):
     if manifest_file.exists():
         raise ValueError("Kit already contains build.json")
     hashes = {p.relative_to(kit).as_posix(): digest(p) for p in sorted(kit.rglob("*")) if p.is_file()}
-    manifest = dict(stage=7, source=source, sdk=sdk, rid="win-x64", validationProfile="stage07-user-context",
+    manifest = dict(stage=7, source=source, sdk=sdk, rid="win-x64", validationProfile="stage07-token-access",
                     runtimeValidation="PENDING_MANUAL_VALIDATION", files=hashes)
     write_json(manifest_file, manifest)
     write_json(evidence / manifest_file.name, manifest)
     expected = {**hashes, "build.json": digest(manifest_file)}
-    archive = output / "WuMgr-Stage07-win-x64.zip"
+    archive = output / "WuMgr-Stage07-token-fix-win-x64.zip"
     with ZipFile(archive, "x", ZIP_DEFLATED, compresslevel=5) as writer:
         for name in expected:
             writer.write(kit / name, name)
@@ -54,12 +54,13 @@ def package(output, source, sdk):
     report = dict(source=source, package=archive.name, packageSha256=package_hash, packageBytes=archive.stat().st_size,
                   payloadFiles=len(hashes), zipEntriesVerified=len(entries), crc="PASS", manifestComparison="PASS",
                   staticPE=[p["file"] for p in pe], unitTests=units, sdk=sdk,
+                  identityFilesSha256={name: hashes[name] for name in ("app/wumgr.exe", "app/wumgr.dll", "app/WuMgr.Core.dll")},
                   manual="PENDING_MANUAL_VALIDATION")
     write_json(evidence / "verification.json", report)
     print(json.dumps(report))
     if summary := os.environ.get("GITHUB_STEP_SUMMARY"):
         with open(summary, "a", encoding="utf-8") as stream:
-            stream.write(f"### Stage 07 win-x64\n\nSource `{source}`  \nPackage SHA-256 `{package_hash}`  \n"
+            stream.write(f"### Stage 07 token access fix, win-x64\n\nSource `{source}`  \nPackage SHA-256 `{package_hash}`  \n"
                          f"{units}. Verified CRC and SHA-256 of {len(entries)} entries, inspected four PE images.\n")
 
 

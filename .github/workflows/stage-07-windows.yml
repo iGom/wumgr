@@ -37,15 +37,15 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: stage07-build-evidence
+          name: stage07-token-fix-build-evidence
           path: artifacts/stage-07/evidence/
           if-no-files-found: warn
           retention-days: 90
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: WuMgr-Stage07-win-x64
+          name: WuMgr-Stage07-token-fix-win-x64
           path: |
-            artifacts/stage-07/WuMgr-Stage07-win-x64.zip
+            artifacts/stage-07/WuMgr-Stage07-token-fix-win-x64.zip
             artifacts/stage-07/SHA256SUMS.txt
           compression-level: 0
           if-no-files-found: error

@@ -4,7 +4,7 @@ param([string]$OtherSid, [ValidateRange(15, 3600)][int]$TimeoutSeconds = 600)
 $ErrorActionPreference = 'Stop'
 $kit = $PSScriptRoot
 $build = Get-Content -LiteralPath (Join-Path $kit 'build.json') -Raw | ConvertFrom-Json -AsHashtable
-if ($build.validationProfile -ne 'stage07-user-context' -or $build.rid -ne 'win-x64') { throw 'Expected Stage 07 win-x64.' }
+if ($build.validationProfile -ne 'stage07-token-access' -or $build.rid -ne 'win-x64') { throw 'Expected the Stage 07 token access correction kit.' }
 $who = [Security.Principal.WindowsIdentity]::GetCurrent()
 try {
     $sid = $who.User.Value
@@ -24,6 +24,38 @@ $report = [ordered]@{ stage=7; profile=$build.validationProfile; source=$build.s
     actorSid=$sid; otherSid=$OtherSid; administrator=$admin; sessionId=[Diagnostics.Process]::GetCurrentProcess().SessionId
     executableSha256=(Get-FileHash -LiteralPath (Join-Path $kit 'app/wumgr.exe')).Hash; results=$steps }
 if ($report.executableSha256 -ne $build.files['app/wumgr.exe']) { throw 'Installed executable differs from the source manifest.' }
+
+$report.managedSha256 = [ordered]@{}
+foreach ($file in 'app/wumgr.dll','app/WuMgr.Core.dll') {
+    $actual = (Get-FileHash -LiteralPath (Join-Path $kit $file) -Algorithm SHA256).Hash
+    if ($actual -ne $build.files[$file]) { throw "Assembly differs from the source manifest: $file" }
+    $report.managedSha256[$file] = $actual
+}
+
+function Read-OwnerElevation {
+    if (!('WuMgr.Validation.OwnerToken' -as [type])) {
+        Add-Type -Namespace WuMgr.Validation -Name OwnerToken -MemberDefinition @'
+[System.Runtime.InteropServices.DllImport("advapi32.dll", SetLastError = true)]
+private static extern bool GetTokenInformation(Microsoft.Win32.SafeHandles.SafeAccessTokenHandle token,
+    int field, out int value, int size, out int written);
+public static int Read(Microsoft.Win32.SafeHandles.SafeAccessTokenHandle token, int field)
+{
+    int value, written;
+    if (!GetTokenInformation(token, field, out value, sizeof(int), out written))
+        throw new System.ComponentModel.Win32Exception(System.Runtime.InteropServices.Marshal.GetLastWin32Error());
+    if (written != sizeof(int)) throw new System.IO.InvalidDataException("Unexpected token field size.");
+    return value;
+}
+'@
+    }
+    $identity = [Security.Principal.WindowsIdentity]::GetCurrent([Security.Principal.TokenAccessLevels]::Query)
+    try {
+        $type = [WuMgr.Validation.OwnerToken]::Read($identity.AccessToken, 18)
+        $name = @{1='Default';2='Full';3='Limited'}[$type]
+        if (!$name) { throw "Unrecognized TokenElevationType in owner token: $type" }
+        return [ordered]@{elevationType=$name; elevated=([WuMgr.Validation.OwnerToken]::Read($identity.AccessToken, 20) -ne 0)}
+    } finally { $identity.Dispose() }
+}
 
 function Record($Name,$Result,$Detail) {
     $steps.Add([ordered]@{name=$Name;result=$Result;detail=$Detail})
@@ -55,7 +87,11 @@ function Run-Wu([string]$Name,[string[]]$Words,[int]$Expected = 0) {
         [IO.File]::WriteAllText((Join-Path $out "$Name.stderr.txt"),$stderr.GetAwaiter().GetResult())
         Assert-That (!$late) "$Name timed out"
         $r = ConvertFrom-Json -InputObject $json -Depth 64 -AsHashtable
-        Assert-That ($p.ExitCode -eq $Expected -and $r.exitCode -eq $Expected) "Expected $Expected, got $($p.ExitCode) ($($r.code)): $($r.message)"
+        if ($p.ExitCode -ne $Expected -or $r.exitCode -ne $Expected) {
+            $hr = if ($r.data -is [Collections.IDictionary]) { $r.data['hResult'] }
+            $errorCode = if ($hr) { "$($r.code), HRESULT $hr" } else { $r.code }
+            throw "Expected $Expected, got $($p.ExitCode) ($errorCode): $($r.message)"
+        }
         Assert-That ($r.context.actorSid -eq $sid) 'Different executing SID.'
         return $r
     } finally { $p.Dispose() }
@@ -86,10 +122,15 @@ function Check-Scopes([string]$Area) {
 
 Probe 'token' {
     $r = Run-Wu 'token' @('context')
+    $ref = Read-OwnerElevation
+    $report.referenceElevation = $ref
     Assert-That ($null -eq $r.context.initiatingSid -and $r.context.sessionId -eq $report.sessionId -and
-        $r.context.administrator -eq $admin -and $r.context.elevationType -in 'Default','Full','Limited') 'Token provenance differs.'
-    if ($sid -eq 'S-1-5-18') { Assert-That ($r.context.role -eq 'SYSTEM') 'Expected SYSTEM.' }
-    if ($r.context.elevationType -eq 'Limited') { Assert-That (!$r.context.elevated -and $r.context.role -eq 'FilteredAdministrator') 'Expected filtered administrator.' }
+        $r.context.administrator -eq $admin -and $r.context.elevationType -eq $ref.elevationType -and
+        $r.context.elevated -eq $ref.elevated) 'Token fields differ from the calling PowerShell process.'
+    $role = if ($sid -eq 'S-1-5-18') { 'SYSTEM' } elseif ($ref.elevationType -eq 'Limited') { 'FilteredAdministrator' }
+        elseif ($admin -and $ref.elevated) { 'ElevatedAdministrator' } elseif ($admin) { 'Administrator' } else { 'StandardUser' }
+    Assert-That ($r.context.role -eq $role) "Expected role $role."
+    if ($ref.elevationType -eq 'Limited') { Assert-That (!$r.context.elevated -and !$r.context.administrator) 'Expected a filtered token.' }
     $report.token = $r.context
     "$($r.context.role), $($r.context.elevationType), session $($r.context.sessionId)"
 }

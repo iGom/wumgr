@@ -1,6 +1,6 @@
 # Stage 07 · kontekst i zakresy wyszukiwania
 
-Właściciel wykonuje poniższe próby na swoim LTSC/ReFS. Wszystkie zaczynają ze statusem `PENDING_MANUAL_VALIDATION`. Identyfikatorem zestawu jest `source` w pliku `build.json`. CI publikuje SHA-256 wewnętrznego ZIP w `SHA256SUMS.txt` i podsumowaniu joba. Po rozpakowaniu artefaktu Actions rozpakuj również `WuMgr-Stage07-win-x64.zip`.
+Właściciel wykonuje poniższe próby na swoim LTSC/ReFS. Wszystkie zaczynają ze statusem `PENDING_MANUAL_VALIDATION`. Identyfikatorem zestawu jest `source` w pliku `build.json`. CI publikuje SHA-256 wewnętrznego ZIP w `SHA256SUMS.txt` i podsumowaniu joba. Po rozpakowaniu artefaktu Actions rozpakuj również `WuMgr-Stage07-token-fix-win-x64.zip`. Użyj osobnego katalogu dla poprawki. Jej `validationProfile` to `stage07-token-access`. Skrypt porównuje SHA-256 plików `wumgr.exe`, `wumgr.dll` i `WuMgr.Core.dll` z manifestem tej publikacji.
 
 ## Jeden przebieg na rzeczywisty token
 
@@ -16,7 +16,7 @@ Dla próby między kontami na jednym komputerze odczytaj SID poleceniem `whoami 
 pwsh -NoProfile -File .\Invoke-ContextValidation.ps1 -OtherSid 'S-1-5-21-...'
 ```
 
-Skrypt zakłada odrębny katalog wyników i roboczy dla każdej próby. Dwa lokalne skany zbiorcze (WUA i DCAT) wykonują po jednej operacji na zakres. Wymagaj osobnego statusu nawet przy zerze ofert. Kod 5 zachowuje częściowy wynik oraz błąd konkretnego zakresu. Jest materiałem do analizy. Scenariusz pełnego sukcesu wymaga kodu 0 dla obu odczytów. Nie zmieniaj rejestracji pakietów, aby uzyskać przypadek staged.
+Każdy przebieg rozpoczyna się od `context`. W poprawionych binariach oczekiwany jest kod 0 oraz zgodność SID, sesji, aktywnej grupy administratorów, typu elewacji i flagi elewacji z procesem PowerShell właściciela. Pole `referenceElevation` zapisuje niezależny odczyt dwóch pól tokenu przez Win32. Powtórz zbiorczy przebieg w tych samych trzech kontekstach, z parametrem `-OtherSid` tam, gdzie był podany. Skrypt zakłada odrębny katalog wyników i roboczy dla każdej próby. Dwa lokalne skany zbiorcze (WUA i DCAT) wykonują po jednej operacji na zakres. Wymagaj osobnego statusu nawet przy zerze ofert. Kod 5 zachowuje częściowy wynik oraz błąd konkretnego zakresu. Jest materiałem do analizy. Scenariusz pełnego sukcesu wymaga kodu 0 dla obu odczytów. Nie zmieniaj rejestracji pakietów, aby uzyskać przypadek staged.
 
 | Istniejący token | Oczekiwanie |
 |---|---|

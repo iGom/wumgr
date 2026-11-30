@@ -20,7 +20,7 @@ $inspected = foreach ($file in 'wumgr.exe','wumgr.dll','WuMgr.Core.dll','WuMgr.T
         $required = @()
         if ($assembly -eq 'WuMgr.Core') {
             if ('Microsoft.Windows.SDK.NET' -notin $refs -or 'Terminal.Gui' -in $refs -or 'Spectre.Console' -in $refs) { throw 'Core assembly reference boundary.' }
-            $required = @('GetTokenInformation','FindPackagesForUserWithPackageTypes','FindPackagesWithPackageTypes','FindUsers','FindProvisionedPackages','set_SearchScope','get_BundledUpdates')
+            $required = @('GetCurrent','get_AccessToken','IsInRole','GetTokenInformation','FindPackagesForUserWithPackageTypes','FindPackagesWithPackageTypes','FindUsers','FindProvisionedPackages','set_SearchScope','get_BundledUpdates')
             $methods = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
             foreach ($h in $md.MemberReferences) { [void]$methods.Add($md.GetString($md.GetMemberReference($h).Name)) }
             foreach ($h in $md.MethodDefinitions) { [void]$methods.Add($md.GetString($md.GetMethodDefinition($h).Name)) }

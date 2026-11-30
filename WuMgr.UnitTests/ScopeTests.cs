@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Security.Principal;
 using WuMgr.Cli;
 using WuMgr.Core;
 using WuMgr.Core.Applications;
@@ -31,6 +32,25 @@ internal static class ScopeTests
                 plans[1].GetProperty("scope").GetString() == "CurrentUserOnly" && !plans[1].GetProperty("online").GetBoolean());
             Check(SearchAudiences.Expand(Parse("updates","search","--scope","both").Audience,false)
                 .SequenceEqual([SearchAudience.MachineOnly,SearchAudience.CurrentUserOnly]));
+        });
+        yield return Case("Session initialization requests Query and Duplicate on the token used for role checks", () =>
+        {
+            // Stop at the native boundary. The supplied opener never obtains an OS handle.
+            TokenAccessLevels? requested = null;
+            var stop = new InvalidOperationException("Token open intercepted by the unit test.");
+            try
+            {
+                SessionIdentity.Read(null, access => { requested = access; throw stop; });
+            }
+            catch (InvalidOperationException e) when (ReferenceEquals(e, stop)) { }
+            Check(requested == (TokenAccessLevels.Query | TokenAccessLevels.Duplicate));
+        });
+        yield return Case("Default elevation type preserves the independent elevation and membership flags", () =>
+        {
+            var admin = SessionIdentity.FromToken(Actor, Actor, 3, 1, true, true);
+            var standard = SessionIdentity.FromToken(Actor, null, 2, 1, false, false);
+            Check(admin is { ElevationType: "Default", Elevated: true, Administrator: true, Role: "ElevatedAdministrator", DifferentAccount: false } &&
+                standard is { ElevationType: "Default", Elevated: false, Administrator: false, Role: "StandardUser" });
         });
         yield return Case("Token roles distinguish filtered admin, full admin, standard and SYSTEM", () =>
         {

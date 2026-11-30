@@ -11,13 +11,14 @@ public sealed record SessionIdentity(string ActorSid, string? InitiatingSid, int
 {
     public bool DifferentAccount => InitiatingSid != null && InitiatingSid != ActorSid;
 
-    internal static SessionIdentity Read(string? initiatingSid)
+    internal static SessionIdentity Read(string? initiatingSid, Func<TokenAccessLevels, WindowsIdentity>? openToken = null)
     {
-        using var identity = WindowsIdentity.GetCurrent(TokenAccessLevels.Query);
+        openToken ??= WindowsIdentity.GetCurrent;
+        using var identity = openToken(Caller.MembershipAccess);
         string sid = identity.User?.Value ?? throw new InvalidOperationException("Missing token SID.");
-        bool admin = new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator);
-        return FromToken(sid, initiatingSid, TokenValue(identity.AccessToken, 12), TokenValue(identity.AccessToken, 18),
-            TokenValue(identity.AccessToken, 20) != 0, admin);
+        bool admin = Caller.IsAdministrator(identity);
+        return FromToken(sid, initiatingSid, TokenValue(identity.AccessToken, TokenField.SessionId),
+            TokenValue(identity.AccessToken, TokenField.ElevationType), TokenValue(identity.AccessToken, TokenField.Elevation) != 0, admin);
     }
 
     internal static SessionIdentity FromToken(string sid, string? initiator, int session, int elevationType, bool elevated, bool admin)
@@ -50,7 +51,9 @@ public sealed record SessionIdentity(string ActorSid, string? InitiatingSid, int
             ? new Reply(3, "context_mismatch", "This user-scoped operation requires the initiating or expected account. Open its own session.") : null;
     }
 
-    private static int TokenValue(SafeAccessTokenHandle token, int field)
+    private enum TokenField { SessionId = 12, ElevationType = 18, Elevation = 20 }
+
+    private static int TokenValue(SafeAccessTokenHandle token, TokenField field)
     {
         if (!GetTokenInformation(token, field, out int value, sizeof(int), out _))
             throw new Win32Exception(Marshal.GetLastWin32Error());
@@ -59,7 +62,7 @@ public sealed record SessionIdentity(string ActorSid, string? InitiatingSid, int
 
     [DllImport("advapi32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool GetTokenInformation(SafeAccessTokenHandle token, int informationClass, out int value,
+    private static extern bool GetTokenInformation(SafeAccessTokenHandle token, TokenField informationClass, out int value,
         int length, out int returnedLength);
 }
 

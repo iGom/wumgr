@@ -23,6 +23,7 @@ try {
     if ($syntax.Count) { throw ($syntax.Message -join [Environment]::NewLine) }
     Invoke-DotNet 'restore.txt' @('restore','wumgr.sln','--locked-mode','-r','win-x64')
     Invoke-DotNet 'build-release.txt' @('build','wumgr.sln','-c','Release','--no-restore','-p:Platform=x64')
+    Get-Content (Join-Path $logs 'build-release.txt') -Tail 5 | Write-Host
     $units = 'WuMgr.UnitTests/bin/x64/Release/net11.0-windows10.0.28000.0/win-x64/WuMgr.UnitTests.dll'
     Invoke-DotNet 'unit-tests.txt' @($units)
     Get-Content (Join-Path $logs 'unit-tests.txt') | Write-Host

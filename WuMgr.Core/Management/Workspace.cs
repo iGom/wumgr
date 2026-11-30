@@ -130,11 +130,17 @@ public sealed class Workspace
 
 internal static class Caller
 {
+    // WindowsPrincipal duplicates a primary token before checking its enabled groups.
+    internal const TokenAccessLevels MembershipAccess = TokenAccessLevels.Query | TokenAccessLevels.Duplicate;
+
+    internal static bool IsAdministrator(WindowsIdentity identity) =>
+        new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator);
+
     internal static string Sid
     {
         get
         {
-            using var id = WindowsIdentity.GetCurrent();
+            using var id = WindowsIdentity.GetCurrent(TokenAccessLevels.Query);
             return id.User?.Value ?? "";
         }
     }
@@ -143,8 +149,8 @@ internal static class Caller
     {
         get
         {
-            using var id = WindowsIdentity.GetCurrent();
-            return new WindowsPrincipal(id).IsInRole(WindowsBuiltInRole.Administrator);
+            using var id = WindowsIdentity.GetCurrent(MembershipAccess);
+            return IsAdministrator(id);
         }
     }
 }

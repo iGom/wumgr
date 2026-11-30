@@ -1,6 +1,6 @@
 # WuMgr · punkt wznowienia
 
-**Stage 07 · implementacja i publikacja zakończone na gałęzi `feature/stage-07`. Pierwszy build miał 59/59 PASS jednostkowych. Trzy raporty właściciela dla `4f4f001` dały 0 PASS, 20 FAIL i 4 `PENDING_MANUAL_VALIDATION`. TUI czeka na pomiar.** Odbiór Stage 06 zapisano w [09ea0fa](https://github.com/iGom/wumgr/commit/09ea0fa12f1da9e5ddb1653a187eb95021027723).
+**Stage 07 · implementacja i publikacja zakończone na gałęzi `feature/stage-07`. Pierwszy build miał 59/59 PASS jednostkowych. Trzy raporty właściciela dla `4f4f001` dały 0 PASS, 20 FAIL i 4 `PENDING_MANUAL_VALIDATION`. Poprawka praw uchwytu i TUI czekają na pomiar właściciela.** Odbiór Stage 06 zapisano w [09ea0fa](https://github.com/iGom/wumgr/commit/09ea0fa12f1da9e5ddb1653a187eb95021027723).
 
 **Stage 06 · poprawka po walidacji na 26300.10075, systemowy ReFS. Właściciel potwierdził 13/15 prób i 4/4 TUI dla pierwotnych binariów. Właściciel odebrał trzy poprawione mechanizmy (3/3 PASS na 26300.10075 bez elewacji).**
 
