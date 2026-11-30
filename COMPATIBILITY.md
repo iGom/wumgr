@@ -66,6 +66,7 @@ Głównym środowiskiem projektu jest zmodyfikowany Windows 11 IoT Enterprise LT
 
 | Nowa funkcja | Kryterium na rzeczywistym kliencie | Status |
 |---|---|---|
+| Kompilacja win-x64 i pakiet właściciela | Release 0 ostrzeżeń i błędów, 59/59 jednostkowych, cztery nagłówki PE, 237 pozycji manifestu, 238 wpisów ZIP z kontrolą CRC oraz SHA-256 | **PASS w CI**. [Raport](validation/stage-07/results.json) |
 | Token i UAC | Standardowy, filtrowany administrator, ten sam SID po UAC, inne poświadczenia, SYSTEM w dostępnej sesji | `PENDING_MANUAL_VALIDATION` |
 | Zakresy natywne WUA i DCAT | Lokalne odczyty MachineOnly i CurrentUserOnly z osobnym podmiotem, statusem i migawką; odmowa zapytania na zmienionym koncie | `PENDING_MANUAL_VALIDATION` |
 | Registered, staged, provisioned | Inny realny SID, odmowa jako zwykły użytkownik, pozytywny stan staged, porównanie provisioned z obrazem online | `PENDING_MANUAL_VALIDATION` |

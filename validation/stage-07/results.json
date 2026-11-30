@@ -1,0 +1,80 @@
+{
+  "stage": 7,
+  "status": "IMPLEMENTED",
+  "manualStatus": "PENDING_MANUAL_VALIDATION",
+  "stage06Acceptance": "09ea0fa12f1da9e5ddb1653a187eb95021027723",
+  "ci": {
+    "id": 46430600862,
+    "head_sha": "4f4f00150e78cefcedb2b1a75f910665dad77269",
+    "conclusion": "success",
+    "url": "https://github.com/iGom/wumgr/actions/runs/46430600862",
+    "job": 141889022517,
+    "branch": "feature/stage-07",
+    "kit": {
+      "id": 15384328268,
+      "name": "WuMgr-Stage07-win-x64",
+      "artifactDigest": "sha256:3ff3d22f15dfe2cb2c3cc41f342ad128289fddb374d4e918ba21529133bb1489",
+      "artifactBytes": 49236421,
+      "url": "https://github.com/iGom/wumgr/actions/runs/46430600862/artifacts/15384328268"
+    },
+    "evidence": {
+      "id": 15385052917,
+      "name": "stage07-build-evidence",
+      "artifactDigest": "sha256:0932dde84f3aced4b33dc9c7217a33207f9ce1b44425a484a6a11e7f5e73a30d",
+      "bytes": 16073,
+      "url": "https://github.com/iGom/wumgr/actions/runs/46430600862/artifacts/15385052917"
+    }
+  },
+  "certification": {
+    "source": "4f4f00150e78cefcedb2b1a75f910665dad77269",
+    "package": "WuMgr-Stage07-win-x64.zip",
+    "packageSha256": "f572a660e55d99dcfa29161f3472d8b5a3f93569e84673e9ed8a4eb312646aa1",
+    "packageBytes": 49236044,
+    "payloadFiles": 237,
+    "zipEntriesVerified": 238,
+    "crc": "PASS",
+    "manifestComparison": "PASS",
+    "staticPE": [
+      "wumgr.exe",
+      "wumgr.dll",
+      "WuMgr.Core.dll",
+      "WuMgr.Tui.dll"
+    ],
+    "unitTests": "59/59 passed",
+    "sdk": "11.0.100",
+    "manual": "PENDING_MANUAL_VALIDATION"
+  },
+  "local": {
+    "configuration": "Release x64",
+    "sdk": "11.0.100",
+    "restore": "locked",
+    "build": "PASS",
+    "unitTests": "59/59 PASS",
+    "newStage07Cases": 10
+  },
+  "windowsBuild": {
+    "runner": "windows-2025",
+    "configuration": "Release x64",
+    "warnings": 0,
+    "errors": 0,
+    "publish": "win-x64 self-contained"
+  },
+  "evidence": "ci-evidence.zip contains only the small original CI reports and text logs, including all 237 manifest hashes and PE metadata.",
+  "owner": {
+    "procedure": "../../build/stage-07/MANUAL.md",
+    "script": "../../build/stage-07/Invoke-ContextValidation.ps1",
+    "cases": {
+      "token-roles-and-session": "PENDING_MANUAL_VALIDATION",
+      "wua-machine-current-combined": "PENDING_MANUAL_VALIDATION",
+      "dcat-machine-current-combined": "PENDING_MANUAL_VALIDATION",
+      "cross-account-guard": "PENDING_MANUAL_VALIDATION",
+      "per-sid-registrations": "PENDING_MANUAL_VALIDATION",
+      "staged-positive": "PENDING_MANUAL_VALIDATION",
+      "device-provisioning": "PENDING_MANUAL_VALIDATION",
+      "tui-scope": "PENDING_MANUAL_VALIDATION",
+      "uac-same-sid": "PENDING_MANUAL_VALIDATION",
+      "uac-other-sid": "PENDING_MANUAL_VALIDATION",
+      "system-current-user": "PENDING_MANUAL_VALIDATION"
+    }
+  }
+}
