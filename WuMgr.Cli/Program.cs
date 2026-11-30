@@ -16,6 +16,12 @@ internal static class Program
         {
             Console.OutputEncoding = new UTF8Encoding(false);
             bool interactive = !Console.IsInputRedirected && !Console.IsOutputRedirected && Environment.UserInteractive;
+            if (args.Length == 2 && args[0] == "--elevated-from")
+            {
+                if (!SessionIdentity.ValidSid(args[1])) return Write(Reply.Invalid("Invalid initiating SID."), json);
+                if (!interactive) return Write(Reply.Invalid("A separate elevated session requires a terminal."), json);
+                return TerminalUi.Run(args[1]);
+            }
             var mode = Arguments.Route(args.Length, interactive);
             if (mode == StartupMode.Tui)
                 return TerminalUi.Run();
@@ -101,17 +107,19 @@ internal static class Program
         if (reply.Applications is {} observation)
             foreach (var issue in observation.Issues)
                 Console.Error.WriteLine(Plain($"{issue.Component} {issue.Update?.UpdateId}: {issue.Message}"));
+        if (reply.Searches is {} legs)
+            foreach (var leg in legs) Console.Error.WriteLine(Plain($"{leg.Scope} · {leg.Subject} · {leg.Code} · {leg.Count} {leg.Message}"));
         var stream = reply.ExitCode == 0 ? Console.Out : Console.Error;
-        if (reply.Data is IReadOnlyList<ViewRow> rows && (reply.ExitCode == 0 || reply.Applications != null && reply.ExitCode == 5))
+        if (reply.Data is IReadOnlyList<ViewRow> rows && (reply.ExitCode == 0 || (reply.Applications != null || reply.Searches != null) && reply.ExitCode == 5))
         {
             if (Console.IsOutputRedirected)
             {
-                string[] header = ["ID", "Title", "State", "Source", "Current", "Available"];
+                string[] header = ["ID", "Title", "State", "Source", "Current", "Available", "Subject", "Scope"];
                 if (reply.Applications != null) header = [.. header, "Kind", "Role", "PFN", "ProductId"];
                 Console.Out.WriteLine(string.Join('\t', header));
                 foreach (var r in rows)
                 {
-                    string?[] cells = [r.Id, r.Title, r.State, r.Source, r.CurrentVersion, r.AvailableVersion];
+                    string?[] cells = [r.Id, r.Title, r.State, r.Source, r.CurrentVersion, r.AvailableVersion, r.Context, r.Scope];
                     if (reply.Applications != null) cells = [.. cells, r.Kind, r.Role, r.Family, r.ProductId];
                     Console.Out.WriteLine(string.Join('\t', cells.Select(v => Plain(v ?? ""))));
                 }

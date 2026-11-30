@@ -56,6 +56,8 @@ public sealed record ItemResult(UpdateIdentity? Identity, Outcome Status, int? H
 public sealed record OperationResult(Outcome Status, ImmutableArray<ItemResult> Items,
     string? Detail = null, int? HResult = null, bool Reboot = false)
 {
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<Management.ScopeObservation>? Searches { get; init; }
     internal static OperationResult FromItems(IEnumerable<ItemResult> items)
     {
         var rows = items.ToImmutableArray();
@@ -75,4 +77,4 @@ public sealed record OperationResult(Outcome Status, ImmutableArray<ItemResult> 
 
 public sealed record UpdateProgress(int Count, int Percent, int Index, int ItemPercent, string Title);
 public sealed record SearchOptions(string? Source = null, bool OfflineCab = false, bool RefreshCab = false,
-    bool IncludeSuperseded = false, string CabUrl = "https://go.microsoft.com/fwlink/p/?LinkID=74689", bool LocalMetadata = false);
+    bool IncludeSuperseded = false, string CabUrl = "https://go.microsoft.com/fwlink/p/?LinkID=74689", bool LocalMetadata = false, Management.SearchAudience Scope = Management.SearchAudience.Default);

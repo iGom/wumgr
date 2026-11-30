@@ -245,5 +245,12 @@
     },
     "tui": "PASS 4/4",
     "registeredComparison": "107/107, 0 differences"
+  },
+  "acceptance": {
+    "status": "ACCEPTED_IN_VALIDATED_SCOPE",
+    "correctedSource": "86e2e2ccef0047a5089337c2717b1fde2a52f3d7",
+    "correctedOwnerResults": "correction/results.json",
+    "targeted": "3/3 PASS",
+    "resourceObservation": "13-r1-resource-metadata: PENDING_MANUAL_VALIDATION in Stage 08"
   }
 }

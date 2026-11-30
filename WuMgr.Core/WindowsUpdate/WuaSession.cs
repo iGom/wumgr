@@ -18,7 +18,9 @@ internal sealed class WuaSession
         using var process = Process.GetCurrentProcess();
         return $"{CabServicePrefix}{process.Id}:{process.StartTime.ToUniversalTime().Ticks})";
     }
-    private Dictionary<UpdateIdentity,IUpdate> live = [];
+    private readonly Dictionary<UpdateIdentity,IUpdate> live = [];
+    internal string ActorSid => sid;
+    internal void ResetOffers() => live.Clear();
     private IUpdateService? offline;
     internal WuaSession(string clientName)
     {
@@ -86,7 +88,6 @@ internal sealed class WuaSession
 
     internal (ImmutableArray<MsUpdate> Offers, Outcome Status) Search(SearchOptions options, string directory, CancellationToken token)
     {
-        live.Clear();
         var searcher = session.CreateUpdateSearcher();
         searcher.IncludePotentiallySupersededUpdates = options.IncludeSuperseded;
         if (options.LocalMetadata) searcher.Online = false;
@@ -120,12 +121,15 @@ internal sealed class WuaSession
                 searcher.ServerSelection = ServerSelection.ssWindowsUpdate;
             else { searcher.ServerSelection = ServerSelection.ssOthers; searcher.ServiceID = selected.Id; }
         }
+        Management.SearchAudiences.Apply(searcher, options.Scope);
         const string query = "(IsInstalled = 0 and IsHidden = 0 and DeploymentAction=*) or (IsInstalled = 1 and IsHidden = 0 and DeploymentAction=*) or (IsHidden = 1 and DeploymentAction=*)";
         token.ThrowIfCancellationRequested();
         using var callback = new WuaCallbacks(null);
         var job = searcher.BeginSearch(query, callback, null);
         var result = callback.End(token,job.RequestAbort,() => searcher.EndSearch(job),job.CleanUp);
         var status = Status(result.ResultCode);
+        if (status == Outcome.Failed && result.Warnings.Count > 0)
+            throw new COMException(result.Warnings[0].Message, result.Warnings[0].HResult);
         if (status is not (Outcome.Succeeded or Outcome.Partial)) return ([], status);
         var next = new Dictionary<UpdateIdentity,IUpdate>();
         var offers = ImmutableArray.CreateBuilder<MsUpdate>();
@@ -133,7 +137,7 @@ internal sealed class WuaSession
         {
             try
             {
-                var key = Identity(source, u.Identity);
+                var key = Identity(source, u.Identity, options.Scope);
                 if (next.ContainsKey(key)) continue;
                 var offer = Project(u, key);
                 next.Add(key, u);
@@ -145,8 +149,9 @@ internal sealed class WuaSession
                 status = Outcome.Partial;
             }
         }
-        live = next;
-        return (DeviceVersions.Enrich(offers.ToImmutable()), status);
+        var enriched = DeviceVersions.Enrich(offers.ToImmutable());
+        foreach (var pair in next) live.Add(pair.Key, pair.Value);
+        return (enriched, status);
     }
 
     private static string? HistoryService(IUpdateHistoryEntry2 history)
@@ -155,8 +160,8 @@ internal sealed class WuaSession
         catch (COMException) { return null; }
     }
 
-    private UpdateIdentity Identity(string source, IUpdateIdentity id) =>
-        new(source.ToLowerInvariant(), Guid.Parse(id.UpdateID), id.RevisionNumber, sid, "Default");
+    private UpdateIdentity Identity(string source, IUpdateIdentity id, Management.SearchAudience scope) =>
+        new(source.ToLowerInvariant(), Guid.Parse(id.UpdateID), id.RevisionNumber, sid, scope.ToString());
 
     private static string Category(ICategoryCollection categories)
     {

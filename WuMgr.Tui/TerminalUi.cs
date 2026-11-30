@@ -13,7 +13,7 @@ using WuMgr.Core.Applications;
 namespace WuMgr.Tui;
 public static class TerminalUi
 {
-    public static int Run()
+    public static int Run(string? initiatingSid = null)
     {
         using var app = Application.Create();
         app.Init(DriverRegistry.Names.WINDOWS);
@@ -21,7 +21,8 @@ public static class TerminalUi
         {
             Title = "WuMgr"
         };
-        var backend = new ManagementSession(null);
+        var backend = new ManagementSession(initiatingSid == null ? null : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WuMgr"), initiatingSid);
+        window.Title = $"WuMgr · {backend.Context.Role} · {backend.Context.ActorSid}" + (backend.Context.DifferentAccount ? $" · initiated by {initiatingSid}" : "");
         try
         {
             using var screen = new ManagerScreen(app, window, backend);
@@ -54,6 +55,7 @@ internal sealed partial class ManagerScreen : IDisposable
     private readonly OfferSelection selected = new();
     private readonly OfferSelection appSelection = new();
     private OfferSelection ActiveSelection => section == Section.Applications ? appSelection : selected;
+    private SearchAudience? updateScope;
     private Request appPage = new(ActionId.List, Section.Applications);
     private readonly HashSet<string> rulesApplied = [];
     private IReadOnlyList<ViewRow> visible = [];
@@ -222,6 +224,7 @@ internal sealed partial class ManagerScreen : IDisposable
         var desired = section;
         var req = new Request(refresh && HasRows ? ActionId.Search : ActionId.List, section)
         {
+            Audience = refresh && HasRows ? updateScope : null,
             Source = HasRows && source.Length > 0 ? source : null
         };
         if (desired == Section.Applications)
@@ -269,7 +272,7 @@ internal sealed partial class ManagerScreen : IDisposable
         heading.Text = $"{SectionName(section, Sections.First(s => s.Id == section).Name)}   {visible.Count}/{rows.Count}   {sort} {(descending ? "↓" : "↑")}";
         if (work == null)
             status.Text = lastMessage.Length == 0 ? "Ready" : Safe(lastMessage);
-        string provider = section == Section.Applications ? (appPage.Action == ActionId.List ? "PackageManager" : "DCAT · CurrentUserOnly")
+        string provider = section == Section.Applications ? (appPage.Action is ActionId.List or ActionId.PackageStates ? "PackageManager" : "DCAT · " + (appPage.Audience ?? SearchAudience.CurrentUserOnly))
             : source.Length == 0 ? backend.Workspace.Get("source") : source;
         badge.Text = $"{ActiveSelection.Count} selected   Source: {provider}   Space selects · Enter shows details";
     }
@@ -352,8 +355,11 @@ internal sealed partial class ManagerScreen : IDisposable
         else if (key == Key.C.WithCtrl && table.HasFocus && Current != null)
             Copy(Current.Id);
         else if (key == Key.Enter && table.HasFocus && section == Section.Applications && Current is {} app)
-            Run(new Request(ActionId.Show, section) { Ids = [app.Id] }, result =>
+        {
+            if (appPage.Action == ActionId.PackageStates) Note(app.Title, JsonSerializer.Serialize(new { row = app, identity = app.AppDetail }, OutputFormat.Pretty));
+            else Run(new Request(ActionId.Show, section) { Ids = [app.Id] }, result =>
                 Note(app.Title, JsonSerializer.Serialize(result, OutputFormat.Pretty)), operation: false);
+        }
         else if (key == Key.Enter && table.HasFocus && Current is { } row)
             Note(row.Title, JsonSerializer.Serialize(new { row, details = row.Update }, OutputFormat.Pretty));
         else
@@ -661,15 +667,17 @@ internal sealed partial class ManagerScreen : IDisposable
                 if (Current?.Update is { } offer)
                     Copy(string.Join(Environment.NewLine, offer.Downloads));
             });
-            Add("Scan local WUA metadata", () => Apply(new(ActionId.Search, section) { Local = true, Source = source.Length > 0 ? source : null }));
-            Add("Scan existing offline CAB", () => Apply(new(ActionId.Search, section) { Offline = true }));
-            Add("Refresh CAB and scan", () => Apply(new(ActionId.Search, section) { Offline = true, RefreshCab = true }));
+            Add("Choose WUA search scope", () => { if (ChooseScope() is {} scope) { updateScope = scope; lastMessage = $"Next WUA scan: {scope}"; Render(); } });
+            Add("Scan local WUA metadata", () => Apply(new(ActionId.Search, section) { Local = true, Audience = updateScope, Source = source.Length > 0 ? source : null }));
+            Add("Scan existing offline CAB", () => Apply(new(ActionId.Search, section) { Offline = true, Audience = updateScope }));
+            Add("Refresh CAB and scan", () => Apply(new(ActionId.Search, section) { Offline = true, RefreshCab = true, Audience = updateScope }));
         }
 
         if (section == Section.Applications)
         {
             Add("Registered AppX/MSIX packages", () => SetAppPage(new(ActionId.List, section)));
-            Add("Search DCAT for the current user", ChooseCatalogSearch);
+            Add("Package states and user SIDs", ChoosePackageStates);
+            Add("Search DCAT by scope", ChooseCatalogSearch);
             Add("Browse selected DCAT graph", () => BrowseCatalog());
             Add("Browse all WUA roots (raw graph)", () => BrowseCatalog(true));
             Add("Saved package inventory", () => SetAppPage(new Request(ActionId.List, section) { Cached = true }));
@@ -682,6 +690,7 @@ internal sealed partial class ManagerScreen : IDisposable
             Add("Renew package URL · Stage 08", () => Apply(new(ActionId.Renew, section)));
         }
 
+        Add("Executing token and initiating SID", () => Note("Session context", JsonSerializer.Serialize(backend.Context, OutputFormat.Pretty)));
         if (section == Section.Policies)
             Add("Restore recorded values · Stage 09", () => Apply(new(ActionId.RestorePolicy, section)));
         if (section == Section.Policies)

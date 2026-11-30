@@ -3,9 +3,10 @@ using WuMgr.Core.Management;
 
 namespace WuMgr.Core.Applications;
 
-internal sealed class ApplicationReader(string workspace, string sid)
+internal sealed class ApplicationReader(string workspace, string sid, SearchAudience audience = SearchAudience.CurrentUserOnly)
 {
     private readonly string folder = Path.Combine(workspace, "Applications", sid);
+    private string Scope => audience.ToString();
     private PackageInventory? recentPackages;
     private DcatGraph? recentCatalog;
 
@@ -17,15 +18,15 @@ internal sealed class ApplicationReader(string workspace, string sid)
             string[] parts = id.Split('/');
             bool package = parts.Length == 3 && parts[0] == "appx" && parts[2].Length != 0;
             if (package && parts[1] != sid || OfferKey.TryRead(id, out var offer) &&
-                (offer.UserSid != sid || offer.Scope != ApplicationCatalog.Scope || !ApplicationCatalog.Equal(offer.Service, ApplicationCatalog.Service)))
+                (offer.UserSid != sid || offer.Scope != Scope || !ApplicationCatalog.Equal(offer.Service, ApplicationCatalog.Service)))
                 return new(3, "context_mismatch", "Use the DCAT service, scope and account that produced the identity.");
             if (!package && !OfferKey.TryRead(id, out _)) return Reply.Invalid("Expected an exact AppX or DCAT record ID.");
         }
         var packages = new AppSnapshotStore<PackageInventory>(folder, "packages.v1.json", sid);
-        var graphs = new AppSnapshotStore<DcatGraph>(folder, "dcat.v1.json", sid);
+        var graphs = new AppSnapshotStore<DcatGraph>(folder, audience == SearchAudience.MachineOnly ? "dcat.machine.v1.json" : "dcat.v1.json", sid);
         var issues = new List<AppIssue>();
         bool scanning = r.Action == ActionId.Search;
-        bool enumerate = !r.Cached && (r.Action == ActionId.List || scanning);
+        bool enumerate = audience == SearchAudience.CurrentUserOnly && !r.Cached && (r.Action == ActionId.List || scanning);
         (Guid? Generation, T? Value, bool Readable) Open<T>(AppSnapshotStore<T> store, string component) where T : class
         {
             try { var record = store.Read(); return (record.Generation, record.Value, true); }
@@ -39,7 +40,7 @@ internal sealed class ApplicationReader(string workspace, string sid)
             { issues.Add(new(component, e.Message, e.HResult)); }
         }
 
-        var p = Open(packages, "Package inventory cache");
+        var p = audience == SearchAudience.CurrentUserOnly ? Open(packages, "Package inventory cache") : default;
         var g = Open(graphs, "DCAT cache");
         var local = r.Cached ? p.Value : recentPackages ?? p.Value;
         var graph = r.Cached ? g.Value : recentCatalog ?? g.Value;
@@ -47,7 +48,7 @@ internal sealed class ApplicationReader(string workspace, string sid)
         {
             var reply = e is DcatUnavailableException ? Reply.Unavailable("dcat_unavailable", e.Message) : Reply.Error(e);
             issues.Add(new(provider, e.Message, e is DcatUnavailableException ? null : e.HResult));
-            return reply with { Applications = new(provider, sid, ApplicationCatalog.Scope, DateTimeOffset.UtcNow,
+            return reply with { Applications = new(provider, sid, Scope, DateTimeOffset.UtcNow,
                 false, 0, [.. issues], plan) };
         }
         if (enumerate)
@@ -69,7 +70,7 @@ internal sealed class ApplicationReader(string workspace, string sid)
         }
         if (scanning)
         {
-            var plan = ApplicationCatalog.Plan(r.Apps, r.Local, r.Superseded);
+            var plan = ApplicationCatalog.Plan(r.Apps, r.Local, r.Superseded) with { Scope = Scope };
             progress?.Report(new(0,-1,0,-1,plan.Online ? "Searching DCAT online" : "Searching local DCAT metadata"));
             try { graph = NativeCatalog.Search(sid, plan, token, progress); }
             catch (Exception e) when (e is not OperationCanceledException) { return Failed("DCAT", e, plan); }
@@ -78,7 +79,7 @@ internal sealed class ApplicationReader(string workspace, string sid)
             if (g.Readable) Save(graphs, graph, g.Generation, "Save DCAT graph");
         }
 
-        var view = new ApplicationView(sid, local, graph, r.Action == ActionId.AppGraph && r.Apps.HasSelector ? r.Apps : null);
+        var view = new ApplicationView(sid, local, graph, r.Action == ActionId.AppGraph && r.Apps.HasSelector ? r.Apps : null, audience);
         if (local != null) issues.AddRange(local.Issues);
         bool packageDetail = r.Action == ActionId.Show && r.Ids[0].StartsWith("appx/", StringComparison.Ordinal);
         bool packageRows = r.Action == ActionId.List || packageDetail;
@@ -88,10 +89,10 @@ internal sealed class ApplicationReader(string workspace, string sid)
             return Reply.Unavailable("snapshot_missing", packageRows ? "Run apps list to capture the current user's registrations." :
                 "Run apps search to capture a DCAT graph for the current user.") with { Data = issues };
         IEnumerable<ViewRow> data = packageRows ? local!.Packages.Select(view.PackageRow) :
-            (scanning ? view.DirectOffers() : catalog!.Nodes).Select(node => ApplicationView.OfferRow(node, sid));
+            (scanning ? view.DirectOffers() : catalog!.Nodes).Select(node => ApplicationView.OfferRow(node, sid, Scope));
         var rows = InventoryView.Arrange(data, r.Filter, r.Sort, r.Descending, r.Group);
         bool saved = !enumerate && !scanning;
-        var observation = new ApplicationObservation(packageRows ? "PackageManager" : "DCAT", sid, ApplicationCatalog.Scope,
+        var observation = new ApplicationObservation(packageRows ? "PackageManager" : "DCAT", sid, Scope,
             packageRows ? local!.ObservedAt : catalog!.ObservedAt, saved, rows.Count, [.. issues], packageRows ? null : catalog!.Plan, local?.ObservedAt, catalog?.ObservedAt,
             catalog?.RawCounts, view.Catalog?.Counts, catalog?.DirectMatches.Length, r.Raw, catalog?.Selector);
         if (scanning && catalog!.Selector.ProductId is {} product && !ApplicationCatalog.Equal(product, ApplicationCatalog.Product) &&

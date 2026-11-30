@@ -37,7 +37,7 @@ internal static class NativeCatalog
         return new(sid, DateTimeOffset.UtcNow, [.. packages.Values], [.. issues]);
     }
 
-    private static PackageIdentityInfo PackageId(Windows.ApplicationModel.PackageId id)
+    internal static PackageIdentityInfo PackageId(Windows.ApplicationModel.PackageId id)
     {
         var v = id.Version;
         return new(id.Name, id.FamilyName, id.FullName, $"{v.Major}.{v.Minor}.{v.Build}.{v.Revision}",
@@ -57,9 +57,7 @@ internal static class NativeCatalog
         var searcher = session.CreateUpdateSearcher();
         searcher.ServerSelection = ServerSelection.ssOthers;
         searcher.ServiceID = plan.Service;
-        if (searcher is not IUpdateSearcher3 scoped)
-            throw new DcatUnavailableException("WUA does not provide the current-user search interface.");
-        scoped.SearchScope = SearchScope.searchScopeCurrentUserOnly;
+        Management.SearchAudiences.Apply(searcher, Management.SearchAudiences.Parse(plan.Scope));
         searcher.Online = plan.Online;
         searcher.IncludePotentiallySupersededUpdates = plan.IncludeSuperseded;
         AppLog.Line("DCAT {0} {1} online={2} criteria={3}", plan.Service, plan.Scope, plan.Online, plan.Criteria);

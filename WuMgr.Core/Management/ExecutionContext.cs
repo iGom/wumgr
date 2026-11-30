@@ -1,0 +1,119 @@
+using System.ComponentModel;
+using System.Globalization;
+using System.Runtime.InteropServices;
+using System.Security.Principal;
+using Microsoft.Win32.SafeHandles;
+
+namespace WuMgr.Core.Management;
+
+public sealed record SessionIdentity(string ActorSid, string? InitiatingSid, int SessionId, string ElevationType,
+    bool Elevated, bool Administrator, string Role)
+{
+    public bool DifferentAccount => InitiatingSid != null && InitiatingSid != ActorSid;
+
+    internal static SessionIdentity Read(string? initiatingSid)
+    {
+        using var identity = WindowsIdentity.GetCurrent(TokenAccessLevels.Query);
+        string sid = identity.User?.Value ?? throw new InvalidOperationException("Missing token SID.");
+        bool admin = new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator);
+        return FromToken(sid, initiatingSid, TokenValue(identity.AccessToken, 12), TokenValue(identity.AccessToken, 18),
+            TokenValue(identity.AccessToken, 20) != 0, admin);
+    }
+
+    internal static SessionIdentity FromToken(string sid, string? initiator, int session, int elevationType, bool elevated, bool admin)
+    {
+        var type = elevationType switch { 1 => "Default", 2 => "Full", 3 => "Limited", _ => "Unknown" };
+        var role = sid == "S-1-5-18" ? "SYSTEM" : type == "Limited" ? "FilteredAdministrator" :
+            admin && elevated ? "ElevatedAdministrator" : admin ? "Administrator" : "StandardUser";
+        return new(sid, initiator, session, type, elevated, admin, role);
+    }
+
+    public static bool ValidSid(string? sid)
+    {
+        if (sid == null || !sid.StartsWith("S-1-", StringComparison.Ordinal) || sid.Length > 184) return false;
+        string[] parts = sid[4..].Split('-');
+        if (parts.Length is < 2 or > 16 || !ulong.TryParse(parts[0], NumberStyles.None, CultureInfo.InvariantCulture, out var authority) ||
+            authority > 0xffffffffffff || parts.Any(p => p.Length > 1 && p[0] == '0')) return false;
+        return parts.Skip(1).All(p => uint.TryParse(p, NumberStyles.None, CultureInfo.InvariantCulture, out _));
+    }
+
+    internal Reply? Guard(Request r)
+    {
+        bool userRead = r.Action == ActionId.PackageStates ? r.PackageView == PackageView.Registered &&
+            (r.TargetUser == null || r.TargetUser == ActorSid) : r.Section == Section.Applications ?
+            r.Action == ActionId.List || (r.Action == ActionId.Show ?
+                !OfferKey.TryRead(r.Ids[0], out var app) || app.Scope != nameof(SearchAudience.MachineOnly) :
+                r.Audience != SearchAudience.MachineOnly) :
+            r.Action is ActionId.Search or ActionId.BackgroundScan ? r.Audience != SearchAudience.MachineOnly :
+            ManagementSession.IsUpdateAction(r.Action) && r.Ids.Any(id => !OfferKey.TryRead(id, out var k) || k.Scope != nameof(SearchAudience.MachineOnly));
+        return (DifferentAccount && userRead) || (r.ExpectedUser != null && r.ExpectedUser != ActorSid)
+            ? new Reply(3, "context_mismatch", "This user-scoped operation requires the initiating or expected account. Open its own session.") : null;
+    }
+
+    private static int TokenValue(SafeAccessTokenHandle token, int field)
+    {
+        if (!GetTokenInformation(token, field, out int value, sizeof(int), out _))
+            throw new Win32Exception(Marshal.GetLastWin32Error());
+        return value;
+    }
+
+    [DllImport("advapi32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetTokenInformation(SafeAccessTokenHandle token, int informationClass, out int value,
+        int length, out int returnedLength);
+}
+
+public enum SearchAudience { Default, MachineOnly, CurrentUserOnly, Both }
+public enum PackageView { Registered, UserStates, Provisioned }
+
+public static class SearchAudiences
+{
+    public static SearchAudience[] Expand(SearchAudience? value, bool application) => value switch
+    {
+        SearchAudience.Both => [SearchAudience.MachineOnly, SearchAudience.CurrentUserOnly],
+        null or SearchAudience.Default => [application ? SearchAudience.CurrentUserOnly : SearchAudience.Default],
+        SearchAudience.MachineOnly or SearchAudience.CurrentUserOnly => [value.Value],
+        _ => throw new ArgumentOutOfRangeException(nameof(value))
+    };
+
+    public static SearchAudience Parse(string value) => value.ToLowerInvariant() switch
+    {
+        "machine" or "machineonly" => SearchAudience.MachineOnly,
+        "current" or "currentuseronly" => SearchAudience.CurrentUserOnly,
+        "both" => SearchAudience.Both,
+        _ => throw new ArgumentException("Choose machine, current or both.")
+    };
+
+    internal static void Apply(WUApiLib.IUpdateSearcher searcher, SearchAudience scope)
+    {
+        if (scope == SearchAudience.Default) return;
+        if (searcher is not WUApiLib.IUpdateSearcher3 scoped) throw new NotSupportedException("IUpdateSearcher3 is unavailable.");
+        scoped.SearchScope = scope switch
+        {
+            SearchAudience.MachineOnly => WUApiLib.SearchScope.searchScopeMachineOnly,
+            SearchAudience.CurrentUserOnly => WUApiLib.SearchScope.searchScopeCurrentUserOnly,
+            _ => throw new ArgumentException("Expected one native search scope.")
+        };
+    }
+}
+
+public sealed record ScopeObservation(SearchAudience Scope, string ActorSid, string Subject, int ExitCode, string Code,
+    int? Count, string Message, int? HResult = null)
+{
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public Applications.ApplicationObservation? Catalog { get; init; }
+    internal static Reply Combined(IReadOnlyList<ScopeObservation> legs, IReadOnlyList<ViewRow> rows)
+    {
+        var first = legs[0];
+        bool allOk = legs.All(l => l.ExitCode == 0);
+        bool anyResult = legs.Any(l => l.Count.HasValue);
+        int exit = allOk ? 0 : anyResult ? 5 : first.ExitCode;
+        string code = allOk ? "ok" : anyResult ? "partial" : first.Code;
+        return new Reply(exit, code, string.Join(" · ", legs.Select(l => $"{l.Scope}: {l.Code} ({l.Count?.ToString() ?? "—"})")), rows)
+            { Searches = legs };
+    }
+
+    internal static ScopeObservation Create(SearchAudience scope, string actor, Reply reply, int? count, int? hr = null)
+        => new(scope, actor, scope == SearchAudience.CurrentUserOnly ? actor : scope == SearchAudience.MachineOnly ? "machine" : "WUA default",
+            reply.ExitCode, reply.Code, count, reply.Message, hr) { Catalog = reply.Applications };
+}

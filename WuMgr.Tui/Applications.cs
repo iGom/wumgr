@@ -16,10 +16,28 @@ internal sealed partial class ManagerScreen
         Load(true);
     }
 
+    private SearchAudience? ChooseScope(bool combined = true)
+    {
+        string[] choices = combined ? ["Current user", "Machine", "Machine and current user"] : ["Current user", "Machine"];
+        return Choose("Search scope", choices) switch { 0 => SearchAudience.CurrentUserOnly, 1 => SearchAudience.MachineOnly,
+            2 => SearchAudience.Both, _ => null };
+    }
+
+    private void ChoosePackageStates()
+    {
+        int mode = Choose("PackageManager", ["Registrations for current or specified SID", "Native user states across the device", "Machine provisioning"]);
+        if (mode < 0) return;
+        string? user = mode == 2 ? "" : Input(mode == 0 ? "User SID · empty for current account" : "User SID · empty for all accounts");
+        if (user == null) return;
+        SetAppPage(new Request(ActionId.PackageStates, Section.Applications) { TargetUser = user.Length == 0 ? null : user,
+            PackageView = mode switch { 0 => PackageView.Registered, 1 => PackageView.UserStates, _ => PackageView.Provisioned } });
+    }
+
     private void ChooseCatalogSearch()
     {
         if (work != null) { Note("Applications", "Wait for the current operation or cancel it with F9."); return; }
-        int mode = Choose("DCAT · current user", ["Local WUA metadata", "Online WUA search"]);
+        if (ChooseScope() is not {} scope) return;
+        int mode = Choose("DCAT · " + scope, ["Local WUA metadata", "Online WUA search"]);
         if (mode < 0) return;
         int kind = Choose("Find application offers", ["All offers", "Application category GUIDs", "Update ID and optional revision", "Package family name", "Store Product ID"]);
         if (kind < 0) return;
@@ -67,14 +85,15 @@ internal sealed partial class ManagerScreen
             if (include < 0) return;
             superseded = include == 1;
         }
-        var request = new Request(ActionId.Search, Section.Applications) { Apps = options, Local = mode == 0, Superseded = superseded };
+        var request = new Request(ActionId.Search, Section.Applications) { Audience = scope, Apps = options, Local = mode == 0, Superseded = superseded };
         if (ManagementSession.Check(request) is {} invalid) { Note("Applications", invalid.Message); return; }
         SetAppPage(request);
     }
 
     private void BrowseCatalog(bool raw = false)
     {
-        Run(new Request(ActionId.AppGraph, Section.Applications) { Raw = raw }, result =>
+        if (ChooseScope(false) is not {} scope) return;
+        Run(new Request(ActionId.AppGraph, Section.Applications) { Raw = raw, Audience = scope }, result =>
         {
             if (result.Data is not CatalogReport graph) { Note("DCAT", result.Message); return; }
             if (graph.Roots.Length == 0) { Note("DCAT", "No roots in this observation. " + result.Message); return; }

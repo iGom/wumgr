@@ -1,5 +1,7 @@
 # WuMgr · punkt wznowienia
 
+**Stage 07 · kontekst użytkownika i zakresy wyszukiwania.** Odbiór Stage 06 zapisano w [09ea0fa](https://github.com/iGom/wumgr/commit/09ea0fa12f1da9e5ddb1653a187eb95021027723).
+
 **Stage 06 · poprawka po walidacji na 26300.10075, systemowy ReFS. Właściciel potwierdził 13/15 prób i 4/4 TUI dla pierwotnych binariów. Właściciel odebrał trzy poprawione mechanizmy (3/3 PASS na 26300.10075 bez elewacji).**
 
 **Stage 05 zakończony implementacyjnie w `feature/stage-05`. Windows CI i jednostkowe 29/29 PASS, właściciel odebrał 15/15 prób CLI i 6/6 obserwacji TUI na 26300.10075 z systemowym ReFS. Backend Stage 04 odebrano po 11/11 próbach na LTSC/ReFS. Stage 03 odebrano na 26300.10075.** Punkty wejścia to [checkpoint Stage 02](https://github.com/iGom/wumgr/commit/0ca0c1e6c76aa9e45a06d95a997dee8a5fb5e004) i [decyzja architektoniczna 0eaba9e](https://github.com/iGom/wumgr/commit/0eaba9ef306af2a0a1978d279a9661704c08aa55).
@@ -122,3 +124,7 @@ Punkt wejścia [a44b5aa](https://github.com/iGom/wumgr/commit/a44b5aaafa3c21b633
 Nowa projekcja wykorzystuje oryginalne tytuły i kategorie WUA oraz zarejestrowane zależności. Zachowuje surowy graf i rozdziela dopasowania od potrzebnych do nawigacji potomków. Próba 15 w dawnym skrypcie miała PASS za obecność rewizji. Nowe kryterium wymaga jednego bezpośredniego dopasowania i zachowania wszystkich dodatkowych ofert w odczycie surowym. Dokładna odpowiedź historyczna istnieje w postaci 52 płaskich wierszy. Dla regresji nawigacji powiązano ich identyfikatory z oddzielnie zapisanym grafem online. [Pochodzenie fixtures](WuMgr.UnitTests/fixtures/stage06-owner/README.md)
 
 Pakiet poprawki grupuje trzy nowe próby: zależności R1 z rejestracji Main x64, semantykę PFN/produktu i dokładną rewizję z pełnym grafem. Właściciel uzyskał 3/3 PASS na głównym kliencie dla źródeł `86e2e2c`. Wszystkie 14 pozycji w jego raporcie odpowiada opublikowanemu manifestowi CI. [Wyniki odbioru i identyfikatory CI](validation/stage-06/correction/results.json) Obserwację pustych zasobów R1 przypisano do Stage 08. [Polecenia i oczekiwane wyniki](build/stage-06/correction/MANUAL.md)
+
+## Stage 07 · User Context and Search Scopes
+
+Obie powłoki korzystają ze wspólnego odczytu tokenu, jawnych zakresów i inwentarza PackageManager. Po zmianie konta w UAC zapytania użytkownika wymagają właściwej sesji. Weryfikacja uruchomieniowa Stage 07 ma status `PENDING_MANUAL_VALIDATION`. [Nowe mechanizmy](ARCHITECTURE.md#implementacja-stage-07) · [Pakiet i polecenia właściciela](build/stage-07/MANUAL.md)

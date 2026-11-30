@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Text;
+using WuMgr.Core.Management;
 
 namespace WuMgr.Core;
 
@@ -25,11 +26,16 @@ public sealed class UpdateManager
     public bool HasLiveInventory => hasLiveInventory;
     public bool Busy => gate.Busy;
 
-    public UpdateManager(string workingDirectory, string clientName)
+    private readonly string? cacheSid;
+    public string InventoryDirectory { get; }
+    public UpdateManager(string workingDirectory, string clientName, string? cacheSid = null)
     {
         this.clientName = clientName;
         DownloadDirectory = Path.Combine(Path.GetFullPath(workingDirectory), "Updates");
-        cache = new(DownloadDirectory);
+        if (cacheSid != null && !SessionIdentity.ValidSid(cacheSid)) throw new ArgumentException("Invalid cache owner SID.");
+        this.cacheSid = cacheSid;
+        InventoryDirectory = cacheSid == null ? DownloadDirectory : Path.Combine(DownloadDirectory, "Accounts", cacheSid);
+        cache = new(InventoryDirectory);
         manual = new(DownloadDirectory, transfer);
     }
 
@@ -38,7 +44,17 @@ public sealed class UpdateManager
     public Inventory ReadSavedInventory()
     {
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
-        return cache.Read(Encoding.GetEncoding((int)GetACP()), CultureInfo.CurrentCulture).Inventory;
+        var encoding = Encoding.GetEncoding((int)GetACP());
+        if (cacheSid == null || File.Exists(Path.Combine(InventoryDirectory, "inventory.v1.json")))
+            return cache.Read(encoding, CultureInfo.CurrentCulture).Inventory;
+        var old = new InventoryCache(DownloadDirectory).Read(encoding, CultureInfo.CurrentCulture).Inventory;
+        return ForAccount(old, cacheSid);
+    }
+
+    internal static Inventory ForAccount(Inventory old, string sid)
+    {
+        bool foreign = old.Offers.Any(o => o.Identity is {} key && key.UserSid != sid);
+        return new([.. old.Offers.Where(o => o.Identity?.UserSid == sid || o.Identity == null && !foreign)], foreign ? [] : old.History);
     }
 
     public Task<OperationResult> InitializeAsync(bool loadCache, CancellationToken token = default) => gate.Run(() =>
@@ -103,12 +119,39 @@ public sealed class UpdateManager
                 p => progress?.Report(new(1,p,1,p,"wsusscn2.cab")), token).ConfigureAwait(false);
         }
         AppLog.Line("Searching for updates");
-        var (offers, status) = native.Search(options, DownloadDirectory, token);
-        if (status is not (Outcome.Succeeded or Outcome.Partial)) return new(status, []);
-        Volatile.Write(ref snapshot, new(offers, Snapshot.History));
+        native.ResetOffers();
+        var offers = ImmutableArray.CreateBuilder<MsUpdate>();
+        var observations = new List<ScopeObservation>();
+        OperationResult? failure = null;
+        foreach (var scope in SearchAudiences.Expand(options.Scope, false))
+        {
+            OperationResult result;
+            int? count = null;
+            try
+            {
+                token.ThrowIfCancellationRequested();
+                progress?.Report(new(0, -1, 0, -1, "WUA · " + scope));
+                var batch = native.Search(options with { Scope = scope }, DownloadDirectory, token);
+                result = new(batch.Status, []);
+                if (batch.Status is Outcome.Succeeded or Outcome.Partial)
+                {
+                    count = batch.Offers.Length;
+                    offers.AddRange(batch.Offers);
+                }
+            }
+            catch (OperationCanceledException) { result = new(Outcome.Canceled, []); }
+            catch (NotSupportedException e) { result = new(Outcome.Skipped, [], e.Message, e.HResult); }
+            catch (Exception e) { result = OperationResult.Error(e); }
+            observations.Add(ScopeObservation.Create(scope, native.ActorSid, Reply.From(result), count, result.HResult));
+            if (result.Status == Outcome.Canceled) return result with { Searches = observations };
+            if (result.Status != Outcome.Succeeded) failure ??= result;
+        }
+        if (!observations.Any(s => s.Count.HasValue)) return failure! with { Searches = observations };
+        Volatile.Write(ref snapshot, new(offers.ToImmutable(), Snapshot.History));
         hasLiveInventory = true;
         AppLog.Line("Found {0} pending updates.", offers.Count(o => o.State == MsUpdate.UpdateState.Pending));
-        return Persist(new(status, []), expected);
+        return Persist(new OperationResult(failure == null ? Outcome.Succeeded : Outcome.Partial, [], failure?.Detail)
+            { Searches = observations }, expected);
     }, token, machineMutation: options.OfflineCab);
 
     public Task<OperationResult> ExecuteAsync(UpdateAction action, IEnumerable<UpdateIdentity?> selection,

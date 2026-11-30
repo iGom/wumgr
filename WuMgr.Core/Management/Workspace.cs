@@ -125,7 +125,7 @@ public sealed class Workspace
         }).ToArray();
     }
 
-    public SearchOptions Scan(Request r) => new(r.Source ?? Get("source"), r.Offline || (r.Source == null && !r.Local && Get("offline") == "1"), r.RefreshCab, r.Superseded || Get("superseded") == "1", Get("cab-url"), r.Local);
+    public SearchOptions Scan(Request r) => new(r.Source ?? Get("source"), r.Offline || (r.Source == null && !r.Local && Get("offline") == "1"), r.RefreshCab, r.Superseded || Get("superseded") == "1", Get("cab-url"), r.Local, r.Audience ?? SearchAudience.Default);
 }
 
 internal static class Caller

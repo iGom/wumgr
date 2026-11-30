@@ -14,13 +14,16 @@ public sealed class ManagementSession : IAsyncDisposable
     private bool cacheLoaded;
     private bool searched;
     private readonly SemaphoreSlim serial = new(1, 1);
-    private ApplicationReader? applications;
+    private readonly Dictionary<SearchAudience,ApplicationReader> applications = [];
+    public SessionIdentity Context { get; }
     private string? lastScan;
     private bool historyNeedsRefresh;
-    public ManagementSession(string? workspace)
+    public ManagementSession(string? workspace, string? initiatingSid = null)
     {
+        if (initiatingSid != null && !SessionIdentity.ValidSid(initiatingSid)) throw new ArgumentException("Invalid initiating SID.");
+        Context = SessionIdentity.Read(initiatingSid);
         Workspace = new(workspace);
-        updates = new(Workspace.Root, "WuMgr");
+        updates = new(Workspace.Root, "WuMgr", Context.ActorSid);
         jobs = new(Workspace);
     }
 
@@ -29,6 +32,16 @@ public sealed class ManagementSession : IAsyncDisposable
     private static bool NeedsAdmin(Request r) => r.Action is ActionId.Install or ActionId.Uninstall or ActionId.Hide or ActionId.Unhide or ActionId.RegisterSource or ActionId.RemoveSource or ActionId.SetPolicy or ActionId.EnableService or ActionId.DisableService || (r.Action == ActionId.Download && !r.Manual);
     public static Reply? Check(Request r)
     {
+        if (r.ExpectedUser != null && !SessionIdentity.ValidSid(r.ExpectedUser) ||
+            r.TargetUser != null && (r.Action != ActionId.PackageStates || !SessionIdentity.ValidSid(r.TargetUser)))
+            return Reply.Invalid("Expected a canonical user SID on a supported command.");
+        if (r.Audience.HasValue && r.Action is not (ActionId.Search or ActionId.AppGraph))
+            return Reply.Invalid("--scope applies to search and apps graph.");
+        if (r.Action == ActionId.AppGraph && r.Audience == SearchAudience.Both)
+            return Reply.Invalid("Choose a single scope for the graph.");
+        if (r.Action == ActionId.PackageStates && (r.Section != Section.Applications || r.TargetUser != null && r.PackageView == PackageView.Provisioned ||
+            r.Raw || r.Cached || r.Apps.HasSelector || r.Apps.Revision.HasValue || r.Source != null || r.Local || r.Offline || r.Superseded || r.RefreshCab))
+            return Reply.Invalid("Choose registered [--user SID], users [--user SID] or provisioned.");
         if (r.Raw && (r.Section != Section.Applications || r.Action is not (ActionId.AppGraph or ActionId.Show)))
             return Reply.Invalid("--raw applies to apps graph and apps show.");
         if (r.Action is ActionId.Export or ActionId.Renew)
@@ -39,7 +52,7 @@ public sealed class ManagementSession : IAsyncDisposable
         {
             if (r.Raw && r.Action == ActionId.Show && r.Ids.Any(id => id.StartsWith("appx/", StringComparison.Ordinal)))
                 return Reply.Invalid("--raw selects the complete WUA graph for DCAT offers.");
-            if (r.Action is not (ActionId.List or ActionId.Search or ActionId.Show or ActionId.AppGraph))
+            if (r.Action is not (ActionId.List or ActionId.Search or ActionId.Show or ActionId.AppGraph or ActionId.PackageStates))
                 return Reply.Unavailable("app_action_unavailable", "Application discovery is read-only in this stage.");
             if (r.Source != null || r.Offline || r.RefreshCab || r.Manual || r.AcceptEula ||
                 (r.Local || r.Superseded) && r.Action != ActionId.Search ||
@@ -66,7 +79,7 @@ public sealed class ManagementSession : IAsyncDisposable
                 keys.Add(key);
             }
 
-            if (keys.Any(k => ApplicationCatalog.Equal(k.Service, ApplicationCatalog.Service) && k.Scope == ApplicationCatalog.Scope))
+            if (keys.Any(k => ApplicationCatalog.Equal(k.Service, ApplicationCatalog.Service)))
                 return r.Action is ActionId.Hide or ActionId.Unhide
                     ? Reply.Unavailable("stage09", "Per-offer application controls are scheduled for Stage 09.")
                     : Reply.Unavailable("stage08", "Transfer and installation of DCAT offers are scheduled for Stage 08.");
@@ -112,9 +125,12 @@ public sealed class ManagementSession : IAsyncDisposable
             return problem;
         if (r.Section == Section.Applications)
         {
-            var search = r.Action == ActionId.Search ? ApplicationCatalog.Plan(r.Apps, r.Local, r.Superseded) : null;
-            return Reply.Ok(new {action = r.Action, section = r.Section, scope = ApplicationCatalog.Scope, search, r.Raw, selector = r.Apps,
-                readsPackages = r.Action == ActionId.List && !r.Cached || search != null, transfersPayloads = false}, "Plan");
+            if (r.Action == ActionId.PackageStates) return Reply.Ok(new { view = r.PackageView, targetUser = r.TargetUser, readsPackageManager = true }, "Plan");
+            var scopes = SearchAudiences.Expand(r.Audience, true);
+            var plans = r.Action == ActionId.Search ? scopes.Select(s => ApplicationCatalog.Plan(r.Apps,r.Local,r.Superseded) with { Scope = s.ToString() }).ToArray() : [];
+            var search = plans.Length == 1 ? plans[0] : null;
+            return Reply.Ok(new {action = r.Action, section = r.Section, scope = r.Audience?.ToString() ?? ApplicationCatalog.Scope, scopes, search, plans, r.Raw, selector = r.Apps,
+                readsPackages = r.Action == ActionId.List && !r.Cached || plans.Any(p => p.Scope == ApplicationCatalog.Scope), transfersPayloads = false}, "Plan");
         }
         string[] steps = r.Action switch
         {
@@ -129,7 +145,7 @@ public sealed class ManagementSession : IAsyncDisposable
             ActionId.Elevate => ["Request Windows elevation for a new interactive terminal session"],
             _ => [r.Action.ToString()]
         };
-        return Reply.Ok(new { action = r.Action, section = r.Section, name = r.Name, value = r.Value, ids = r.Ids.Distinct(), r.Source, r.Local, r.Offline, r.RefreshCab, r.Superseded, r.Manual, r.AcceptEula, r.NonInteractive, requiresAdministrator = NeedsAdmin(r), steps }, "Plan");
+        return Reply.Ok(new { action = r.Action, section = r.Section, name = r.Name, value = r.Value, ids = r.Ids.Distinct(), scopes = SearchAudiences.Expand(r.Audience, false), r.Source, r.Local, r.Offline, r.RefreshCab, r.Superseded, r.Manual, r.AcceptEula, r.NonInteractive, requiresAdministrator = NeedsAdmin(r), steps }, "Plan");
     }
 
     public Reply Describe(Request r)
@@ -140,6 +156,7 @@ public sealed class ManagementSession : IAsyncDisposable
         var config = r.Section != Section.Applications && r.Action is (ActionId.Search or ActionId.BackgroundScan) ? Workspace.Scan(r) : null;
         return plan with
         {
+            Context = Context,
             Data = new
             {
                 operation = plan.Data,
@@ -191,6 +208,12 @@ public sealed class ManagementSession : IAsyncDisposable
 
     public async Task<Reply> ExecuteAsync(Request original, IProgress<UpdateProgress>? progress = null, CancellationToken token = default)
     {
+        var result = await ExecuteCore(original, progress, token).ConfigureAwait(false);
+        return result with { Context = Context };
+    }
+
+    private async Task<Reply> ExecuteCore(Request original, IProgress<UpdateProgress>? progress, CancellationToken token)
+    {
         if (!await serial.WaitAsync(0).ConfigureAwait(false))
             return new(6, "busy", "Another command is running.");
         try
@@ -200,12 +223,14 @@ public sealed class ManagementSession : IAsyncDisposable
             var error = Check(r);
             if (error != null)
                 return error;
+            if (Context.Guard(r) is {} mismatch) return mismatch;
             if (r.DryRun)
                 return Describe(r);
             if (r.Section == Section.Applications)
             {
-                applications ??= new ApplicationReader(Workspace.Root, Caller.Sid);
-                return await Task.Run(() => applications.Execute(r, progress, token), token).ConfigureAwait(false);
+                if (r.Action == ActionId.PackageStates)
+                    return await Task.Run(() => PackageStates.Read(r, Context, token), token).ConfigureAwait(false);
+                return await Task.Run(() => ReadApplications(r, progress, token), token).ConfigureAwait(false);
             }
             if (IsChange(r) && !r.Confirmed)
                 return new(2, "confirmation_required", "Confirm the complete operation.", Describe(r).Data);
@@ -213,6 +238,8 @@ public sealed class ManagementSession : IAsyncDisposable
                 return new(3, "elevation_required", "This machine operation requires an administrator session.", Describe(r).Data);
             switch (r.Action)
             {
+                case ActionId.Context:
+                    return Reply.Ok(Context, "Windows token");
                 case ActionId.List:
                 case ActionId.Show:
                     return await Read(r, token).ConfigureAwait(false);
@@ -272,9 +299,10 @@ public sealed class ManagementSession : IAsyncDisposable
                     var service = UpdateService.Describe();
                     return Reply.Ok(new { service = "wuauserv", status = service.Status, startMode = service.StartMode });
                 case ActionId.Elevate:
-                    using (Process.Start(new ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = true, Verb = "runas" }))
-                    {
-                    }
+                    var launch = new ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = true, Verb = "runas" };
+                    launch.ArgumentList.Add("--elevated-from");
+                    launch.ArgumentList.Add(Context.InitiatingSid ?? Context.ActorSid);
+                    using (Process.Start(launch)) { }
 
                     return Reply.Ok(null, "Windows elevation requested for a separate TUI session.");
                 default:
@@ -291,6 +319,34 @@ public sealed class ManagementSession : IAsyncDisposable
         }
     }
 
+    private Reply ReadApplications(Request r, IProgress<UpdateProgress>? progress, CancellationToken token)
+    {
+        var audience = r.Audience;
+        if (r.Action == ActionId.Show && OfferKey.TryRead(r.Ids[0], out var key))
+        {
+            if (key.Scope is not ("CurrentUserOnly" or "MachineOnly"))
+                return new(3, "context_mismatch", "Unsupported catalog identity scope.");
+            audience = SearchAudiences.Parse(key.Scope);
+        }
+        var scopes = SearchAudiences.Expand(audience, true);
+        var legs = new List<ScopeObservation>();
+        var rows = new List<ViewRow>();
+        foreach (var scope in scopes)
+        {
+            if (!applications.TryGetValue(scope, out var reader))
+                applications[scope] = reader = new(Workspace.Root, Context.ActorSid, scope);
+            Reply reply;
+            try { token.ThrowIfCancellationRequested(); reply = reader.Execute(r, progress, token); }
+            catch (Exception e) { reply = Reply.Error(e); }
+            if (r.Action != ActionId.Search) return reply;
+            legs.Add(ScopeObservation.Create(scope, Context.ActorSid, reply, reply.ExitCode is 0 or 5 ? reply.Applications?.Count : null,
+                reply.Applications?.Issues.FirstOrDefault()?.HResult));
+            if (scopes.Length == 1 || reply.ExitCode == 130) return reply with { Searches = legs };
+            if (reply.Data is IReadOnlyList<ViewRow> found) rows.AddRange(found);
+        }
+        return ScopeObservation.Combined(legs, InventoryView.Arrange(rows, r.Filter, r.Sort, r.Descending, r.Group));
+    }
+
     private async Task<Reply> Read(Request r, CancellationToken token)
     {
         IReadOnlyList<ViewRow> rows;
@@ -300,9 +356,11 @@ public sealed class ManagementSession : IAsyncDisposable
                 var info = new List<ViewRow>
                 {
                     new("platform", "Windows", Environment.OSVersion.Version.ToString(), RuntimeInformation.ProcessArchitecture.ToString()),
-                    new("user", "User context", Caller.Administrator ? "administrator" : "standard user", Context: Caller.Sid),
+                    new("user", "User context", Context.Role, Context: Context.ActorSid),
+                    new("initiator", "Initiating account", Context.InitiatingSid ?? "External launch · unknown"),
+                    new("token", "Token and session", Context.ElevationType + " · " + Context.SessionId),
                     new("workspace", "Workspace", Workspace.Root),
-                    new("last-scan", "Last inventory", lastScan ?? (File.Exists(Path.Combine(updates.DownloadDirectory, "inventory.v1.json")) ? File.GetLastWriteTime(Path.Combine(updates.DownloadDirectory, "inventory.v1.json")).ToString("s") : "No saved scan"))
+                    new("last-scan", "Last inventory", lastScan ?? (File.Exists(Path.Combine(updates.InventoryDirectory, "inventory.v1.json")) ? File.GetLastWriteTime(Path.Combine(updates.InventoryDirectory, "inventory.v1.json")).ToString("s") : "No saved scan"))
                 };
                 var cache = r.Cached ? Cached() : Visible;
                 info.Add(new("offers", "Saved or live offers", cache.Offers.Length.ToString()));
@@ -377,10 +435,11 @@ public sealed class ManagementSession : IAsyncDisposable
 
     private async Task<Reply> Search(Request r, IProgress<UpdateProgress>? progress, CancellationToken token)
     {
+        var cfg = Workspace.Scan(r);
         var fail = await Connect(token).ConfigureAwait(false);
         if (fail != null)
-            return fail;
-        var cfg = Workspace.Scan(r);
+            return fail with { Searches = SearchAudiences.Expand(cfg.Scope, false).Select(scope =>
+                ScopeObservation.Create(scope, Context.ActorSid, fail with { Message = "Search could not start. " + fail.Message }, null)).ToArray() };
         if (!cfg.OfflineCab && cfg.Source != null && !updates.Sources.Any(s => s.Id.Equals(cfg.Source, StringComparison.OrdinalIgnoreCase) || s.Name.Equals(cfg.Source, StringComparison.OrdinalIgnoreCase)))
             return Reply.Unavailable("source_unavailable", "The requested WUA source is not registered: " + cfg.Source);
         var result = await updates.SearchAsync(cfg, progress, token).ConfigureAwait(false);
@@ -400,7 +459,7 @@ public sealed class ManagementSession : IAsyncDisposable
     private async Task<Reply> Mutate(Request r, IProgress<UpdateProgress>? progress, CancellationToken token)
     {
         var keys = r.Ids.Distinct().Select(t => OfferKey.TryRead(t, out var id) ? id : throw new ArgumentException("Invalid offer ID.")).ToArray();
-        if (keys.Any(k => k.UserSid != Caller.Sid || k.Scope != "Default"))
+        if (keys.Any(k => k.UserSid != Context.ActorSid || k.Scope is not ("Default" or "MachineOnly" or "CurrentUserOnly")))
             return new(3, "context_mismatch", "Use the account and scope that produced these IDs.");
         bool cab = keys[0].Service.StartsWith("cab-", StringComparison.Ordinal);
         if (r.Offline && !cab)
@@ -414,7 +473,7 @@ public sealed class ManagementSession : IAsyncDisposable
             return Reply.Invalid("The requested source does not match the selected revisions.");
         if (!updates.HasLiveInventory || r.Source != null || !keys.All(k => updates.Snapshot.Offers.Any(o => o.Identity == k)))
         {
-            var cfg = new SearchOptions(r.Source ?? (keys[0].Service == "default" || cab ? null : keys[0].Service), OfflineCab: cab, IncludeSuperseded: r.Superseded || Workspace.Get("superseded") == "1", LocalMetadata: r.Local);
+            var cfg = new SearchOptions(r.Source ?? (keys[0].Service == "default" || cab ? null : keys[0].Service), OfflineCab: cab, IncludeSuperseded: r.Superseded || Workspace.Get("superseded") == "1", LocalMetadata: r.Local, Scope: Enum.Parse<SearchAudience>(keys[0].Scope));
             var scan = await updates.SearchAsync(cfg, progress, token).ConfigureAwait(false);
             if (scan.Status != Outcome.Succeeded)
                 return Reply.From(scan);

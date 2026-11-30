@@ -27,17 +27,19 @@ internal sealed class ApplicationView
 {
     private readonly RegistrationIndex registrations;
     private readonly string sid;
+    private readonly string scope;
     internal CatalogReport? RawCatalog { get; }
     internal CatalogReport? Catalog { get; }
     private readonly ILookup<string,AppOffer> offersByFamily;
 
-    internal ApplicationView(string sid, PackageInventory? packages, DcatGraph? graph, DcatOptions? selector = null)
+    internal ApplicationView(string sid, PackageInventory? packages, DcatGraph? graph, DcatOptions? selector = null, SearchAudience audience = SearchAudience.CurrentUserOnly)
     {
         this.sid = sid;
+        scope = audience.ToString();
         if (packages != null && packages.Sid != sid || graph != null &&
-            (graph.Sid != sid || graph.Plan.Service != ApplicationCatalog.Service || graph.Plan.Scope != ApplicationCatalog.Scope))
+            (graph.Sid != sid || graph.Plan.Service != ApplicationCatalog.Service || graph.Plan.Scope != scope))
             throw new InvalidDataException("Application data belongs to a different subject, service or scope.");
-        registrations = new(packages);
+        registrations = new(audience == SearchAudience.CurrentUserOnly ? packages : null);
         RawCatalog = graph == null ? null : Project(graph, selector ?? graph.Plan.Selector);
         Catalog = RawCatalog == null ? null : CatalogSelection.Focus(RawCatalog);
         offersByFamily = (RawCatalog?.Nodes ?? []).Where(o => o.Family != null)
@@ -51,7 +53,7 @@ internal sealed class ApplicationView
         return Catalog.Nodes.Where(n => keys.Contains(n.Id));
     }
 
-    private string Key(RevisionId id) => OfferKey.Format(new(ApplicationCatalog.Service, id.UpdateId, id.Revision, sid, ApplicationCatalog.Scope));
+    private string Key(RevisionId id) => OfferKey.Format(new(ApplicationCatalog.Service, id.UpdateId, id.Revision, sid, scope));
 
     private AppOffer Identify(CatalogNode node, DcatIdentity label, bool uniqueProductName)
     {
@@ -194,10 +196,10 @@ internal sealed class ApplicationView
             { Family = id.Family, ProductId = product, AppDetail = p };
     }
 
-    internal static ViewRow OfferRow(AppOffer o, string sid) =>
+    internal static ViewRow OfferRow(AppOffer o, string sid, string scope = ApplicationCatalog.Scope) =>
         new(o.Id, string.IsNullOrEmpty(o.Metadata.Title) ? o.Revision.UpdateId.ToString() : o.Metadata.Title,
             o.Metadata.Hidden == true ? "Hidden" : o.Metadata.Installed switch { true => "Installed", false => "Offered", _ => "Unknown" },
             o.PackageKind ?? o.Role, ApplicationCatalog.Service, CurrentVersion:o.CurrentVersion, AvailableVersion:o.AvailableVersion,
-            Context:sid, Downloaded:o.Metadata.Downloaded == true, VersionSource:o.IdentityEvidence)
-            { Family = o.Family, ProductId = o.ProductId, Role = o.Role, AppDetail = o };
+            Context:scope == nameof(SearchAudience.MachineOnly) ? "machine" : sid, Downloaded:o.Metadata.Downloaded == true, VersionSource:o.IdentityEvidence)
+            { Scope = scope, Family = o.Family, ProductId = o.ProductId, Role = o.Role, AppDetail = o };
 }

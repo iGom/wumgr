@@ -48,11 +48,17 @@ public enum ActionId
     Export,
     Renew,
     RestorePolicy,
-    AppGraph
+    AppGraph,
+    Context,
+    PackageStates
 }
 
 public sealed record Request(ActionId Action, Section Section = Section.Overview)
 {
+    public SearchAudience? Audience { get; init; }
+    public string? ExpectedUser { get; init; }
+    public string? TargetUser { get; init; }
+    public PackageView PackageView { get; init; }
     public DcatOptions Apps { get; init; } = DcatOptions.All;
     public string[] Ids { get; init; } = [];
     public string? Name { get; init; }
@@ -80,6 +86,10 @@ public sealed record Reply(int ExitCode, string Code, string Message, object? Da
 {
     public int SchemaVersion => 1;
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public SessionIdentity? Context { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<ScopeObservation>? Searches { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public ApplicationObservation? Applications { get; init; }
     public OperationResult? Operation { get; init; }
 
@@ -102,6 +112,7 @@ public sealed record Reply(int ExitCode, string Code, string Message, object? Da
                 {
                     hResult = $"0x{hr:X8}"}
             };
+        if (error is NotSupportedException) return Unavailable("unsupported", error.Message);
         if (error is ArgumentException or FormatException)
             return Invalid(error.Message);
         return new(1, "error", error.Message, new { hResult = $"0x{hr:X8}" });
@@ -123,6 +134,7 @@ public sealed record Reply(int ExitCode, string Code, string Message, object? Da
             _ => (1, "operation_failed")};
         return new Reply(exit, code, result.Detail ?? result.Status.ToString(), data ?? result, result.Reboot)
         {
+            Searches = result.Searches,
             Operation = data == null ? null : result
         };
     }
@@ -167,6 +179,9 @@ public sealed record ViewRow(string Id, string Title, string State, string? Kind
     public string? ProductId { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Role { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Scope { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public PackageIdentityInfo? PackageIdentity { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? NativeInstallState { get; init; }
     [JsonIgnore] public object? AppDetail { get; init; }
     [JsonIgnore]
     public MsUpdate? Update { get; init; }
@@ -202,8 +217,9 @@ public static class InventoryView
             }
 
             var available = o.OfferedVersion ?? (o.Kind == OfferKind.Driver ? DeviceVersions.Offered(o.Title) : null);
-            return new ViewRow(id, o.Title, section == Section.History ? ((HistoryResult)o.ResultCode).ToString() : o.State.ToString(), section == Section.History ? o.HistoryAction?.ToString() : o.Kind.ToString(), o.Identity?.Service ?? o.HistoryServiceId, o.KB, o.Date, o.Size, CurrentVersion: o.CurrentDriverVersion, AvailableVersion: available, Context: o.Identity?.UserSid, VersionSource: o.VersionSource ?? (available == null ? null : "WUA title"), Downloaded: (o.Attributes & (int)MsUpdate.UpdateAttr.Downloaded) != 0)
+            return new ViewRow(id, o.Title, section == Section.History ? ((HistoryResult)o.ResultCode).ToString() : o.State.ToString(), section == Section.History ? o.HistoryAction?.ToString() : o.Kind.ToString(), o.Identity?.Service ?? o.HistoryServiceId, o.KB, o.Date, o.Size, CurrentVersion: o.CurrentDriverVersion, AvailableVersion: available, Context: o.Identity?.Scope == "MachineOnly" ? "machine" : o.Identity?.UserSid, VersionSource: o.VersionSource ?? (available == null ? null : "WUA title"), Downloaded: (o.Attributes & (int)MsUpdate.UpdateAttr.Downloaded) != 0)
             {
+                Scope = o.Identity?.Scope,
                 Update = o
             };
         }).ToArray();

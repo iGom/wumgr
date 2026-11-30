@@ -62,6 +62,17 @@ Głównym środowiskiem projektu jest zmodyfikowany Windows 11 IoT Enterprise LT
 
 [Pomiar właściciela](validation/stage-03/owner-26300.10075/manual.json) · [20 kroków](validation/stage-03/owner-26300.10075/probe.json) · [Log aplikacji](validation/stage-03/owner-26300.10075/application.txt) · [Weryfikacja i sumy](validation/stage-03/results.json)
 
+## Stage 07 · konteksty na głównym LTSC/ReFS
+
+| Nowa funkcja | Kryterium na rzeczywistym kliencie | Status |
+|---|---|---|
+| Token i UAC | Standardowy, filtrowany administrator, ten sam SID po UAC, inne poświadczenia, SYSTEM w dostępnej sesji | `PENDING_MANUAL_VALIDATION` |
+| Zakresy natywne WUA i DCAT | Lokalne odczyty MachineOnly i CurrentUserOnly z osobnym podmiotem, statusem i migawką; odmowa zapytania na zmienionym koncie | `PENDING_MANUAL_VALIDATION` |
+| Registered, staged, provisioned | Inny realny SID, odmowa jako zwykły użytkownik, pozytywny stan staged, porównanie provisioned z obrazem online | `PENDING_MANUAL_VALIDATION` |
+| Oba terminale | Raport CLI, wybór zakresu i stanu w TUI, rzeczywiste UAC przy tych samych i innych poświadczeniach | `PENDING_MANUAL_VALIDATION` |
+
+[Zbiorcza procedura właściciela](build/stage-07/MANUAL.md)
+
 ## Stage 06 · natywne aplikacje na głównym LTSC/ReFS
 
 | Funkcja | Dowód i status |

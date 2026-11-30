@@ -16,7 +16,7 @@ internal static class Arguments
     internal static bool CanPrompt(Invocation call, bool terminal) => terminal && !call.Json && !call.NonInteractive;
 
     internal static StartupMode Route(int count, bool terminal) => count > 0 ? StartupMode.Cli : terminal ? StartupMode.Tui : StartupMode.TerminalRequired;
-    internal static readonly string[] Usage = ["overview | diagnostics | sources list | sources register/remove GUID", "updates|drivers|installed|hidden|history|apps list | search | show ID", "apps list | apps show ID [--raw] | apps graph [--raw] [selector] | apps search [--local] [--category GUID ... | --update-id GUID [--revision N] | --pfn PFN | --product-id ID]", "download|install|uninstall|hide|unhide ID [ID ...] [--id ID] [--manual] [--accept-eula]", "policies list | plan/apply NAME VALUE | restore NAME", "settings get [NAME] | set NAME VALUE | import PATH", "service status|enable|disable | jobs list | schedule daily|weekly|monthly|logon | clear | check", "tools list | run ID | hook OnStart|OnClose | session elevate", "--json --verbose --dry-run --non-interactive --yes --workspace PATH", "--source NAME_OR_GUID --local --cab --refresh-cab --superseded --cached", "--filter TEXT --sort title|date|size|kb|state|kind|source|current|available|category --desc --group", "No arguments open the TUI. A full offer ID includes source/update/revision/scope/SID."];
+    internal static readonly string[] Usage = ["context | apps registered [--user SID] | apps users [--user SID] | apps provisioned", "updates|drivers|apps search [--scope machine|current|both] | apps graph [--scope machine|current]", "--expect-user SID checks the executing token", "overview | diagnostics | sources list | sources register/remove GUID", "updates|drivers|installed|hidden|history|apps list | search | show ID", "apps list | apps show ID [--raw] | apps graph [--raw] [selector] | apps search [--local] [--category GUID ... | --update-id GUID [--revision N] | --pfn PFN | --product-id ID]", "download|install|uninstall|hide|unhide ID [ID ...] [--id ID] [--manual] [--accept-eula]", "policies list | plan/apply NAME VALUE | restore NAME", "settings get [NAME] | set NAME VALUE | import PATH", "service status|enable|disable | jobs list | schedule daily|weekly|monthly|logon | clear | check", "tools list | run ID | hook OnStart|OnClose | session elevate", "--json --verbose --dry-run --non-interactive --yes --workspace PATH", "--source NAME_OR_GUID --local --cab --refresh-cab --superseded --cached", "--filter TEXT --sort title|date|size|kb|state|kind|source|current|available|category --desc --group", "No arguments open the TUI. A full offer ID includes source/update/revision/scope/SID."];
     internal static Invocation Parse(string[] args)
     {
         var words = new List<string>();
@@ -93,6 +93,9 @@ internal static class Arguments
                 case "--category":
                     categories.Add(ParseGuid(Take()));
                     break;
+                case "--scope":
+                case "--user":
+                case "--expect-user":
                 case "--pfn":
                 case "--product-id":
                 case "--update-id":
@@ -164,6 +167,10 @@ internal static class Arguments
             _ => throw new ArgumentException("Unknown action: " + verb)};
         switch (command)
         {
+            case "context":
+                if (words.Count != 1) throw new ArgumentException("context takes no arguments.");
+                action = ActionId.Context;
+                break;
             case "overview":
             case "diagnostics":
                 if (words.Count != 1)
@@ -188,11 +195,12 @@ internal static class Arguments
                 action = sub switch
                 {
                     "" or "list" => ActionId.List,
+                    "registered" or "users" or "provisioned" when area == Section.Applications => ActionId.PackageStates,
                     "graph" when area == Section.Applications => ActionId.AppGraph,
                     "show" => ActionId.Show,
                     "search" => ActionId.Search,
                     _ => UpdateAction(sub)};
-                if (action is ActionId.List or ActionId.Search or ActionId.AppGraph)
+                if (action is ActionId.List or ActionId.Search or ActionId.AppGraph or ActionId.PackageStates)
                     Arity(0, 0);
                 else
                     ids.AddRange(rest);
@@ -349,10 +357,14 @@ internal static class Arguments
             Group = Has("--group"),
             DryRun = plan || Has("--dry-run"),
             Confirmed = Has("--yes"),
+            TargetUser = Val("--user"),
+            ExpectedUser = Val("--expect-user"),
+            Audience = Val("--scope") is {} scope ? SearchAudiences.Parse(scope) : null,
+            PackageView = sub switch { "users" => PackageView.UserStates, "provisioned" => PackageView.Provisioned, _ => PackageView.Registered },
             Scheduled = Has("--scheduled")
         };
         bool mutation = ManagementSession.IsUpdateAction(action), scan = action is ActionId.Search or ActionId.BackgroundScan;
-        if ((req.Ids.Length > 0 && !mutation && action is not (ActionId.Show or ActionId.Export or ActionId.Renew)) || (req.RefreshCab && !scan) || (req.Manual || req.AcceptEula) && action is not (ActionId.Install or ActionId.Download) || req.Scheduled && action != ActionId.BackgroundScan || (req.Source != null || req.Local || req.Offline || req.Superseded) && !scan && !mutation || req.Cached && action is not (ActionId.List or ActionId.Show or ActionId.AppGraph) || (req.Filter.Length > 0 || Val("--sort") != null || req.Descending || req.Group) && action is not (ActionId.List or ActionId.Search or ActionId.Show))
+        if ((req.Ids.Length > 0 && !mutation && action is not (ActionId.Show or ActionId.Export or ActionId.Renew)) || (req.RefreshCab && !scan) || (req.Manual || req.AcceptEula) && action is not (ActionId.Install or ActionId.Download) || req.Scheduled && action != ActionId.BackgroundScan || (req.Source != null || req.Local || req.Offline || req.Superseded) && !scan && !mutation || req.Cached && action is not (ActionId.List or ActionId.Show or ActionId.AppGraph) || (req.Filter.Length > 0 || Val("--sort") != null || req.Descending || req.Group) && action is not (ActionId.List or ActionId.Search or ActionId.Show or ActionId.PackageStates))
             throw new ArgumentException("An option does not apply to this command.");
         return Make(req);
     }
