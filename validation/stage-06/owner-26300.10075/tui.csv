@@ -1,0 +1,5 @@
+"case","result","observation"
+"registered-package-details","PASS","PFN, full name, current version, architecture, package kind and dependencies match CLI. Available version populated after DCAT scan."
+"local-dcat-filter","PASS","12 nodes returned. Ctrl+F filtered 3 Gaming Services nodes. F8 confirmed timestamp, CurrentUserOnly and online=false."
+"bundle-graph","PASS","Install -> Bundle -> Content navigation and return to parent nodes work. Framework classification bug observed."
+"catalog-node-details","PASS","Content node identity, revision, SID, scope, version and parent relationship match CLI graph."

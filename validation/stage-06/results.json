@@ -1,7 +1,7 @@
 {
   "stage": 6,
   "implementation": "COMPLETED",
-  "ownerRuntime": "PENDING_MANUAL_VALIDATION",
+  "ownerRuntime": "OWNER_RESULTS_RECORDED",
   "sourceCommit": "2f342db6e13724f108094ad543cc1055f8c4dcba",
   "sourceTree": "25c6401422ba8630a0a0fbf3343cdd03ad6195a6",
   "parentStage05Checkpoint": "19c6a9ed7f20a4f92e468a1c819f8343d50f697c",
@@ -209,11 +209,11 @@
   },
   "owner": {
     "target": "Modified Windows 11 IoT Enterprise LTSC 2024 x64, system C: ReFS, without Microsoft Store / Store Purchase App",
-    "currentUserRegisteredPackages": "PENDING_MANUAL_VALIDATION",
-    "dcatOnlineAndLocal": "PENDING_MANUAL_VALIDATION",
-    "exactRevisionAndBundleGraph": "PENDING_MANUAL_VALIDATION",
+    "currentUserRegisteredPackages": "PASS",
+    "dcatOnlineAndLocal": "PASS",
+    "exactRevisionAndBundleGraph": "PASS for observed identity and topology; selector isolation tracked separately",
     "r1MetadataIfOffered": "PENDING_MANUAL_VALIDATION",
-    "applicationsTui": "PENDING_MANUAL_VALIDATION",
+    "applicationsTui": "PASS 4/4",
     "procedure": "../../build/stage-06/MANUAL.md",
     "kitCases": {
       "scripted": 15,
@@ -226,7 +226,8 @@
         "*.stderr.txt",
         "package-differences.json when available"
       ]
-    }
+    },
+    "r1FrameworkClassification": "FAIL"
   },
   "verification": {
     "workflowArtifacts": "Both downloaded Actions ZIPs matched their recorded SHA-256 digests.",
@@ -234,5 +235,15 @@
     "assemblies": "PEReader read AMD64 headers, assembly references, embedded COM types and member names from published assemblies. No product assembly was loaded for static inspection.",
     "ownerScript": "PowerShell Parser.ParseFile succeeded during build. Runtime outcomes are reserved for owner logs.",
     "testInputs": "The R1 fixture records the three observed update IDs, revision, version, two CDN file IDs and three framework names. Framework identities used for managed tests are synthetic, not observations from Windows."
+  },
+  "ownerResults": {
+    "path": "owner-26300.10075/summary.json",
+    "scripted": {
+      "PASS": 13,
+      "FAIL": 1,
+      "PENDING_MANUAL_VALIDATION": 1
+    },
+    "tui": "PASS 4/4",
+    "registeredComparison": "107/107, 0 differences"
   }
 }

@@ -1,0 +1,66 @@
+{
+  "binarySource": "2f342db6e13724f108094ad543cc1055f8c4dcba",
+  "checkpoint": "a44b5aaafa3c21b6335ee45fd434df5b7fe73aad",
+  "inputArchiveSha256": "4ec5edbc29490cdebfe0fc29416affaf0780b2b3e8593cc000123baacd2e2443",
+  "originalManualSha256": "e6e6aec2d946fa04a8e712e674b79791b62bbc7fee87468a0425f35b7698303c",
+  "originalTuiCsvSha256": "79be33be63e95265fb824bd85dec85f6769ef6104f8cc9dd21628f7cd3244e67",
+  "manifestMatched": 14,
+  "ownerEnvironment": {
+    "build": "26300.10075",
+    "edition": "IoTEnterpriseS",
+    "architecture": "X64",
+    "volume": "C:",
+    "fileSystem": "ReFS",
+    "elevated": false,
+    "scope": "CurrentUserOnly",
+    "storeRegistered": false,
+    "purchaseAppRegistered": false
+  },
+  "scripted": {
+    "PASS": 13,
+    "FAIL": 1,
+    "PENDING_MANUAL_VALIDATION": 1
+  },
+  "tuiPass": 4,
+  "TuiEvidence": "Owner-completed tui.csv; launcher exit 0.",
+  "registeredComparison": {
+    "PackageManager": 107,
+    "Get-AppxPackage": 107,
+    "differences": 0
+  },
+  "originalLocal": {
+    "roots": 1,
+    "nodes": 12,
+    "edges": 11,
+    "unknown": 9,
+    "products": 4
+  },
+  "originalOnline": {
+    "roots": 14,
+    "nodes": 55,
+    "edges": 44,
+    "unknown": 52,
+    "products": 14
+  },
+  "originalExact": {
+    "selector": "UpdateID='0ff1150e-2bfc-44b8-b792-0140d0f503c8' and RevisionNumber=1",
+    "rows": 52,
+    "products": 13,
+    "legacyCriterion": "Requested ID present. This did not test isolation from 51 additional rows."
+  },
+  "unresolved": {
+    "12-r1-frameworks": "Three named children exist. Legacy roles/edges were Unknown/Bundled and packageKind was null.",
+    "13-r1-resource-metadata": "R1 content download metadata absent in both catalog observations. Stage 08 follow-up if forced download is needed."
+  },
+  "snapshots": {
+    "packages.v1.json": {
+      "sha256": "bc591c2d9125a5bd4e867f662e38ce2756141e88a842d35507e606a221b6e552",
+      "observedAt": "2026-11-30T10:11:18.5081674+00:00"
+    },
+    "dcat.v1.json": {
+      "sha256": "8ff2bd80d4e9416d22c8698410aba22f3de463cfb140c91403a3e6c8b0074050",
+      "observedAt": "2026-11-30T10:11:19.3008658+00:00"
+    }
+  },
+  "privacy": "The published manual.json substitutes a test SID. Original tui.csv and package-differences.json are byte-identical."
+}
