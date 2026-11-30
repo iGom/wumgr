@@ -1,6 +1,6 @@
 # WuMgr · punkt wznowienia
 
-**Stage 07 · implementacja i publikacja zakończone na gałęzi `feature/stage-07`. Windows CI i 59/59 jednostkowych PASS. Próby właściciela mają status `PENDING_MANUAL_VALIDATION`.** Odbiór Stage 06 zapisano w [09ea0fa](https://github.com/iGom/wumgr/commit/09ea0fa12f1da9e5ddb1653a187eb95021027723).
+**Stage 07 · implementacja i publikacja zakończone na gałęzi `feature/stage-07`. Pierwszy build miał 59/59 PASS jednostkowych. Trzy raporty właściciela dla `4f4f001` dały 0 PASS, 20 FAIL i 4 `PENDING_MANUAL_VALIDATION`. TUI czeka na pomiar.** Odbiór Stage 06 zapisano w [09ea0fa](https://github.com/iGom/wumgr/commit/09ea0fa12f1da9e5ddb1653a187eb95021027723).
 
 **Stage 06 · poprawka po walidacji na 26300.10075, systemowy ReFS. Właściciel potwierdził 13/15 prób i 4/4 TUI dla pierwotnych binariów. Właściciel odebrał trzy poprawione mechanizmy (3/3 PASS na 26300.10075 bez elewacji).**
 
@@ -127,7 +127,7 @@ Pakiet poprawki grupuje trzy nowe próby: zależności R1 z rejestracji Main x64
 
 ## Stage 07 · User Context and Search Scopes
 
-Obie powłoki korzystają ze wspólnego odczytu tokenu, jawnych zakresów i inwentarza PackageManager. Po zmianie konta w UAC zapytania użytkownika wymagają właściwej sesji. Weryfikacja uruchomieniowa Stage 07 ma status `PENDING_MANUAL_VALIDATION`. [Nowe mechanizmy](ARCHITECTURE.md#implementacja-stage-07) · [Pakiet i polecenia właściciela](build/stage-07/MANUAL.md)
+Obie powłoki korzystają ze wspólnego odczytu tokenu, jawnych zakresów i inwentarza PackageManager. Po zmianie konta w UAC zapytania użytkownika wymagają właściwej sesji. W pierwszym pakiecie każde wykonane polecenie kończyło się przed zwróceniem kontekstu. [Trzy raporty i oryginalna odpowiedź błędu](validation/stage-07/owner-26300.10075/summary.json) [Nowe mechanizmy](ARCHITECTURE.md#implementacja-stage-07) · [Pakiet i polecenia właściciela](build/stage-07/MANUAL.md)
 
 ### Checkpoint dystrybucji Stage 07
 
@@ -138,6 +138,6 @@ Obie powłoki korzystają ze wspólnego odczytu tokenu, jawnych zakresów i inwe
 | Publikacja | Self-contained, 49 236 044 bajty. CI sprawdziło CRC i SHA-256 238 wpisów, w tym manifest i 237 plików. Statyczna kontrola objęła apphost i trzy assembly WuMgr. |
 | Dystrybucja | [Pakiet właściciela](https://github.com/iGom/wumgr/actions/runs/46430600862/artifacts/15384328268) · [Przebieg Actions](https://github.com/iGom/wumgr/actions/runs/46430600862) · [Wyniki, identyfikatory i digest opakowania Actions](validation/stage-07/results.json) |
 | SHA-256 wewnętrznego ZIP | `f572a660e55d99dcfa29161f3472d8b5a3f93569e84673e9ed8a4eb312646aa1` |
-| Walidacja Windows | `PENDING_MANUAL_VALIDATION` dla nowych prób N1. [Instrukcja](build/stage-07/MANUAL.md) · [Raporty CI bez binariów](validation/stage-07/ci-evidence.zip) |
+| Walidacja Windows | 0 PASS, 20 FAIL, 4 `PENDING_MANUAL_VALIDATION` w próbach skryptu. Osobne obserwacje TUI/UAC oczekują na wykonanie. [Instrukcja](build/stage-07/MANUAL.md) · [Raporty CI bez binariów](validation/stage-07/ci-evidence.zip) |
 
 Praca zatrzymana po implementacji Stage 07. Otwartą obserwację 13-r1-resource-metadata zachowano w planie Stage 08.

@@ -41,7 +41,7 @@
 | 04 | **Odebrano backend** na 26300.10075, 11/11 prób diagnostycznych i obserwacja właściciela w sprawdzanym zakresie. [Wyniki](validation/stage-04/results.json) |
 | 05 | **Odebrano w wykonanym zakresie.** 15/15 CLI i 6/6 TUI, 12 zgodnych hashy. [Dowody](validation/stage-05/owner-26300.10075/summary.json). [Jedna procedura odbioru](build/stage-05/MANUAL.md) |
 | 06 | Odebrano 13 pierwotnych PASS, 4/4 TUI i 3/3 prób poprawki. Poprawione trzy obszary odbioru to powiązania frameworków z rejestracją rodzica, projekcja PFN/produktu i izolacja dokładnej rewizji z zachowaniem całej odpowiedzi WUA. [Pakiet poprawki](build/stage-06/correction/MANUAL.md) |
-| 07 | Implementacja N1. Jeden zestaw właściciela obejmuje rolę tokenu, oba zakresy, inne SID, provisioning i zmianę konta po UAC. Próby Windows mają status `PENDING_MANUAL_VALIDATION`. [Procedura Stage 07](build/stage-07/MANUAL.md) |
+| 07 | Implementacja N1. Jeden zestaw właściciela obejmuje rolę tokenu, oba zakresy, inne SID, provisioning i zmianę konta po UAC. Pierwsze trzy przebiegi dały 20 FAIL przy inicjalizacji tokenu i 4 `PENDING_MANUAL_VALIDATION`. TUI oczekuje na próbę. [Wyniki pierwotne](validation/stage-07/owner-26300.10075/summary.json). [Procedura Stage 07](build/stage-07/MANUAL.md) |
 | 08 | Transfer, cache, podpis, odnowienie URL, eksport i instalacja (N2–N3). |
 | 09 | Zapis i odtworzenie polityk, usług, ukrycia i efekty CSP/GPO (N4, N6). |
 | 10 | Próby niezweryfikowanych mechanizmów na głównym LTSC/ReFS i w potrzebnych kontekstach kont. Inne woluminy według pytania technicznego. |

@@ -1,0 +1,100 @@
+{
+  "stage": 7,
+  "binarySource": "4f4f00150e78cefcedb2b1a75f910665dad77269",
+  "checkpoint": "1fecbce4d8ad536564d346ce9579cf10ddc35b3b",
+  "ciManifest": "original in ../ci-evidence.zip",
+  "apphostSha256": "429d8bebcb59e82a8d487bf13e5cd86d37a9c31630645e4ea7818cab09f88c06",
+  "apphostMatches": 3,
+  "originalOwnerCoreHashRecorded": false,
+  "environment": {
+    "build": "26300.10075",
+    "edition": "IoTEnterpriseS",
+    "systemVolume": "ReFS"
+  },
+  "scripted": {
+    "PASS": 0,
+    "FAIL": 20,
+    "PENDING_MANUAL_VALIDATION": 4
+  },
+  "distinctAccounts": 2,
+  "runs": [
+    {
+      "run": "results-context-20261130-232006-177",
+      "archiveSha256": "93ff5ef68197fecf8acf268a46dd15b5b5997a73fd55ff8b2112d62cbef93790",
+      "originalManualSha256": "efed01b367c6cdef3fdfe363eafdc3760ae4efb447887a71e86859f85f0f8ee2",
+      "publicManual": "results-context-20261130-232006-177.json",
+      "scripted": {
+        "FAIL": 6,
+        "PENDING_MANUAL_VALIDATION": 2
+      },
+      "stdoutFiles": [
+        "apps-both.stdout.json",
+        "foreign-token.stdout.json",
+        "provisioned.stdout.json",
+        "token.stdout.json",
+        "updates-both.stdout.json",
+        "users.stdout.json"
+      ],
+      "emptyStderrFiles": 6,
+      "interactiveRowsPending": 3
+    },
+    {
+      "run": "results-context-20261130-232902-167",
+      "archiveSha256": "1ba64a9898bb85b84e6de0a727bd9bd4ce6780ebbd1c8ddbca1b06b2090529ae",
+      "originalManualSha256": "4951fc39892763c048a7834c80f6c45633ade60d719170fb45897f4e05529cf9",
+      "publicManual": "results-context-20261130-232902-167.json",
+      "scripted": {
+        "FAIL": 7,
+        "PENDING_MANUAL_VALIDATION": 1
+      },
+      "stdoutFiles": [
+        "apps-both.stdout.json",
+        "foreign-token.stdout.json",
+        "other-registration.stdout.json",
+        "provisioned.stdout.json",
+        "token.stdout.json",
+        "updates-both.stdout.json",
+        "users.stdout.json"
+      ],
+      "emptyStderrFiles": 7,
+      "interactiveRowsPending": 3
+    },
+    {
+      "run": "results-context-20261130-233003-113",
+      "archiveSha256": "000e21bbb59e1a4341656c1165a035426ed63707627bb4c3d53e27ef3f4dc596",
+      "originalManualSha256": "473cc86d975d59bcf091e831608b2411684b69cfed89f4605fcb7c80a61ca5dc",
+      "publicManual": "results-context-20261130-233003-113.json",
+      "scripted": {
+        "FAIL": 7,
+        "PENDING_MANUAL_VALIDATION": 1
+      },
+      "stdoutFiles": [
+        "apps-both.stdout.json",
+        "foreign-token.stdout.json",
+        "other-registration.stdout.json",
+        "provisioned.stdout.json",
+        "token.stdout.json",
+        "updates-both.stdout.json",
+        "users.stdout.json"
+      ],
+      "emptyStderrFiles": 7,
+      "interactiveRowsPending": 3
+    }
+  ],
+  "commonReply": {
+    "file": "common.stdout.json",
+    "originalSha256": "a4112f9856b9c28661c7e71b56e43e8e317f4e4ef58ecd2244a80bf7cdf56f35",
+    "occurrences": 20,
+    "contextPresent": false
+  },
+  "interactive": {
+    "file": "interactive.csv",
+    "originalSha256": "7bdd677f5cef96f9d40c954da41c438889599f5462eaa9238d345acf84184c7e",
+    "distinctChecks": 3,
+    "runsWithUnfilledCsv": 3,
+    "status": "PENDING_MANUAL_VALIDATION",
+    "includedInScriptedTotal": false
+  },
+  "interpretation": "All invocations failed before returning a session context. The reports do not establish a token elevation type, a WUA/DCAT provider failure, or an AppX state. The script independently observed active administrator membership in one run.",
+  "privacy": "Both actor SIDs were replaced consistently in the three public manuals; original archive and manual digests retained. Shared stdout and interactive.csv are the original bytes."
+}

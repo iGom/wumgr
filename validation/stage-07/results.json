@@ -1,7 +1,7 @@
 {
   "stage": 7,
   "status": "IMPLEMENTED",
-  "manualStatus": "PENDING_MANUAL_VALIDATION",
+  "manualStatus": "FAIL",
   "stage06Acceptance": "09ea0fa12f1da9e5ddb1653a187eb95021027723",
   "ci": {
     "id": 46430600862,
@@ -75,6 +75,13 @@
       "uac-same-sid": "PENDING_MANUAL_VALIDATION",
       "uac-other-sid": "PENDING_MANUAL_VALIDATION",
       "system-current-user": "PENDING_MANUAL_VALIDATION"
-    }
+    },
+    "originalResults": "owner-26300.10075/summary.json",
+    "scripted": {
+      "PASS": 0,
+      "FAIL": 20,
+      "PENDING_MANUAL_VALIDATION": 4
+    },
+    "note": "The original case catalogue below lists functional criteria still awaiting a successful token startup; historical executed outcomes are recorded per run."
   }
 }

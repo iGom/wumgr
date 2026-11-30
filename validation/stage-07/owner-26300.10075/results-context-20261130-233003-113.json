@@ -1,0 +1,56 @@
+{
+  "stage": 7,
+  "profile": "stage07-user-context",
+  "source": "4f4f00150e78cefcedb2b1a75f910665dad77269",
+  "utc": "2026-11-30T23:30:03.1258291+00:00",
+  "build": "26300.10075",
+  "edition": "IoTEnterpriseS",
+  "filesystem": "ReFS",
+  "actorSid": "S-1-5-21-100-200-300-1002",
+  "otherSid": "S-1-5-21-100-200-300-1001",
+  "administrator": true,
+  "sessionId": 3,
+  "executableSha256": "429D8BEBCB59E82A8D487BF13E5CD86D37A9C31630645E4EA7818CAB09F88C06",
+  "results": [
+    {
+      "name": "token",
+      "result": "FAIL",
+      "detail": "Expected 0, got 1 (error): Access is denied."
+    },
+    {
+      "name": "wua-native-scopes",
+      "result": "FAIL",
+      "detail": "Expected 0, got 1 (error): Access is denied."
+    },
+    {
+      "name": "dcat-native-scopes",
+      "result": "FAIL",
+      "detail": "Expected 0, got 1 (error): Access is denied."
+    },
+    {
+      "name": "expected-user-guard",
+      "result": "FAIL",
+      "detail": "Expected 3, got 1 (error): Access is denied."
+    },
+    {
+      "name": "explicit-other-registration",
+      "result": "FAIL",
+      "detail": "Expected 0, got 1 (error): Access is denied."
+    },
+    {
+      "name": "package-user-states",
+      "result": "FAIL",
+      "detail": "Expected 0, got 1 (error): Access is denied."
+    },
+    {
+      "name": "staged-positive",
+      "result": "PENDING_MANUAL_VALIDATION",
+      "detail": "No positive staged row with this token."
+    },
+    {
+      "name": "machine-provisioning",
+      "result": "FAIL",
+      "detail": "Expected 0, got 1 (error): Access is denied."
+    }
+  ]
+}
