@@ -1,5 +1,7 @@
 # WuMgr · punkt wznowienia
 
+**Stage 06 obejmuje natywny katalog DCAT i bieżące rejestracje AppX/MSIX. Próby nowego produktu na LTSC/ReFS mają status `PENDING_MANUAL_VALIDATION`.**
+
 **Stage 05 zakończony implementacyjnie w `feature/stage-05`. Windows CI i jednostkowe 29/29 PASS, właściciel odebrał 15/15 prób CLI i 6/6 obserwacji TUI na 26300.10075 z systemowym ReFS. Backend Stage 04 odebrano po 11/11 próbach na LTSC/ReFS. Stage 03 odebrano na 26300.10075.** Punkty wejścia to [checkpoint Stage 02](https://github.com/iGom/wumgr/commit/0ca0c1e6c76aa9e45a06d95a997dee8a5fb5e004) i [decyzja architektoniczna 0eaba9e](https://github.com/iGom/wumgr/commit/0eaba9ef306af2a0a1978d279a9661704c08aa55).
 
 | Element | Trwały punkt odniesienia |
@@ -92,4 +94,13 @@ Punktem wejścia jest [odbiór backendu b3ec6f5](https://github.com/iGom/wumgr/c
 
 Właściciel odebrał Stage 05 w zakresie wykonanych prób. Dla źródeł `7d28c96` i checkpointu `19c6a9e` pasuje 12/12 hashy. Na głównym kliencie, zwykłym tokenie i systemowym ReFS uzyskano 15/15 PASS dla CLI oraz 6/6 PASS dla TUI. Obserwacja odświeżenia potwierdza zakończony skan, postęp i log. Przerwanie skanu oraz mutacje pozostają oddzielnymi przypadkami. [Raport](validation/stage-05/owner-26300.10075/summary.json) · [Oryginalny arkusz TUI](validation/stage-05/owner-26300.10075/tui.csv)
 
-Ostatnia poprawka obejmuje ciche instalacje w automatyzacji, odseparowanie odziedziczonych strumieni procesów i jednoznaczność wersji urządzeń. Kolejnym etapem przewidzianym w roadmapie jest Stage 06. Jego podstawą pozostaje istniejący raport R1 z tożsamością, grafem i hashami pakietów. W tym checkpoincie zapisano interfejs dostępności Applications.
+Ostatnia poprawka obejmuje ciche instalacje w automatyzacji, odseparowanie odziedziczonych strumieni procesów i jednoznaczność wersji urządzeń. Punktem wejścia do Stage 06 jest odbiór Stage 05. Jego podstawą pozostaje istniejący raport R1 z tożsamością, grafem i hashami pakietów. W tym checkpoincie zapisano interfejs dostępności Applications.
+
+
+## Stage 06 · Native DCAT and AppX/MSIX
+
+Gałąź `feature/stage-06` wywodzi się z [checkpointu 19c6a9e](https://github.com/iGom/wumgr/commit/19c6a9ed7f20a4f92e468a1c819f8343d50f697c) przez [odbiór 03e7abe](https://github.com/iGom/wumgr/commit/03e7abe19037498765628d8fb29a2d00d76f8784). Na tym kliencie właściciel wykazał 15/15 CLI i 6/6 TUI dla binariów Stage 05. Oryginalny wypełniony [tui.csv](validation/stage-05/owner-26300.10075/tui.csv) pozostaje częścią dowodów.
+
+Stage 06 dodaje odczyt bieżących rejestracji, natywny DCAT online i z lokalnych metadanych, rekurencyjny graf z rozróżnieniem rewizji, typów, zależności i znanych identyfikatorów. CLI i TUI korzystają z jednego backendu. [Architektura](ARCHITECTURE.md#implementacja-stage-06) · [Polecenia](build/stage-06/CLI.md)
+
+Właściciel wykonuje jeden [pakiet diagnostyczny](build/stage-06/MANUAL.md). Nowe obserwacje WUA, WinRT i obu terminali mają status `PENDING_MANUAL_VALIDATION`. Stage 07 obejmie konteksty maszynowe, użytkowników i provisioning. Stage 08 obejmie transfer, odnowienie, eksport i instalację pakietów.

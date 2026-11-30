@@ -8,14 +8,16 @@ This branch builds the x64 terminal edition for Windows 11 24H2 / LTSC 2024 and 
 .\app\wumgr.exe
 .\app\wumgr.exe sources list --json
 .\app\wumgr.exe drivers list --cached --sort available --desc
+.\app\wumgr.exe apps list --json
+.\app\wumgr.exe apps search --local --product-id 9MWPM2CQNLHN --json
 ```
 
-[Commands and keyboard controls](build/stage-05/CLI.md) · [Stage 05 owner validation](build/stage-05/MANUAL.md) · [Build checkpoints and binaries](RESUME.md) · [Compatibility and measured results](COMPATIBILITY.md)
+[Commands and keyboard controls](build/stage-06/CLI.md) · [Stage 06 owner validation](build/stage-06/MANUAL.md) · [Build checkpoints and binaries](RESUME.md) · [Compatibility and measured results](COMPATIBILITY.md)
 
 Build the portable kit from the repository root with PowerShell 7 and .NET SDK 11.0.100 on Windows x64.
 
 ```powershell
-.\build\stage-05\Build.ps1
+.\build\stage-06\Build.ps1
 ```
 
 ## Original WuMgr

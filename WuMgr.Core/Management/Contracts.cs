@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using WuMgr.Core.Applications;
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -46,11 +47,13 @@ public enum ActionId
     Elevate,
     Export,
     Renew,
-    RestorePolicy
+    RestorePolicy,
+    AppGraph
 }
 
 public sealed record Request(ActionId Action, Section Section = Section.Overview)
 {
+    public DcatOptions Apps { get; init; } = DcatOptions.All;
     public string[] Ids { get; init; } = [];
     public string? Name { get; init; }
     public string? Value { get; init; }
@@ -75,6 +78,8 @@ public sealed record Request(ActionId Action, Section Section = Section.Overview
 public sealed record Reply(int ExitCode, string Code, string Message, object? Data = null, bool RebootRequired = false)
 {
     public int SchemaVersion => 1;
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ApplicationObservation? Applications { get; init; }
     public OperationResult? Operation { get; init; }
 
     public static Reply Ok(object? data, string message = "") => new(0, "ok", message, data);
@@ -155,6 +160,13 @@ public static class OfferKey
 
 public sealed record ViewRow(string Id, string Title, string State, string? Kind = null, string? Source = null, string? KB = null, DateTime? Date = null, decimal? Size = null, string? CurrentVersion = null, string? AvailableVersion = null, string? Context = null, string? Rule = null, bool Downloaded = false, string? VersionSource = null)
 {
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Family { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? ProductId { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Role { get; init; }
+    [JsonIgnore] public object? AppDetail { get; init; }
     [JsonIgnore]
     public MsUpdate? Update { get; init; }
 }
@@ -201,7 +213,7 @@ public static class InventoryView
         if (!SortKeys.Contains(sort, StringComparer.OrdinalIgnoreCase))
             throw new ArgumentException("Unknown sort field: " + sort);
         var terms = filter.Split(' ', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
-        rows = rows.Where(r => terms.All(t => new[] { r.Title, r.KB, r.State, r.Kind, r.Source, r.Context, r.Id, r.CurrentVersion, r.AvailableVersion, r.Update?.Category, r.Rule }.Any(s => s?.Contains(t, StringComparison.OrdinalIgnoreCase) == true)));
+        rows = rows.Where(r => terms.All(t => new[] { r.Title, r.KB, r.State, r.Kind, r.Source, r.Context, r.Id, r.Family, r.ProductId, r.Role, r.CurrentVersion, r.AvailableVersion, r.Update?.Category, r.Rule }.Any(s => s?.Contains(t, StringComparison.OrdinalIgnoreCase) == true)));
         IOrderedEnumerable<ViewRow> Order<T>(Func<ViewRow, T> key) => descending ? rows.OrderByDescending(key) : rows.OrderBy(key);
         static Version? AsVersion(string? value) => Version.TryParse(value, out var v) ? v : null;
         var ordered = (sort.ToLowerInvariant() switch

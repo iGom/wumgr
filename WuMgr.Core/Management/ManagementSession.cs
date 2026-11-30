@@ -1,3 +1,4 @@
+using WuMgr.Core.Applications;
 using System.Collections.Immutable;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
@@ -13,6 +14,7 @@ public sealed class ManagementSession : IAsyncDisposable
     private bool cacheLoaded;
     private bool searched;
     private readonly SemaphoreSlim serial = new(1, 1);
+    private ApplicationReader? applications;
     private string? lastScan;
     private bool historyNeedsRefresh;
     public ManagementSession(string? workspace)
@@ -32,7 +34,21 @@ public sealed class ManagementSession : IAsyncDisposable
         if (r.Action == ActionId.RestorePolicy)
             return Reply.Unavailable("stage09", "Exact restoration of previous managed policy values is scheduled for Stage 09. Existing controls support their documented defaults.");
         if (r.Section == Section.Applications)
-            return Reply.Unavailable("stage06", "AppX inventory and native DCAT package discovery are scheduled for Stage 06.");
+        {
+            if (r.Action is not (ActionId.List or ActionId.Search or ActionId.Show or ActionId.AppGraph))
+                return Reply.Unavailable("app_action_unavailable", "Application discovery is read-only in this stage.");
+            if (r.Source != null || r.Offline || r.RefreshCab || r.Manual || r.AcceptEula ||
+                (r.Local || r.Superseded || r.Apps.HasSelector || r.Apps.Revision != null) && r.Action != ActionId.Search ||
+                r.Cached && r.Action == ActionId.Search)
+                return Reply.Invalid("Application search uses the native DCAT service; --local selects its local WUA metadata.");
+            if (r.Action is ActionId.AppGraph or ActionId.Show && (r.Filter.Length != 0 || r.Sort != "title" || r.Descending || r.Group))
+                return Reply.Invalid("Row filters and sorting apply to apps list and apps search.");
+            try { ApplicationCatalog.Plan(r.Apps, r.Local, r.Superseded); }
+            catch (UnknownProductException e) { return Reply.Unavailable("product_mapping_unknown", e.Message); }
+            catch (ArgumentException e) { return Reply.Invalid(e.Message); }
+        }
+        else if (r.Apps.HasSelector || r.Apps.Revision.HasValue || r.Action == ActionId.AppGraph)
+            return Reply.Invalid("DCAT selectors apply to apps search.");
         if (IsUpdateAction(r.Action))
         {
             if (r.Ids.Length == 0)
@@ -45,6 +61,10 @@ public sealed class ManagementSession : IAsyncDisposable
                 keys.Add(key);
             }
 
+            if (keys.Any(k => ApplicationCatalog.Equal(k.Service, ApplicationCatalog.Service) && k.Scope == ApplicationCatalog.Scope))
+                return r.Action is ActionId.Hide or ActionId.Unhide
+                    ? Reply.Unavailable("stage09", "Per-offer application controls are scheduled for Stage 09.")
+                    : Reply.Unavailable("stage08", "Transfer and installation of DCAT offers are scheduled for Stage 08.");
             if (keys.Select(x => x.Service).Distinct().Count() != 1 || keys.Select(x => x.UserSid).Distinct().Count() != 1 || keys.Select(x => x.Scope).Distinct().Count() != 1)
                 return Reply.Invalid("All selected revisions must use one source and user scope.");
         }
@@ -85,6 +105,12 @@ public sealed class ManagementSession : IAsyncDisposable
         var problem = Check(r);
         if (problem != null)
             return problem;
+        if (r.Section == Section.Applications)
+        {
+            var search = r.Action == ActionId.Search ? ApplicationCatalog.Plan(r.Apps, r.Local, r.Superseded) : null;
+            return Reply.Ok(new {action = r.Action, section = r.Section, scope = ApplicationCatalog.Scope, search,
+                readsPackages = r.Action == ActionId.List && !r.Cached || search != null, transfersPayloads = false}, "Plan");
+        }
         string[] steps = r.Action switch
         {
             ActionId.Install => ["Resolve the exact revisions in the caller's context", r.Manual ? "Download all manual payloads" : "Download required WUA payloads", r.Manual ? "Run the original package installers" : "Install selected revisions"],
@@ -106,7 +132,7 @@ public sealed class ManagementSession : IAsyncDisposable
         var plan = Plan(r);
         if (plan.ExitCode != 0)
             return plan;
-        var config = r.Action is ActionId.Search or ActionId.BackgroundScan ? Workspace.Scan(r) : null;
+        var config = r.Section != Section.Applications && r.Action is (ActionId.Search or ActionId.BackgroundScan) ? Workspace.Scan(r) : null;
         return plan with
         {
             Data = new
@@ -171,6 +197,11 @@ public sealed class ManagementSession : IAsyncDisposable
                 return error;
             if (r.DryRun)
                 return Describe(r);
+            if (r.Section == Section.Applications)
+            {
+                applications ??= new ApplicationReader(Workspace.Root, Caller.Sid);
+                return await Task.Run(() => applications.Execute(r, progress, token), token).ConfigureAwait(false);
+            }
             if (IsChange(r) && !r.Confirmed)
                 return new(2, "confirmation_required", "Confirm the complete operation.", Describe(r).Data);
             if ((NeedsAdmin(r) || (r.Action is (ActionId.Search or ActionId.BackgroundScan) && Workspace.Scan(r).OfflineCab)) && !Caller.Administrator)

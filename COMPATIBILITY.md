@@ -62,6 +62,17 @@ Głównym środowiskiem projektu jest zmodyfikowany Windows 11 IoT Enterprise LT
 
 [Pomiar właściciela](validation/stage-03/owner-26300.10075/manual.json) · [20 kroków](validation/stage-03/owner-26300.10075/probe.json) · [Log aplikacji](validation/stage-03/owner-26300.10075/application.txt) · [Weryfikacja i sumy](validation/stage-03/results.json)
 
+## Stage 06 · natywne aplikacje na głównym LTSC/ReFS
+
+| Funkcja | Dowód i status |
+|---|---|
+| Referencyjny APPXBUNDLE Gaming Services 39.119.20001.0, konto XboxTest | Historyczny pomiar R1 potwierdza trzy konkretne rewizje, frameworki oraz tożsamość archiwum i mapy. [Dokładne identyfikatory](#przypadek-referencyjny-dcat) |
+| Inwentarz zarejestrowanych aplikacji, frameworków, zależności i PFN przez nowy produkt | `PENDING_MANUAL_VALIDATION` na zmodyfikowanym LTSC x64 bez obu aplikacji Store, z C: na ReFS. Jedna procedura porównuje rejestracje tego samego SID i maski typów. |
+| WUA CurrentUserOnly online i z lokalnych metadanych, graf i szczegóły w CLI/TUI | `PENDING_MANUAL_VALIDATION` dla binariów Stage 06. Osobno zapisać sukces zapytania, dostępność konkretnej rewizji i obserwację klawiatury. |
+| Inne konta, staged/provisioned i operacje transferu | Osobne przypadki Stage 07 i 08. Podstawa platformy i próg CA1416 pozostają na 10.0.26100.0. |
+
+[Pakiet prób właściciela](build/stage-06/MANUAL.md) · [Kontrakty CLI i TUI](build/stage-06/CLI.md)
+
 ## Stage 05 · terminal
 
 | Przypadek | Główne środowisko i zakres |

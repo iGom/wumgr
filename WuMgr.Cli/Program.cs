@@ -98,20 +98,35 @@ internal static class Program
             return reply.ExitCode;
         }
 
+        if (reply.Applications is {} observation)
+            foreach (var issue in observation.Issues)
+                Console.Error.WriteLine(Plain($"{issue.Component} {issue.Update?.UpdateId}: {issue.Message}"));
         var stream = reply.ExitCode == 0 ? Console.Out : Console.Error;
-        if (reply.Data is IReadOnlyList<ViewRow> rows && reply.ExitCode == 0)
+        if (reply.Data is IReadOnlyList<ViewRow> rows && (reply.ExitCode == 0 || reply.Applications != null && reply.ExitCode == 5))
         {
             if (Console.IsOutputRedirected)
             {
-                stream.WriteLine("ID\tTitle\tState\tSource\tCurrent\tAvailable");
+                string[] header = ["ID", "Title", "State", "Source", "Current", "Available"];
+                if (reply.Applications != null) header = [.. header, "Kind", "Role", "PFN", "ProductId"];
+                Console.Out.WriteLine(string.Join('\t', header));
                 foreach (var r in rows)
-                    stream.WriteLine(string.Join('\t', new[] { r.Id, r.Title, r.State, r.Source, r.CurrentVersion, r.AvailableVersion }.Select(v => Plain(v ?? ""))));
+                {
+                    string?[] cells = [r.Id, r.Title, r.State, r.Source, r.CurrentVersion, r.AvailableVersion];
+                    if (reply.Applications != null) cells = [.. cells, r.Kind, r.Role, r.Family, r.ProductId];
+                    Console.Out.WriteLine(string.Join('\t', cells.Select(v => Plain(v ?? ""))));
+                }
             }
             else
             {
-                var table = new Table().Border(TableBorder.Rounded).AddColumn("Title").AddColumn("State").AddColumn("Current").AddColumn("Available").AddColumn("ID");
+                var table = new Table().Border(TableBorder.Rounded).AddColumn("Title").AddColumn("State").AddColumn("Current").AddColumn("Available");
+                if (reply.Applications != null) table.AddColumn("Kind / role");
+                table.AddColumn("ID");
                 foreach (var r in rows)
-                    table.AddRow(new[] { r.Title, r.State, r.CurrentVersion ?? "—", r.AvailableVersion ?? "—", r.Id }.Select(v => Markup.Escape(Plain(v))).ToArray());
+                {
+                    string[] cells = [r.Title, r.State, r.CurrentVersion ?? "—", r.AvailableVersion ?? "—"];
+                    if (reply.Applications != null) cells = [.. cells, r.Role ?? r.Kind ?? "—"];
+                    table.AddRow(cells.Append(r.Id).Select(v => Markup.Escape(Plain(v))).ToArray());
+                }
                 AnsiConsole.Write(table);
             }
         }

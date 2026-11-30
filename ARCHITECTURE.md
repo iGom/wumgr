@@ -1,6 +1,6 @@
 # WuMgr · architektura docelowa
 
-**Decyzje projektowe Stage 01.** Użytkownik uruchamia jeden program `wumgr.exe`. Bez argumentów otwiera się TUI. Argumenty wybierają CLI, również dla `--help` i poleceń automatyzacji. Wspólny backend tworzy ten sam plan operacji, dobiera kontekst Windows i zwraca ten sam wynik dla obu interfejsów. Zakres dostępny w Stage 05 opisano poniżej. Szczegółowe kontrakty DCAT, AppX/MSIX i CSP dotyczą dalszych etapów.
+**Decyzje projektowe Stage 01.** Użytkownik uruchamia jeden program `wumgr.exe`. Bez argumentów otwiera się TUI. Argumenty wybierają CLI, również dla `--help` i poleceń automatyzacji. Wspólny backend tworzy ten sam plan operacji, dobiera kontekst Windows i zwraca ten sam wynik dla obu interfejsów. Implementacja obejmuje terminale Stage 05 i mechanizmy odczytu aplikacji Stage 06. Rozszerzenia kontekstu, transfery i CSP opisano zgodnie z etapami 07–09.
 
 ## Projekty i granice zależności
 
@@ -11,6 +11,14 @@
 | `WuMgr.Core` | Kontrakty, przypadki użycia, modele, WUA/DCAT, AppX, polityki, archiwum, konfiguracja, diagnostyka oraz kontrola uprawnień. | BCL i interfejsy Windows. Biblioteki renderujące oraz Dispatcher pozostają w warstwie prezentacji lub w historycznej wersji referencyjnej. |
 | `WuMgr.Tests` | Wykonywalna diagnostyka Windows dla właściciela. Odbiór procesów CLI/TUI używa opublikowanego produktu i skryptu Stage 05. | Projekty produkcyjne stosownie do rodzaju testu. Projekt diagnostyczny jest budowany oddzielnie od pakietu CLI/TUI. |
 | `WuMgr.UnitTests` | Jednostkowe testy modeli, cache, planowania i transferów z kontrolowanymi danymi. | Core. Dozwolony, jawnie wskazany zestaw automatyczny. |
+
+## Implementacja Stage 06
+
+CLI i TUI przekazują żądania sekcji Applications do tej samej instancji `ManagementSession`. `ApplicationReader` uruchamia natywne odczyty poza wątkiem UI. Dla katalogu ustawia źródło DCAT przez `ssOthers`, zakres przez `IUpdateSearcher3.SearchScope` i inicjuje anulowalny `BeginSearch`. Weryfikuje obecność zarejestrowanej usługi. Dla lokalnych rejestracji wywołuje `PackageManager.FindPackagesForUserWithPackageTypes` z pustym SID oznaczającym konto procesu, następnie pobiera tożsamości i zależności. Odczyt obejmuje main, framework, resource, bundle i optional. Projekcję WinRT dostarcza zestaw Windows SDK przypięty w Stage 03. [Kod dostawców](WuMgr.Core/Applications/NativeCatalog.cs)
+
+Iteracyjne przejście `BundledUpdates` zachowuje wiele krawędzi do wspólnego dziecka, cykle, korzenie i różne rewizje. Obecność zasobu na rodzicu pozwala kontynuować przejście do dzieci. Klasyfikacja podaje przesłankę przy każdym węźle i relacji. Dla R1 podstawą są dokładne ID i rewizje z raportu. Dla pozostałych ofert używane są pełne nazwy, zgodne rodziny, topologia i rodzaj wdrożenia. Niewystarczające metadane dają rolę Unknown. Znane powiązanie Product ID prowadzi do kategorii Gaming Services. Typ zainstalowanego pakietu, rola węzła i zależność są oddzielnymi polami. [Projekcja grafu](WuMgr.Core/Applications/ApplicationView.cs) · [Dane referencyjne R1](WuMgr.UnitTests/fixtures/gaming-services-r1.json)
+
+Inwentarz i ostatni graf mają osobne, wersjonowane migawki w `Applications/<SID>/`, obie daty pomiaru i atomowy zapis z kontrolą generacji. Pełne ID ofert zawierają także usługę, rewizję i zakres. Szczegóły zachowują przychodzące i wychodzące krawędzie. Pole zasobu zapisuje host i identyfikator pliku. Podpisane parametry URL są pomijane. Ukończona odpowiedź częściowa ma listę problemów i kod 5. Nieudane zapytanie zachowuje poprzednią obserwację katalogu. [Polecenia, klawisze i schemat odpowiedzi](build/stage-06/CLI.md)
 
 ## Implementacja Stage 05
 

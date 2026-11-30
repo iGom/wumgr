@@ -8,6 +8,7 @@ using Terminal.Gui.ViewBase;
 using Terminal.Gui.Views;
 using WuMgr.Core;
 using WuMgr.Core.Management;
+using WuMgr.Core.Applications;
 
 namespace WuMgr.Tui;
 public static class TerminalUi
@@ -35,7 +36,7 @@ public static class TerminalUi
     }
 }
 
-internal sealed class ManagerScreen : IDisposable
+internal sealed partial class ManagerScreen : IDisposable
 {
     private static readonly (Section Id, string Name)[] Sections = [(Section.Overview, "Overview"), (Section.Updates, "Windows Updates"), (Section.Drivers, "Drivers"), (Section.Applications, "Applications"), (Section.Installed, "Installed"), (Section.Hidden, "Hidden"), (Section.History, "History"), (Section.Policies, "Policies"), (Section.Settings, "Settings")];
     private readonly IApplication app;
@@ -51,6 +52,9 @@ internal sealed class ManagerScreen : IDisposable
     private readonly ProgressBar total = new(), item = new();
     private readonly Dictionary<Section, IReadOnlyList<ViewRow>> pages = [];
     private readonly OfferSelection selected = new();
+    private readonly OfferSelection appSelection = new();
+    private OfferSelection ActiveSelection => section == Section.Applications ? appSelection : selected;
+    private Request appPage = new(ActionId.List, Section.Applications);
     private readonly HashSet<string> rulesApplied = [];
     private IReadOnlyList<ViewRow> visible = [];
     private Section section = Section.Overview;
@@ -220,13 +224,18 @@ internal sealed class ManagerScreen : IDisposable
         {
             Source = HasRows && source.Length > 0 ? source : null
         };
+        if (desired == Section.Applications)
+        {
+            if (!refresh && pages.ContainsKey(desired)) { Render(); return; }
+            req = appPage;
+        }
         Run(req, reply =>
         {
             pages[desired] = reply.Data is IReadOnlyList<ViewRow> rows ? rows : [];
             foreach (var row in pages[desired])
                 if (row.Update?.Identity != null && rulesApplied.Add(row.Id) && row.Rule?.Split(", ").Any(r => r is "Select" or "Remove") == true)
                     selected.Add(row);
-            if (refresh && reply.ExitCode is 0 or 5)
+            if (refresh && desired != Section.Applications && reply.ExitCode is 0 or 5)
                 foreach (var key in new[]
                 {
                     Section.Updates,
@@ -248,7 +257,7 @@ internal sealed class ManagerScreen : IDisposable
         var currentId = Current?.Id;
         var rows = pages.GetValueOrDefault(section) ?? [];
         visible = InventoryView.Arrange(rows, filter.Text ?? "", sort, descending, grouped);
-        table.Table = new Grid(visible, selected, narrow, medium, grouped);
+        table.Table = new Grid(visible, ActiveSelection, narrow, medium, grouped, section == Section.Applications);
         table.Style.GetOrCreateColumnStyle(0).MaxWidth = 3;
         table.Style.GetOrCreateColumnStyle(1).MaxWidth = Math.Max(15, window.Viewport.Width / (narrow ? 2 : 3));
         if (visible.Count > 0)
@@ -260,14 +269,16 @@ internal sealed class ManagerScreen : IDisposable
         heading.Text = $"{SectionName(section, Sections.First(s => s.Id == section).Name)}   {visible.Count}/{rows.Count}   {sort} {(descending ? "↓" : "↑")}";
         if (work == null)
             status.Text = lastMessage.Length == 0 ? "Ready" : Safe(lastMessage);
-        badge.Text = $"{selected.Count} selected   Source: {(source.Length == 0 ? backend.Workspace.Get("source") : source)}   Space selects · Enter shows details";
+        string provider = section == Section.Applications ? (appPage.Action == ActionId.List ? "PackageManager" : "DCAT · CurrentUserOnly")
+            : source.Length == 0 ? backend.Workspace.Get("source") : source;
+        badge.Text = $"{ActiveSelection.Count} selected   Source: {provider}   Space selects · Enter shows details";
     }
 
     private void Toggle()
     {
-        if (Current is not { Update.Identity: not null } row)
+        if (Current is not {} row || !OfferSelection.CanSelect(row))
             return;
-        selected.Toggle(row);
+        ActiveSelection.Toggle(row);
         Render();
     }
 
@@ -276,7 +287,7 @@ internal sealed class ManagerScreen : IDisposable
         if (closing || app.TopRunnable != window)
             return;
         if (key == Key.F1)
-            Note("Keyboard", "Tab / Shift+Tab: move focus\nF2: sections    Ctrl+F: filter    F3: sort and direction    Ctrl+G: group by category\nSpace: select one    Ctrl+A: select visible    Ctrl+D: clear selection\nEnter: full package or policy details    Ctrl+C: copy record ID\nF4: choose source    F5: refresh this section    F6: operations\nF8: last result and log    F9: cancel    F10: quit");
+            Note("Keyboard", "Tab / Shift+Tab: move focus\nF2: sections    Ctrl+F: filter    F3: sort and direction    Ctrl+G: group by category\nSpace: select one    Ctrl+A: select visible    Ctrl+D: clear selection\nEnter: full package or policy details    Ctrl+C: copy record ID\nF4: choose source or application query    F5: refresh this section    F6: operations\nF8: last result and log    F9: cancel    F10: quit");
         else if (key == Key.F2)
         {
             int i = Choose("Sections", Sections.Select(s => SectionName(s.Id, s.Name)).ToArray());
@@ -303,6 +314,8 @@ internal sealed class ManagerScreen : IDisposable
             grouped = !grouped;
             Render();
         }
+        else if (key == Key.F4 && section == Section.Applications)
+            ChooseCatalogSearch();
         else if (key == Key.F4)
             PickSource();
         else if (key == Key.F5)
@@ -327,17 +340,20 @@ internal sealed class ManagerScreen : IDisposable
             Toggle();
         else if (key == Key.A.WithCtrl && table.HasFocus)
         {
-            foreach (var r in visible.Where(r => r.Update?.Identity != null))
-                selected.Add(r);
+            foreach (var r in visible.Where(OfferSelection.CanSelect))
+                ActiveSelection.Add(r);
             Render();
         }
         else if (key == Key.D.WithCtrl && table.HasFocus)
         {
-            selected.Clear();
+            ActiveSelection.Clear();
             Render();
         }
         else if (key == Key.C.WithCtrl && table.HasFocus && Current != null)
             Copy(Current.Id);
+        else if (key == Key.Enter && table.HasFocus && section == Section.Applications && Current is {} app)
+            Run(new Request(ActionId.Show, section) { Ids = [app.Id] }, result =>
+                Note(app.Title, JsonSerializer.Serialize(result, OutputFormat.Pretty)), operation: false);
         else if (key == Key.Enter && table.HasFocus && Current is { } row)
             Note(row.Title, JsonSerializer.Serialize(new { row, details = row.Update }, OutputFormat.Pretty));
         else
@@ -650,6 +666,15 @@ internal sealed class ManagerScreen : IDisposable
             Add("Refresh CAB and scan", () => Apply(new(ActionId.Search, section) { Offline = true, RefreshCab = true }));
         }
 
+        if (section == Section.Applications)
+        {
+            Add("Registered AppX/MSIX packages", () => SetAppPage(new(ActionId.List, section)));
+            Add("Search DCAT for the current user", ChooseCatalogSearch);
+            Add("Browse last DCAT graph", BrowseCatalog);
+            Add("Saved package inventory", () => SetAppPage(new Request(ActionId.List, section) { Cached = true }));
+            Add("Selected application records", () => Note("Selection",
+                string.Join(Environment.NewLine, appSelection.Ids.Select(id => appSelection.Title(id) + "  " + id))));
+        }
         if (HasRows || section == Section.Applications)
         {
             Add("Export original package · Stage 08", () => Apply(new(ActionId.Export, section)));
@@ -748,9 +773,9 @@ internal sealed class ManagerScreen : IDisposable
         }
     }
 
-    private sealed class Grid(IReadOnlyList<ViewRow> rows, OfferSelection selected, bool narrow, bool medium, bool grouped) : ITableSource
+    private sealed class Grid(IReadOnlyList<ViewRow> rows, OfferSelection selected, bool narrow, bool medium, bool grouped, bool apps) : ITableSource
     {
-        public string[] ColumnNames { get; } = narrow ? ["✓", "Title", "State"] : medium ? ["✓", "Title", "State", "Current", "Available", "KB"] : ["✓", "Title", "State", "Current", "Available", "KB", "Source", "Context", "Rule"];
+        public string[] ColumnNames { get; } = narrow ? ["✓", "Title", "State"] : medium ? ["✓", "Title", "State", "Current", "Available", apps ? "Kind / role" : "KB"] : ["✓", "Title", "State", "Current", "Available", apps ? "Kind / role" : "KB", "Source", "Context", apps ? "Family" : "Rule"];
         public int Columns => ColumnNames.Length;
         public int Rows => rows.Count;
 
@@ -766,10 +791,10 @@ internal sealed class ManagerScreen : IDisposable
                     2 => r.State + (r.Downloaded ? " · downloaded" : "") + (r.Rule?.Contains("BlackList") == true ? " · BlackList" : ""),
                     3 => r.CurrentVersion ?? "—",
                     4 => r.AvailableVersion ?? "—",
-                    5 => r.KB ?? "—",
+                    5 => apps ? r.Role ?? r.Kind ?? "—" : r.KB ?? "—",
                     6 => r.Source ?? "—",
                     7 => r.Context ?? "—",
-                    _ => r.Rule ?? "—"
+                    _ => (apps ? r.Family : r.Rule) ?? "—"
                 });
             }
         }

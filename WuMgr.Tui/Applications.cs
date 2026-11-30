@@ -1,0 +1,105 @@
+using System.Globalization;
+using System.Text.Json;
+using WuMgr.Core.Applications;
+using WuMgr.Core.Management;
+
+namespace WuMgr.Tui;
+
+internal sealed partial class ManagerScreen
+{
+    private void SetAppPage(Request request)
+    {
+        if (work != null) { Note("Applications", "Wait for the current operation or cancel it with F9."); return; }
+        appPage = request;
+        pages.Remove(Section.Applications);
+        filter.Text = "";
+        Load(true);
+    }
+
+    private void ChooseCatalogSearch()
+    {
+        if (work != null) { Note("Applications", "Wait for the current operation or cancel it with F9."); return; }
+        int mode = Choose("DCAT · current user", ["Local WUA metadata", "Online WUA search"]);
+        if (mode < 0) return;
+        int kind = Choose("Find application offers", ["All offers", "Application category GUIDs", "Update ID and optional revision", "Package family name", "Store Product ID"]);
+        if (kind < 0) return;
+        var options = DcatOptions.All;
+        switch (kind)
+        {
+            case 1:
+                var categories = Input("Category GUIDs · separate multiple values with commas");
+                if (categories == null) return;
+                var ids = new List<Guid>();
+                foreach (var value in categories.Split(',', StringSplitOptions.TrimEntries))
+                {
+                    if (!Guid.TryParse(value, out var id) || id == Guid.Empty) { Note("Applications", "Expected a category GUID."); return; }
+                    ids.Add(id);
+                }
+                options = options with { Categories = [.. ids] };
+                break;
+            case 2:
+                var text = Input("Update GUID");
+                if (text == null) return;
+                if (!Guid.TryParse(text, out var update) || update == Guid.Empty) { Note("Applications", "Expected an update GUID."); return; }
+                var r = Input("Revision · leave empty for any revision");
+                if (r == null) return;
+                int? revision = null;
+                if (r.Length != 0)
+                {
+                    if (!int.TryParse(r, NumberStyles.None, CultureInfo.InvariantCulture, out int n)) { Note("Applications", "Expected a nonnegative revision."); return; }
+                    revision = n;
+                }
+                options = options with { UpdateId = update, Revision = revision };
+                break;
+            case 3:
+                if (Input("Package family name") is not {} family) return;
+                options = options with { Pfn = family };
+                break;
+            case 4:
+                if (Input("Store Product ID", "9MWPM2CQNLHN") is not {} product) return;
+                options = options with { ProductId = product };
+                break;
+        }
+        bool superseded = options.HasSelector;
+        if (!superseded)
+        {
+            int include = Choose("Superseded offers", ["Default applicability", "Include potentially superseded"]);
+            if (include < 0) return;
+            superseded = include == 1;
+        }
+        var request = new Request(ActionId.Search, Section.Applications) { Apps = options, Local = mode == 0, Superseded = superseded };
+        if (ManagementSession.Check(request) is {} invalid) { Note("Applications", invalid.Message); return; }
+        SetAppPage(request);
+    }
+
+    private void BrowseCatalog()
+    {
+        Run(new(ActionId.AppGraph, Section.Applications), result =>
+        {
+            if (result.Data is not CatalogReport graph) { Note("DCAT", result.Message); return; }
+            if (graph.Roots.Length == 0) { Note("DCAT", "No roots in this observation. " + result.Message); return; }
+            var byId = graph.Nodes.ToDictionary(n => n.Id);
+            var edges = graph.Edges.ToLookup(e => e.Parent);
+            string Label(string key) => byId[key].Role + " · " + byId[key].Metadata.Title + " · " + byId[key].Revision.UpdateId;
+            var roots = graph.Roots.Where(byId.ContainsKey).ToArray();
+            int selectedRoot = Choose("DCAT roots · " + graph.Plan.Criteria, roots.Select(Label).ToArray());
+            if (selectedRoot < 0) return;
+            var path = new Stack<string>();
+            path.Push(roots[selectedRoot]);
+            while (path.TryPeek(out var current))
+            {
+                var links = edges[current].Where(e => byId.ContainsKey(e.Child)).ToArray();
+                int choice = Choose(Label(current), ["Node details", .. links.Select(e => e.Relation + " · " + Label(e.Child))]);
+                if (choice < 0) { path.Pop(); continue; }
+                if (choice == 0)
+                {
+                    Note(byId[current].Metadata.Title, JsonSerializer.Serialize(byId[current], OutputFormat.Pretty));
+                    continue;
+                }
+                string child = links[choice - 1].Child;
+                if (path.Contains(child)) { Note("DCAT", "This edge returns to a node already on this path."); continue; }
+                path.Push(child);
+            }
+        }, operation: false);
+    }
+}

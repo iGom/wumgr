@@ -1,0 +1,19 @@
+{
+  "source": "GamingServices-DCAT-WUA-APPXBUNDLE-recovery-2026-11-28.md",
+  "reportSha256": "ad337b5e3030243a1729c378b56f6ccd99b51b102ad42ae75b5741363385da02",
+  "family": "Microsoft.GamingServices_8wekyb3d8bbwe",
+  "product": "9MWPM2CQNLHN",
+  "category": "f2ea4abe-4e1e-48ff-9022-a8a758303181",
+  "version": "39.119.20001.0",
+  "revision": 1,
+  "install": "2d428cd9-07b5-427c-9d5b-1afc7f932fa5",
+  "bundle": "8a3c3a46-6e3f-43a3-b383-9e1aee056faf",
+  "content": "cff62ecb-d462-49e8-b855-731da2cd6b0b",
+  "frameworks": [
+    "Microsoft.NET.Native.Framework.2.2",
+    "Microsoft.NET.Native.Runtime.2.2",
+    "Microsoft.VCLibs.140.00"
+  ],
+  "archiveResource": "b2b26bce-e375-489a-81dd-76bfd58c0357",
+  "blockMapResource": "98a10cef-19fe-4791-b9d0-55a7b3937903"
+}

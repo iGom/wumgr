@@ -100,7 +100,7 @@ internal static class TerminalContracts
             var r = Parse("policies", "plan", "au", "scheduled/7/23");
             Check(r.DryRun && ManagementSession.Check(r) == null && Invalid("policies", "apply", "au", "scheduled/8/24") && Invalid("settings", "set", "idle-minutes", "-1") && Invalid("settings", "set", "cab-url", "file:///test"));
         });
-        yield return Case("Unavailable application and export routes have stable capability codes", () => Check(ManagementSession.Check(Parse("apps", "list"))?.Code == "stage06" && ManagementSession.Check(Parse("export", Key))?.Code == "stage08" && ManagementSession.Check(Parse("policies", "restore", "store"))?.Code == "stage09"));
+        yield return Case("Application inventory is available and deferred transfer/policy capabilities retain stable codes", () => Check(ManagementSession.Check(Parse("apps", "list")) == null && ManagementSession.Check(Parse("export", Key))?.Code == "stage08" && ManagementSession.Check(Parse("policies", "restore", "store"))?.Code == "stage09"));
         yield return Case("History identities preserve repeated events and saved rows cannot become live selections", () =>
         {
             var h = new MsUpdate
