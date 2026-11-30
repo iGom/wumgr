@@ -1,6 +1,6 @@
 # WuMgr · punkt wznowienia
 
-**Stage 05 zakończony implementacyjnie w `feature/stage-05`. Windows CI i jednostkowe 29/29 PASS, uruchomienia CLI/TUI oczekują na walidację właściciela. Backend Stage 04 odebrano po 11/11 próbach na LTSC/ReFS. Stage 03 odebrano na 26300.10075.** Punkty wejścia to [checkpoint Stage 02](https://github.com/iGom/wumgr/commit/0ca0c1e6c76aa9e45a06d95a997dee8a5fb5e004) i [decyzja architektoniczna 0eaba9e](https://github.com/iGom/wumgr/commit/0eaba9ef306af2a0a1978d279a9661704c08aa55).
+**Stage 05 zakończony implementacyjnie w `feature/stage-05`. Windows CI i jednostkowe 29/29 PASS, właściciel odebrał 15/15 prób CLI i 6/6 obserwacji TUI na 26300.10075 z systemowym ReFS. Backend Stage 04 odebrano po 11/11 próbach na LTSC/ReFS. Stage 03 odebrano na 26300.10075.** Punkty wejścia to [checkpoint Stage 02](https://github.com/iGom/wumgr/commit/0ca0c1e6c76aa9e45a06d95a997dee8a5fb5e004) i [decyzja architektoniczna 0eaba9e](https://github.com/iGom/wumgr/commit/0eaba9ef306af2a0a1978d279a9661704c08aa55).
 
 | Element | Trwały punkt odniesienia |
 |---|---|
@@ -90,6 +90,6 @@ Punktem wejścia jest [odbiór backendu b3ec6f5](https://github.com/iGom/wumgr/c
 | Graf produktu | Odczyt tabel PE potwierdził host konsolowy AMD64, CLI → TUI i Core, TUI → Core. WUA i Task Scheduler osadzone w Core. Pakiet zawiera .NETCore.App 11.0.0, Terminal.Gui 2.6.0, Spectre.Console 0.57.2. |
 | Dowody | [Wyniki, metadane PE i manifest](validation/stage-05/results.json) · [Oryginalne logi CI i manifest](validation/stage-05/build-logs.zip). |
 
-Nowe próby Windows otrzymują status `PENDING_MANUAL_VALIDATION`. Jedna sesja właściciela na głównym LTSC/ReFS obejmuje 15 prób CLI oraz 6 obserwacji TUI. Pełna regresja F01–F15 jest przypisana do końcowych interfejsów i właściwych etapów. [Instrukcja](build/stage-05/MANUAL.md) · [Zakres odbioru](ROADMAP.md#dalsza-walidacja-f01f15)
+Właściciel odebrał Stage 05 w zakresie wykonanych prób. Dla źródeł `7d28c96` i checkpointu `19c6a9e` pasuje 12/12 hashy. Na głównym kliencie, zwykłym tokenie i systemowym ReFS uzyskano 15/15 PASS dla CLI oraz 6/6 PASS dla TUI. Obserwacja odświeżenia potwierdza zakończony skan, postęp i log. Przerwanie skanu oraz mutacje pozostają oddzielnymi przypadkami. [Raport](validation/stage-05/owner-26300.10075/summary.json) · [Oryginalny arkusz TUI](validation/stage-05/owner-26300.10075/tui.csv)
 
 Ostatnia poprawka obejmuje ciche instalacje w automatyzacji, odseparowanie odziedziczonych strumieni procesów i jednoznaczność wersji urządzeń. Kolejnym etapem przewidzianym w roadmapie jest Stage 06. Jego podstawą pozostaje istniejący raport R1 z tożsamością, grafem i hashami pakietów. W tym checkpoincie zapisano interfejs dostępności Applications.

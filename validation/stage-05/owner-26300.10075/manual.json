@@ -1,0 +1,132 @@
+{
+  "stage": 5,
+  "source": "7d28c966d9b5e8a95e2b6444146ea31afebfa18a",
+  "kitSha256": {
+    "app/wumgr.exe": "B8CA979EDD6660E52D8936F5DD6F5657E652C71D86FEA5DC2718DEF83AFEBCB6",
+    "app/wumgr.dll": "C7337770FDA2735295C72B2179AD547B129ACF8A02FB217BB1B69A2B3C5BFF8F",
+    "app/WuMgr.Core.dll": "37A8EBD83B62F91D3E4EBD5AAE0D81E80E671D12BF70A06F876D5438B9F4D2DF",
+    "app/WuMgr.Tui.dll": "075C4CFDAB6B6DF29F661DB87E033BBB8A7883CC54DE1B3958060C54485F93F2",
+    "app/Terminal.Gui.dll": "649BCF3337F45A3DCDEAE7F65125DAB557CAA4B6891903CDCD03297B64FA59D3",
+    "app/Spectre.Console.dll": "4F116678C1A711850FC20778098E19BDC2C1F7E6B27B21B82E1CE0443194157C",
+    "app/wumgr.deps.json": "907002E4CE77CD44843AECCCCACCAB480129AE3D0B253FBD6006CEF670FD0038",
+    "app/wumgr.runtimeconfig.json": "F794D1E73FF9BD05454BADAAAC2B8AD9AEBCE7F8E94BCDFF45549D20DCF19F45",
+    "Invoke-ManualValidation.ps1": "2102086867DA4C9C2B60F066BEBF44E2C1FFAD7C5B57960975E8A8DF4E9D3FF4",
+    "MANUAL.md": "9ECFCD721FA7980A463D474A81B3936C16AACCB8A3559A67BD3F2A1B3B03DF37",
+    "CLI.md": "8C8692B7F08EFA0B31A9CA8FF76A8017060FB57CCAA169E5018F369DF668C2F5",
+    "LICENSE": "0B383D5A63DA644F628D99C33976EA6487ED89AAA59F0B3257992DEAC1171E6B"
+  },
+  "build": "26300.10075",
+  "edition": "IoTEnterpriseS",
+  "architecture": "X64",
+  "volume": "C:",
+  "fileSystem": "ReFS",
+  "elevated": false,
+  "results": [
+    {
+      "name": "01-help",
+      "result": "PASS",
+      "exit": 0,
+      "expectedExit": 0,
+      "detail": null
+    },
+    {
+      "name": "02-invalid",
+      "result": "PASS",
+      "exit": 2,
+      "expectedExit": 2,
+      "detail": null
+    },
+    {
+      "name": "03-no-terminal",
+      "result": "PASS",
+      "exit": 2,
+      "expectedExit": 2,
+      "detail": null
+    },
+    {
+      "name": "04-policy-plan",
+      "result": "PASS",
+      "exit": 0,
+      "expectedExit": 0,
+      "detail": null
+    },
+    {
+      "name": "05-confirmation",
+      "result": "PASS",
+      "exit": 2,
+      "expectedExit": 2,
+      "detail": null
+    },
+    {
+      "name": "06-settings-intact",
+      "result": "PASS",
+      "exit": 0,
+      "expectedExit": 0,
+      "detail": null
+    },
+    {
+      "name": "07-apps-capability",
+      "result": "PASS",
+      "exit": 4,
+      "expectedExit": 4,
+      "detail": null
+    },
+    {
+      "name": "08-sources",
+      "result": "PASS",
+      "exit": 0,
+      "expectedExit": 0,
+      "detail": null
+    },
+    {
+      "name": "09-local-scan",
+      "result": "PASS",
+      "exit": 0,
+      "expectedExit": 0,
+      "detail": null
+    },
+    {
+      "name": "10-cache",
+      "result": "PASS",
+      "exit": 0,
+      "expectedExit": 0,
+      "detail": null
+    },
+    {
+      "name": "11-pipe",
+      "result": "PASS",
+      "exit": 0,
+      "expectedExit": 0,
+      "detail": null
+    },
+    {
+      "name": "12-history",
+      "result": "PASS",
+      "exit": 0,
+      "expectedExit": 0,
+      "detail": null
+    },
+    {
+      "name": "13-policy-read",
+      "result": "PASS",
+      "exit": 0,
+      "expectedExit": 0,
+      "detail": null
+    },
+    {
+      "name": "14-service-read",
+      "result": "PASS",
+      "exit": 0,
+      "expectedExit": 0,
+      "detail": null
+    },
+    {
+      "name": "15-overview",
+      "result": "PASS",
+      "exit": 0,
+      "expectedExit": 0,
+      "detail": null
+    }
+  ],
+  "tui": "PENDING_MANUAL_VALIDATION"
+}

@@ -68,9 +68,9 @@ Głównym środowiskiem projektu jest zmodyfikowany Windows 11 IoT Enterprise LT
 |---|---|
 | SDK i publikacja nowego produktu | **PASS** w Windows CI z [7d28c96](https://github.com/iGom/wumgr/commit/7d28c966d9b5e8a95e2b6444146ea31afebfa18a). Release ma 0 błędów i 0 ostrzeżeń. Opublikowane trzy assembly produktu i konsolowy host są AMD64. Minimum API/CA1416 to 26100.0. |
 | Kontrakty wspólnego backendu i parsera CLI | **PASS 29/29** lokalnie i w CI na danych jednostkowych. [Wyniki Stage 05](validation/stage-05/results.json) · [Logi](validation/stage-05/build-logs.zip) |
-| Uruchomienie nowego EXE, wyjście JSON/TSV, osobne stderr, plan i brak potwierdzenia | `PENDING_MANUAL_VALIDATION` dla binariów Stage 05 na głównym LTSC/ReFS. |
-| Dziewięć sekcji, klawiatura, wybór, szczegóły, stan po zmianie rozmiaru, powrót do terminala | `PENDING_MANUAL_VALIDATION`. Właściciel zapisuje obserwacje z rzeczywistej sesji. |
-| Stan obu wersji sterownika, źródła i kontekstu, cache w nowym CLI/TUI | `PENDING_MANUAL_VALIDATION`. PASS Stage 04 dotyczy wskazanych binariów backendu. |
+| Procesy CLI, plan, potwierdzenie, JSON i potoki | **PASS 15/15** na głównym 26300.10075, C: ReFS, zwykły token. Wykonano odczyty źródeł, lokalny skan, cache, polityki i stan usługi. [Manifest i kody](validation/stage-05/owner-26300.10075/manual.json) |
+| Rzeczywista sesja TUI | **PASS 6/6**. Dziewięć sekcji, rozmiar, filtr, sortowanie, grupowanie, zaznaczenia, szczegóły, schowek, anulowanie zmiany ustawienia, ukończony skan/postęp/log i powrót przez F10. [Arkusz właściciela](validation/stage-05/owner-26300.10075/tui.csv) |
+| Rozszerzona korelacja wersji sterowników z PnP, przerwanie aktywnego transferu i inne działania poza arkuszem | `PENDING_MANUAL_VALIDATION` w odpowiednich etapach i końcowej regresji. |
 | Działania zmieniające system, zadania i hooki, przyszłe mechanizmy | Oddzielne próby w przypisanych etapach i Stage 10. Odbiór przejściowego formularza został zamknięty. |
 
 [Procedura CLI/TUI](build/stage-05/MANUAL.md) · [Mapa F01–F15](ROADMAP.md#dalsza-walidacja-f01f15)

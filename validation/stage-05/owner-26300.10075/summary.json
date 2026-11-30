@@ -1,0 +1,32 @@
+{
+  "ownerCheckpoint": "19c6a9ed7f20a4f92e468a1c819f8343d50f697c",
+  "binarySource": "7d28c966d9b5e8a95e2b6444146ea31afebfa18a",
+  "archiveSha256": "5a2ca46c97147293f57aa00560282fac0dafbc20689dc4c3da06e9d51d5d5053",
+  "manifestEntriesMatched": 12,
+  "edition": "IoTEnterpriseS",
+  "build": "26300.10075",
+  "elevated": false,
+  "architecture": "X64",
+  "volume": "C:",
+  "fileSystem": "ReFS",
+  "cli": "PASS 15/15",
+  "tui": "PASS 6/6",
+  "cliRowCounts": {
+    "08-sources": 4,
+    "09-local-scan": 12,
+    "10-cache": 3,
+    "12-history": 177,
+    "13-policy-read": 6
+  },
+  "workspaceInventory": {
+    "sha256": "2fda847e7e8545280719f5ef6a4a4c4e1b72d377557c6f0d81462456e0563e0a",
+    "offers": 15,
+    "history": 177
+  },
+  "evidence": {
+    "cli": "manual.json",
+    "tui": "tui.csv",
+    "tuiCsvSha256": "1786a7d16d618aaa267403920a83ed9593b2a883b7fd8e6d20d9201b749d1d07",
+    "note": "The script leaves the interactive marker pending in manual.json. The six completed observations in the owner CSV establish the TUI outcome. F9 abort, system-changing operations and DCAT/AppX were outside the observed scope."
+  }
+}

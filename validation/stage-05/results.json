@@ -1,7 +1,7 @@
 {
   "stage": 5,
   "implementation": "COMPLETED",
-  "ownerRuntime": "PENDING_MANUAL_VALIDATION",
+  "ownerRuntime": "PASS_IN_RECORDED_SCOPE",
   "sourceCommit": "7d28c966d9b5e8a95e2b6444146ea31afebfa18a",
   "sourceTree": "3a21c15e2b204d69a898ba637d25b9ad5ff82c0d",
   "acceptedStage04Backend": "b3ec6f572bc16637a5191c48e3e479d2cf233d6b",
@@ -177,10 +177,12 @@
   },
   "owner": {
     "target": "Modified Windows 11 IoT Enterprise LTSC 2024 x64, system C: ReFS, without Microsoft Store / Store Purchase App",
-    "CLIProcessAndStreams": "PENDING_MANUAL_VALIDATION",
-    "terminalSession": "PENDING_MANUAL_VALIDATION",
+    "CLIProcessAndStreams": "PASS 15/15",
+    "terminalSession": "PASS 6/6",
     "procedure": "../../build/stage-05/MANUAL.md",
-    "sourceStage06": "not started"
+    "sourceStage06": "not started",
+    "evidence": "owner-26300.10075/summary.json",
+    "checkpoint": "19c6a9ed7f20a4f92e468a1c819f8343d50f697c"
   },
   "priorBuild": {
     "source": "2ec166e74817ad2c3aa9f050eeedac5215c7e696",

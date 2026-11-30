@@ -1,0 +1,7 @@
+"case","result","observation"
+"navigation-resize","PASS","All nine sections accessible. Resizing works."
+"filter-sort-select","PASS","Filtering, sorting, grouping and selection work."
+"details-copy","PASS","Details displayed correctly. Clipboard works."
+"confirmation-cancel","PASS","Cancelled change. Original setting preserved."
+"refresh-progress","PASS","Scan completed. Progress and logs displayed correctly."
+"exit-terminal","PASS","F10 exits TUI and returns to PowerShell correctly."
