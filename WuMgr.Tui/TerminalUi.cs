@@ -670,7 +670,8 @@ internal sealed partial class ManagerScreen : IDisposable
         {
             Add("Registered AppX/MSIX packages", () => SetAppPage(new(ActionId.List, section)));
             Add("Search DCAT for the current user", ChooseCatalogSearch);
-            Add("Browse last DCAT graph", BrowseCatalog);
+            Add("Browse selected DCAT graph", () => BrowseCatalog());
+            Add("Browse all WUA roots (raw graph)", () => BrowseCatalog(true));
             Add("Saved package inventory", () => SetAppPage(new Request(ActionId.List, section) { Cached = true }));
             Add("Selected application records", () => Note("Selection",
                 string.Join(Environment.NewLine, appSelection.Ids.Select(id => appSelection.Title(id) + "  " + id))));

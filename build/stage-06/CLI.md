@@ -67,6 +67,8 @@ $wu = '.\app\wumgr.exe'
 & $wu apps list --cached --filter 'Microsoft.GamingServices' --json
 & $wu apps search --local --product-id 9MWPM2CQNLHN --verbose --json
 & $wu apps search --app-category f2ea4abe-4e1e-48ff-9022-a8a758303181 --dry-run --json
+& $wu apps graph --cached --raw --json
+& $wu apps graph --cached --product-id 9NBLGGH4SVJT --json
 $g = & $wu apps graph --cached --json | ConvertFrom-Json
 if ($g.data.roots.Count) { & $wu apps show $g.data.roots[0] --cached --json }
 & $wu apps search --local --update-id 2d428cd9-07b5-427c-9d5b-1afc7f932fa5 --revision 1 --json
@@ -75,10 +77,14 @@ if ($g.data.roots.Count) { & $wu apps show $g.data.roots[0] --cached --json }
 | Polecenie lub pole JSON | Znaczenie |
 |---|---|
 | `apps search [--local] [--superseded]` | Bez selektora skan obejmuje oferty zainstalowane i dostępne. Jeden selektor może wskazać `--product-id`, `--pfn`, `--update-id` z opcjonalnym `--revision` lub grupę do 32 opcji `--category` / `--app-category`. Kategorie są łączone przez OR. Zapytanie celowane uwzględnia potencjalnie zastąpione aktualizacje. |
-| `apps search --pfn PFN` | Dla Gaming Services znane powiązanie wybiera kategorię R1. Dla innych rodzin Core filtruje wyniki pełnego skanu na podstawie rozpoznanych tożsamości i zachowuje ich rodziców oraz zależności. Nieznana tożsamość może dać pusty wynik. |
-| `apps search --product-id ID` | Zweryfikowane mapowanie dotyczy Gaming Services. Dla pozostałych Product ID zwracany jest kod 4. |
+| `apps search --pfn PFN` | Dla Gaming Services znane powiązanie wybiera kategorię R1. Dla innych rodzin Core filtruje pełny skan po potwierdzonej rodzinie. Lista zawiera bezpośrednie dopasowania. Graf pokazuje ich gałęzie zależności, współdzielone dzieci i ewentualną ścieżkę przez niezidentyfikowany kontener. |
+| `apps search --product-id ID` | Dla Gaming Services znana kategoria pozwala zawęzić zapytanie WUA. Dla innego 12-znakowego Product ID Core wyszukuje szerzej i porównuje dokładny identyfikator z metadanymi. Brak dopasowania w udanym natywnym skanie tego produktu daje kod 4. Zmiana selektora zapisanego grafu może zwrócić pusty widok. |
 | `apps graph`, `apps show ID` | Graf i szczegóły ostatniej obserwacji zawierają źródło, zakres, rewizje, korzenie, krawędzie oraz dowód klasyfikacji. ID rejestracji ma postać `appx/SID/PackageFullName`. Oferta ma pełne ID `service/update/revision/scope/SID`. |
-| `applications` | Provider, rzeczywisty SID, zakres, źródło odczytu, czasy obserwacji, liczba wierszy, zapytanie i szczegółowe problemy. W wyniku częściowym kod 5. |
+| `apps search --update-id GUID --revision N` | Lista zawiera tylko dokładne dopasowanie. Przy pominięciu rewizji może zawierać kilka rewizji tego GUID. |
+| `apps graph --cached [selektor]` | Projekcja zapisanej odpowiedzi według PFN, Product ID, kategorii lub ID/rewizji. `directMatches` identyfikuje dopasowania, a `nodes` i `edges` opisują graf z kontekstem. `plan` opisuje pierwotne zapytanie WUA, `selector` bieżący widok. |
+| `apps graph --raw`, `apps show ID --raw` | Pełny zbiór odczytany z WUA, w tym dodatkowe produkty zwrócone mimo selektora. Dostępne także przez F6 w Applications. Odczyt migawki nie zmienia jej zawartości. |
+| `registeredDependencies` na krawędzi Dependency | Pełna nazwa zarejestrowanego rodzica i konkretne tożsamości jego zależności z PackageManager. Wersja i architektura rejestracji dotyczą bieżącego użytkownika. Pole oferowanej wersji wymaga własnego dowodu WUA lub dokładnej rewizji R1. |
+| `applications` | `rawCounts`, `focusedCounts` i `directMatchCount` pokazują rozmiar odpowiedzi WUA i projekcji. Provider, rzeczywisty SID, zakres, źródło odczytu, czasy obserwacji, liczba wierszy, zapytanie i szczegółowe problemy. W wyniku częściowym kod 5. |
 | `metadata.contents` | Host, identyfikator zasobu, zaobserwowane informacje o kompresji i czasie wygaśnięcia. Historyczne archiwum i mapa bloków mają oddzielne role. Pozostałe zasoby mogą mieć klasyfikację Unknown. |
 | Applications w TUI | F4 ustawia selektor i tryb skanu, F5 odświeża aktualny widok. F6 przełącza inwentarz bieżący/zapisany i otwiera drzewo grafu. Enter otwiera szczegóły, Space zaznacza według pełnego ID. |
 

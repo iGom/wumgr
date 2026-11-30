@@ -68,11 +68,14 @@ Głównym środowiskiem projektu jest zmodyfikowany Windows 11 IoT Enterprise LT
 |---|---|
 | Kompilacja i testy domenowe binariów Stage 06 | **PASS**. Windows Release x64, 0 ostrzeżeń i błędów, 41/41 testów jednostkowych lokalnie i w CI. Zweryfikowano zawartość ZIP, 14/14 sum i metadane PE wydanego zestawu. [Logi i wyniki](validation/stage-06/results.json) |
 | Referencyjny APPXBUNDLE Gaming Services 39.119.20001.0, konto XboxTest | Historyczny pomiar R1 potwierdza trzy konkretne rewizje, frameworki oraz tożsamość archiwum i mapy. [Dokładne identyfikatory](#przypadek-referencyjny-dcat) |
-| Inwentarz zarejestrowanych aplikacji, frameworków, zależności i PFN przez nowy produkt | `PENDING_MANUAL_VALIDATION` na zmodyfikowanym LTSC x64 bez obu aplikacji Store, z C: na ReFS. Jedna procedura porównuje rejestracje tego samego SID i maski typów. |
-| WUA CurrentUserOnly online i z lokalnych metadanych, graf i szczegóły w CLI/TUI | `PENDING_MANUAL_VALIDATION` dla binariów Stage 06. Osobno zapisać sukces zapytania, dostępność konkretnej rewizji i obserwację klawiatury. |
-| Inne konta, staged/provisioned i operacje transferu | Osobne przypadki Stage 07 i 08. Podstawa platformy i próg CA1416 pozostają na 10.0.26100.0. |
+| Inwentarz Stage 06 z `2f342db` | **PASS** na 26300.10075, zwykły token, C: ReFS, oba pakiety Store niezarejestrowane. 107 rejestracji PackageManager, 107 z Get-AppxPackage, zero różnic. |
+| WUA lokalnie i online, dokładna rewizja i terminale z `2f342db` | **13/15 PASS** w procedurze i **4/4 PASS** w wypełnionym TUI CSV. Lokalnie 12 węzłów, 1 korzeń, 9 Unknown. Online 55 węzłów, 14 korzeni, 52 Unknown. Próba 15 potwierdziła obecność żądanej rewizji wśród 52 wierszy z 13 produktów. |
+| 12-r1-frameworks | **FAIL** dla poprzednich binariów. Trzy frameworki były dziećmi Bundle, z pustym packageKind i relacją Bundled. Poprawka wiąże je z deklaracjami zależności Main x64. Wykonanie poprawionych binariów: `PENDING_MANUAL_VALIDATION`. |
+| 13-r1-resource-metadata | `PENDING_MANUAL_VALIDATION`, przeniesiona do Stage 08. W obu zaobserwowanych grafach R1 Content miał pustą kolekcję zasobów. Wpływ wymuszonego pobrania na nowe metadane pozostaje do zmierzenia. |
+| Skorygowane selektory i role | Regresja na zanonimizowanych danych właściciela obejmuje korzenie, rewizje, relacje i surowe metadane. Nowe wyniki uruchomieniowe na LTSC/ReFS: `PENDING_MANUAL_VALIDATION`. |
+| Inne konta, staged/provisioned i transfer | Osobne przypadki Stage 07 i 08. Minimum platformy i próg CA1416 to 10.0.26100.0. |
 
-[Pakiet prób właściciela](build/stage-06/MANUAL.md) · [Kontrakty CLI i TUI](build/stage-06/CLI.md)
+[Wyniki właściciela](validation/stage-06/owner-26300.10075/summary.json) · [Oryginalny arkusz TUI](validation/stage-06/owner-26300.10075/tui.csv) · [Ukierunkowana procedura](build/stage-06/correction/MANUAL.md)
 
 ## Stage 05 · terminal
 
@@ -103,7 +106,7 @@ Osobno przesłany cache schematu v1 ma 15 unikatowych ofert Windows Update (12 z
 | Środowisko / funkcja | Co wynika z dostępnych źródeł | Próba pozostała do wykonania |
 |---|---|---|
 | Windows 11 24H2 / LTSC 2024 x64, baza 26100 | Minimum platformy i CA1416 to `10.0.26100.0`. Odbiór platformy Stage 03 na wspólnej gałęzi serwisowej zakończony. | Dodatkowy pomiar na 26100.x bez eKB można powiązać z konkretną różnicą zachowania. |
-| **Główny klient** · IoT Enterprise LTSC 2024 x64 z eKB 26H2, `26300.10075`, `C:` ReFS, bez Store i Store Purchase App | **Stage 03 PASS na systemowym ReFS** · start aplikacji i listy, pomoc, Terminal.Gui, Spectre.Console, źródła i lokalny skan WUA z callbackiem, Harmonogram zadań, pobranie CAB i początek skanu offline. Backend Stage 04 przeszedł 11/11 prób. W Stage 05 właściciel potwierdził 15/15 prób CLI i 6/6 obserwacji TUI. R1–R5 opisują osobno Gaming Services. | Nowy inwentarz AppX i graf DCAT Stage 06, końcowy wynik CAB oraz niezmierzone operacje instalacji, eksportu i polityk. |
+| **Główny klient** · IoT Enterprise LTSC 2024 x64 z eKB 26H2, `26300.10075`, `C:` ReFS, bez Store i Store Purchase App | **Stage 03 PASS na systemowym ReFS** · start aplikacji i listy, pomoc, Terminal.Gui, Spectre.Console, źródła i lokalny skan WUA z callbackiem, Harmonogram zadań, pobranie CAB i początek skanu offline. Backend Stage 04 przeszedł 11/11 prób. W Stage 05 właściciel potwierdził 15/15 prób CLI i 6/6 obserwacji TUI. Stage 06 potwierdził 107/107 rejestracji i odczyty katalogu na obu ścieżkach. | Poprawiona klasyfikacja i izolacja selektorów Stage 06, końcowy wynik CAB oraz niezmierzone operacje instalacji, eksportu i polityk. |
 | Czysty LTSC bez Store, NTFS | Pomiar R5 dla opisanego procesu i filtra Gaming Services. | Opcjonalne porównanie przy hipotezie zależnej od woluminu lub środowiska. |
 | Windows 11 24H2 lub nowszy, x64, NTFS, ze Store | Środowisko porównawcze. | Opcjonalny wynik przypisać do konkretnej różnicy funkcjonalnej. |
 | Konto standardowe, admin z tokenem zwykłym/podniesionym, UAC z innymi danymi, SYSTEM | **Pomiar R1** dla jednego konta standardowego, log wewnętrznego skanu SYSTEM. **API** wiąże `CurrentUserOnly` z właścicielem procesu. | Powiązać wynik z SID/tokenem i identyfikatorem sesji. Sprawdzić izolację, odmowę i osobne pomiary dla administratora/SYSTEM. [SearchScope][scope] |

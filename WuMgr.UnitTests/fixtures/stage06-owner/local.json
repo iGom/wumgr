@@ -1,0 +1,36 @@
+{
+  "sid": "S-1-5-21-100-200-300-1001",
+  "observedAt": "2026-11-30T10:11:19.3008658+00:00",
+  "plan": {"service":"855e8a7c-ecb4-4ca3-b045-1dfa50104289","scope":"CurrentUserOnly","online":false,"includeSuperseded":true,"criteria":"CategoryIDs contains 'f2ea4abe-4e1e-48ff-9022-a8a758303181'","selector":{"categories":[],"updateId":null,"revision":null,"pfn":null,"productId":"9MWPM2CQNLHN","hasSelector":true}},
+  "roots": [
+    {"updateId":"2d428cd9-07b5-427c-9d5b-1afc7f932fa5","revision":1}
+  ],
+  "nodes": [
+    {"id":{"updateId":"2d428cd9-07b5-427c-9d5b-1afc7f932fa5","revision":1},"metadata":{"title":"9MWPM2CQNLHN-Microsoft.GamingServices","deployment":"daInstallation","installed":true,"downloaded":true,"hidden":false,"categories":[{"id":"f2ea4abe-4e1e-48ff-9022-a8a758303181","name":"9MWPM2CQNLHN-Microsoft.GamingServices","type":"Application"},{"id":"cd5ffd1e-e932-4e3a-bf74-18bf0b1bbd83","name":"Updates","type":"UpdateClassification"}],"contents":[]}},
+    {"id":{"updateId":"8a3c3a46-6e3f-43a3-b383-9e1aee056faf","revision":1},"metadata":{"title":"9MWPM2CQNLHN-Microsoft.GamingServices","deployment":"daNone","installed":true,"downloaded":true,"hidden":false,"categories":[],"contents":[]}},
+    {"id":{"updateId":"cff62ecb-d462-49e8-b855-731da2cd6b0b","revision":1},"metadata":{"title":"9MWPM2CQNLHN-Microsoft.GamingServices","deployment":"daNone","installed":true,"downloaded":false,"hidden":false,"categories":[],"contents":[]}},
+    {"id":{"updateId":"6dfb9d43-4d89-4e6a-a2bf-98feaead42a1","revision":1},"metadata":{"title":"9MW2LKJ0TPJF-Microsoft.NET.Native.Framework.2.2","deployment":"daNone","installed":true,"downloaded":true,"hidden":false,"categories":[],"contents":[]}},
+    {"id":{"updateId":"98e5b059-5337-4e08-aff3-f474421cfba6","revision":1},"metadata":{"title":"9MW2LKJ0TPJF-Microsoft.NET.Native.Framework.2.2","deployment":"daNone","installed":true,"downloaded":false,"hidden":false,"categories":[],"contents":[{"host":"tlu.dl.delivery.mp.microsoft.com","resource":"4dd135ac-f0f3-4ae8-b910-14e9839b77cf","kind":"Unknown","evidence":"WUA download metadata","expires":"2026-11-20T21:05:56+00:00","delta":false},{"host":"dl.delivery.mp.microsoft.com","resource":"36f54537-d528-42e3-9529-b1b9be734586","kind":"Unknown","evidence":"WUA download metadata","expires":null,"delta":false}]}},
+    {"id":{"updateId":"b015f07a-ff6b-4cf4-9546-c5a1e8b135c7","revision":1},"metadata":{"title":"9MW2LKJ0TPJF-Microsoft.NET.Native.Framework.2.2","deployment":"daNone","installed":true,"downloaded":false,"hidden":false,"categories":[],"contents":[{"host":"tlu.dl.delivery.mp.microsoft.com","resource":"76864380-9ee8-4f9b-907f-7ccce9c7ca57","kind":"Unknown","evidence":"WUA download metadata","expires":"2026-11-20T21:05:58+00:00","delta":false},{"host":"dl.delivery.mp.microsoft.com","resource":"5205d888-e86a-423d-9e16-0e268091f0e3","kind":"Unknown","evidence":"WUA download metadata","expires":null,"delta":false}]}},
+    {"id":{"updateId":"7dd36a88-18a0-4765-8aa7-92c5968c4137","revision":1},"metadata":{"title":"9PLL735RFDSM-Microsoft.NET.Native.Runtime.2.2","deployment":"daNone","installed":true,"downloaded":true,"hidden":false,"categories":[],"contents":[]}},
+    {"id":{"updateId":"227b3c13-e787-42b9-908c-b81be2e9087e","revision":1},"metadata":{"title":"9PLL735RFDSM-Microsoft.NET.Native.Runtime.2.2","deployment":"daNone","installed":true,"downloaded":false,"hidden":false,"categories":[],"contents":[{"host":"tlu.dl.delivery.mp.microsoft.com","resource":"6c5ccbb5-88d3-4e90-ac79-3880010d81af","kind":"Unknown","evidence":"WUA download metadata","expires":"2026-11-20T21:04:40+00:00","delta":false},{"host":"dl.delivery.mp.microsoft.com","resource":"eff5f698-03be-46ae-85d8-ebe1c27ae95e","kind":"Unknown","evidence":"WUA download metadata","expires":null,"delta":false}]}},
+    {"id":{"updateId":"293f4548-98e2-418f-a78a-efee0abaf9d2","revision":1},"metadata":{"title":"9PLL735RFDSM-Microsoft.NET.Native.Runtime.2.2","deployment":"daNone","installed":true,"downloaded":false,"hidden":false,"categories":[],"contents":[{"host":"tlu.dl.delivery.mp.microsoft.com","resource":"bc2b77dd-5801-4779-b34d-77119629866c","kind":"Unknown","evidence":"WUA download metadata","expires":"2026-11-20T21:04:38+00:00","delta":false},{"host":"dl.delivery.mp.microsoft.com","resource":"c120d9fe-fb46-4dc3-ac29-e266027139a9","kind":"Unknown","evidence":"WUA download metadata","expires":null,"delta":false}]}},
+    {"id":{"updateId":"0a4f2a27-94ad-47a1-b8b3-e0736726e762","revision":1},"metadata":{"title":"9NBLGGH3FRZM-Microsoft.VCLibs.140.00","deployment":"daNone","installed":true,"downloaded":true,"hidden":false,"categories":[],"contents":[]}},
+    {"id":{"updateId":"9e6286e9-c493-45c7-b12a-1bd1cce93d72","revision":1},"metadata":{"title":"9NBLGGH3FRZM-Microsoft.VCLibs.140.00","deployment":"daNone","installed":true,"downloaded":false,"hidden":false,"categories":[],"contents":[]}},
+    {"id":{"updateId":"e64aa8f3-81c6-4ddc-84cf-bf3302c71a34","revision":1},"metadata":{"title":"9NBLGGH3FRZM-Microsoft.VCLibs.140.00","deployment":"daNone","installed":true,"downloaded":false,"hidden":false,"categories":[],"contents":[{"host":"tlu.dl.delivery.mp.microsoft.com","resource":"9683459a-02fa-4bd6-9ae6-af8ddfbeef35","kind":"Unknown","evidence":"WUA download metadata","expires":"2026-11-20T21:04:23+00:00","delta":false},{"host":"dl.delivery.mp.microsoft.com","resource":"662cba60-b2ad-4d28-be91-0193121b138a","kind":"Unknown","evidence":"WUA download metadata","expires":null,"delta":false}]}}
+  ],
+  "edges": [
+    {"parent":{"updateId":"2d428cd9-07b5-427c-9d5b-1afc7f932fa5","revision":1},"child":{"updateId":"8a3c3a46-6e3f-43a3-b383-9e1aee056faf","revision":1}},
+    {"parent":{"updateId":"8a3c3a46-6e3f-43a3-b383-9e1aee056faf","revision":1},"child":{"updateId":"cff62ecb-d462-49e8-b855-731da2cd6b0b","revision":1}},
+    {"parent":{"updateId":"8a3c3a46-6e3f-43a3-b383-9e1aee056faf","revision":1},"child":{"updateId":"6dfb9d43-4d89-4e6a-a2bf-98feaead42a1","revision":1}},
+    {"parent":{"updateId":"6dfb9d43-4d89-4e6a-a2bf-98feaead42a1","revision":1},"child":{"updateId":"98e5b059-5337-4e08-aff3-f474421cfba6","revision":1}},
+    {"parent":{"updateId":"6dfb9d43-4d89-4e6a-a2bf-98feaead42a1","revision":1},"child":{"updateId":"b015f07a-ff6b-4cf4-9546-c5a1e8b135c7","revision":1}},
+    {"parent":{"updateId":"8a3c3a46-6e3f-43a3-b383-9e1aee056faf","revision":1},"child":{"updateId":"7dd36a88-18a0-4765-8aa7-92c5968c4137","revision":1}},
+    {"parent":{"updateId":"7dd36a88-18a0-4765-8aa7-92c5968c4137","revision":1},"child":{"updateId":"227b3c13-e787-42b9-908c-b81be2e9087e","revision":1}},
+    {"parent":{"updateId":"7dd36a88-18a0-4765-8aa7-92c5968c4137","revision":1},"child":{"updateId":"293f4548-98e2-418f-a78a-efee0abaf9d2","revision":1}},
+    {"parent":{"updateId":"8a3c3a46-6e3f-43a3-b383-9e1aee056faf","revision":1},"child":{"updateId":"0a4f2a27-94ad-47a1-b8b3-e0736726e762","revision":1}},
+    {"parent":{"updateId":"0a4f2a27-94ad-47a1-b8b3-e0736726e762","revision":1},"child":{"updateId":"9e6286e9-c493-45c7-b12a-1bd1cce93d72","revision":1}},
+    {"parent":{"updateId":"0a4f2a27-94ad-47a1-b8b3-e0736726e762","revision":1},"child":{"updateId":"e64aa8f3-81c6-4ddc-84cf-bf3302c71a34","revision":1}}
+  ],
+  "issues": []
+}

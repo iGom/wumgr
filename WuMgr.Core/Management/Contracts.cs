@@ -67,6 +67,7 @@ public sealed record Request(ActionId Action, Section Section = Section.Overview
     public bool AcceptEula { get; init; }
     public bool Scheduled { get; init; }
     public bool Cached { get; init; }
+    public bool Raw { get; init; }
     public string Filter { get; init; } = "";
     public string Sort { get; init; } = "title";
     public bool Descending { get; init; }

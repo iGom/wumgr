@@ -62,8 +62,9 @@ internal static partial class ApplicationCatalog
             throw new ArgumentException("Choose one selector: up to 32 category GUIDs, an update GUID with optional revision, a PFN, or a known Product ID.");
         if (options.Pfn != null && !FamilyPattern().IsMatch(options.Pfn))
             throw new ArgumentException("Expected a package family name including the publisher ID.");
-        if (options.ProductId != null && !Equal(options.ProductId, Product)) throw new UnknownProductException(options.ProductId);
-        if (options.ProductId != null || Equal(options.Pfn, Family)) categories = [Category];
+        if (options.ProductId is {} product && (product.Length != 12 || !product.All(char.IsAsciiLetterOrDigit)))
+            throw new UnknownProductException(product);
+        if (Equal(options.ProductId, Product) || Equal(options.Pfn, Family)) categories = [Category];
         string criteria = categories.Length != 0
             ? string.Join(" or ", categories.Select(c => $"CategoryIDs contains '{c:D}'"))
             : options.UpdateId is Guid id ? $"UpdateID='{id:D}'" :

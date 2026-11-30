@@ -5,6 +5,7 @@
   <ItemGroup>
     <Compile Include="../WuMgr.Cli/Arguments.cs" Link="CliArguments.cs" />
     <ProjectReference Include="../WuMgr.Core/WuMgr.Core.csproj" />
+    <None Update="fixtures/stage06-owner/*.json" CopyToOutputDirectory="PreserveNewest" />
     <None Update="fixtures/gaming-services-r1.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../baseline/stage-02/fixtures/updates.ini" Link="fixtures/updates.ini" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

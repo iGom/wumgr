@@ -1,6 +1,6 @@
 # WuMgr · punkt wznowienia
 
-**Stage 06 zakończony implementacyjnie na `feature/stage-06`. Build i publikacja Windows x64 przeszły, 41/41 jednostkowych lokalnie i w CI. Próby nowego produktu na LTSC/ReFS mają status `PENDING_MANUAL_VALIDATION`.**
+**Stage 06 · poprawka po walidacji na 26300.10075, systemowy ReFS. Właściciel potwierdził 13/15 prób i 4/4 TUI dla pierwotnych binariów. Trzy poprawione mechanizmy oczekują na ukierunkowaną walidację właściciela.**
 
 **Stage 05 zakończony implementacyjnie w `feature/stage-05`. Windows CI i jednostkowe 29/29 PASS, właściciel odebrał 15/15 prób CLI i 6/6 obserwacji TUI na 26300.10075 z systemowym ReFS. Backend Stage 04 odebrano po 11/11 próbach na LTSC/ReFS. Stage 03 odebrano na 26300.10075.** Punkty wejścia to [checkpoint Stage 02](https://github.com/iGom/wumgr/commit/0ca0c1e6c76aa9e45a06d95a997dee8a5fb5e004) i [decyzja architektoniczna 0eaba9e](https://github.com/iGom/wumgr/commit/0eaba9ef306af2a0a1978d279a9661704c08aa55).
 
@@ -103,7 +103,7 @@ Gałąź `feature/stage-06` wywodzi się z [checkpointu 19c6a9e](https://github.
 
 Stage 06 dodaje odczyt bieżących rejestracji, natywny DCAT online i z lokalnych metadanych, rekurencyjny graf z rozróżnieniem rewizji, typów, zależności i znanych identyfikatorów. CLI i TUI korzystają z jednego backendu. [Architektura](ARCHITECTURE.md#implementacja-stage-06) · [Polecenia](build/stage-06/CLI.md)
 
-Właściciel wykonuje jeden [pakiet diagnostyczny](build/stage-06/MANUAL.md). Nowe obserwacje WUA, WinRT i obu terminali mają status `PENDING_MANUAL_VALIDATION`. Stage 07 obejmie konteksty maszynowe, użytkowników i provisioning. Stage 08 obejmie transfer, odnowienie, eksport i instalację pakietów.
+Pierwszy [pakiet diagnostyczny](build/stage-06/MANUAL.md) wykonano. Wyniki i otwarte przypadki opisano poniżej. Stage 07 obejmie konteksty maszynowe, użytkowników i provisioning. Stage 08 obejmie transfer, odnowienie, eksport i instalację pakietów.
 
 | Dowód Stage 06 | Wynik |
 |---|---|
@@ -112,4 +112,13 @@ Właściciel wykonuje jeden [pakiet diagnostyczny](build/stage-06/MANUAL.md). No
 | Publikacja | Self-contained, win-x64, .NETCore.App 11.0.0. 50500013 bajtów, 239 plików, CRC i 14/14 sum zgodne. SHA-256 ZIP `7ed5f348a93223c8fda7ebaf2ee42fef33f7e6ffdd63465b58adba923aabecab`. [Binaria](https://github.com/iGom/wumgr/actions/runs/46379133337/artifacts/15357223785) · [SHA256SUMS.txt](validation/stage-06/SHA256SUMS.txt) |
 | Analiza statyczna | Host konsolowy AMD64, CLI i TUI odwołują się do Core. Metadane Core zawierają Microsoft.Windows.SDK.NET, osadzone interfejsy WUA i odwołania do enumeracji pakietów, zależności, zakresu, wyboru usługi i przejścia BundledUpdates. |
 
-Checkpoint dokumentuje źródła, opublikowany artefakt i stan dowodów na końcu Stage 06. Następne wznowienie może wykorzystać logi właściciela z jednego zestawu 15 prób skryptowych i czterech obserwacji TUI.
+Checkpoint dokumentuje źródła, opublikowany artefakt i stan dowodów na końcu Stage 06. Logi z pierwotnego pakietu stały się podstawą poprawki.
+
+
+### Poprawka po pomiarze właściciela
+
+Punkt wejścia [a44b5aa](https://github.com/iGom/wumgr/commit/a44b5aaafa3c21b6335ee45fd434df5b7fe73aad), pomiar dla binariów z `2f342db`, zapisany w [185b43b](https://github.com/iGom/wumgr/commit/185b43b4fc06d48f638e09c15f84e7cddaca9b86). Zgodne 14/14 sum manifestu. Właściciel uzyskał 13 PASS, jeden FAIL w klasyfikacji frameworków, jedną otwartą obserwację zasobów i 4/4 PASS TUI. Dwa niezależne odczyty pakietów dały identyczne 107 pełnych nazw. [Wyniki pomiaru](validation/stage-06/owner-26300.10075/summary.json) · [Arkusz TUI](validation/stage-06/owner-26300.10075/tui.csv)
+
+Nowa projekcja wykorzystuje oryginalne tytuły i kategorie WUA oraz zarejestrowane zależności. Zachowuje surowy graf i rozdziela dopasowania od potrzebnych do nawigacji potomków. Próba 15 w dawnym skrypcie miała PASS za obecność rewizji. Nowe kryterium wymaga jednego bezpośredniego dopasowania i zachowania wszystkich dodatkowych ofert w odczycie surowym. Dokładna odpowiedź historyczna istnieje w postaci 52 płaskich wierszy. Dla regresji nawigacji powiązano ich identyfikatory z oddzielnie zapisanym grafem online. [Pochodzenie fixtures](WuMgr.UnitTests/fixtures/stage06-owner/README.md)
+
+Pakiet poprawki grupuje trzy nowe próby: zależności R1 z rejestracji Main x64, semantykę PFN/produktu i dokładną rewizję z pełnym grafem. Status nowych binariów na głównym kliencie to `PENDING_MANUAL_VALIDATION`. Obserwację pustych zasobów R1 przypisano do Stage 08. [Polecenia i oczekiwane wyniki](build/stage-06/correction/MANUAL.md)

@@ -72,9 +72,9 @@ internal sealed partial class ManagerScreen
         SetAppPage(request);
     }
 
-    private void BrowseCatalog()
+    private void BrowseCatalog(bool raw = false)
     {
-        Run(new(ActionId.AppGraph, Section.Applications), result =>
+        Run(new Request(ActionId.AppGraph, Section.Applications) { Raw = raw }, result =>
         {
             if (result.Data is not CatalogReport graph) { Note("DCAT", result.Message); return; }
             if (graph.Roots.Length == 0) { Note("DCAT", "No roots in this observation. " + result.Message); return; }
@@ -82,7 +82,7 @@ internal sealed partial class ManagerScreen
             var edges = graph.Edges.ToLookup(e => e.Parent);
             string Label(string key) => byId[key].Role + " · " + byId[key].Metadata.Title + " · " + byId[key].Revision.UpdateId;
             var roots = graph.Roots.Where(byId.ContainsKey).ToArray();
-            int selectedRoot = Choose("DCAT roots · " + graph.Plan.Criteria, roots.Select(Label).ToArray());
+            int selectedRoot = Choose((raw ? "All WUA roots · " : "Selected graph · ") + graph.Plan.Criteria, roots.Select(Label).ToArray());
             if (selectedRoot < 0) return;
             var path = new Stack<string>();
             path.Push(roots[selectedRoot]);
@@ -93,7 +93,7 @@ internal sealed partial class ManagerScreen
                 if (choice < 0) { path.Pop(); continue; }
                 if (choice == 0)
                 {
-                    Note(byId[current].Metadata.Title, JsonSerializer.Serialize(byId[current], OutputFormat.Pretty));
+                    Note(byId[current].Metadata.Title, JsonSerializer.Serialize(new { node = byId[current], incoming = graph.Edges.Where(e => e.Child == current), outgoing = edges[current] }, OutputFormat.Pretty));
                     continue;
                 }
                 string child = links[choice - 1].Child;

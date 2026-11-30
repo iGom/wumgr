@@ -78,21 +78,26 @@ internal sealed class ApplicationReader(string workspace, string sid)
             if (g.Readable) Save(graphs, graph, g.Generation, "Save DCAT graph");
         }
 
-        var view = new ApplicationView(sid, local, graph);
+        var view = new ApplicationView(sid, local, graph, r.Action == ActionId.AppGraph && r.Apps.HasSelector ? r.Apps : null);
         if (local != null) issues.AddRange(local.Issues);
         bool packageDetail = r.Action == ActionId.Show && r.Ids[0].StartsWith("appx/", StringComparison.Ordinal);
         bool packageRows = r.Action == ActionId.List || packageDetail;
-        var catalog = view.Catalog;
+        var catalog = r.Raw ? view.RawCatalog : view.Catalog;
         if (catalog != null && !packageRows) issues.AddRange(catalog.Issues);
         if (packageRows && local == null || !packageRows && catalog == null)
             return Reply.Unavailable("snapshot_missing", packageRows ? "Run apps list to capture the current user's registrations." :
                 "Run apps search to capture a DCAT graph for the current user.") with { Data = issues };
         IEnumerable<ViewRow> data = packageRows ? local!.Packages.Select(view.PackageRow) :
-            catalog!.Nodes.Select(node => ApplicationView.OfferRow(node, sid));
+            (scanning ? view.DirectOffers() : catalog!.Nodes).Select(node => ApplicationView.OfferRow(node, sid));
         var rows = InventoryView.Arrange(data, r.Filter, r.Sort, r.Descending, r.Group);
         bool saved = !enumerate && !scanning;
         var observation = new ApplicationObservation(packageRows ? "PackageManager" : "DCAT", sid, ApplicationCatalog.Scope,
-            packageRows ? local!.ObservedAt : catalog!.ObservedAt, saved, rows.Count, [.. issues], packageRows ? null : catalog!.Plan, local?.ObservedAt, catalog?.ObservedAt);
+            packageRows ? local!.ObservedAt : catalog!.ObservedAt, saved, rows.Count, [.. issues], packageRows ? null : catalog!.Plan, local?.ObservedAt, catalog?.ObservedAt,
+            catalog?.RawCounts, view.Catalog?.Counts, catalog?.DirectMatches.Length, r.Raw, catalog?.Selector);
+        if (scanning && catalog!.Selector.ProductId is {} product && !ApplicationCatalog.Equal(product, ApplicationCatalog.Product) &&
+            catalog.DirectMatches.Length == 0 && issues.Count == 0)
+            return Reply.Unavailable("product_mapping_unknown", "No matching product identity in this WUA observation.")
+                with { Applications = observation };
         object result = rows;
         if (r.Action == ActionId.Show)
         {

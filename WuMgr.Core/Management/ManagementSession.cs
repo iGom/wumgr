@@ -29,16 +29,21 @@ public sealed class ManagementSession : IAsyncDisposable
     private static bool NeedsAdmin(Request r) => r.Action is ActionId.Install or ActionId.Uninstall or ActionId.Hide or ActionId.Unhide or ActionId.RegisterSource or ActionId.RemoveSource or ActionId.SetPolicy or ActionId.EnableService or ActionId.DisableService || (r.Action == ActionId.Download && !r.Manual);
     public static Reply? Check(Request r)
     {
+        if (r.Raw && (r.Section != Section.Applications || r.Action is not (ActionId.AppGraph or ActionId.Show)))
+            return Reply.Invalid("--raw applies to apps graph and apps show.");
         if (r.Action is ActionId.Export or ActionId.Renew)
             return Reply.Unavailable("stage08", "Native package export and CDN renewal are scheduled for Stage 08.");
         if (r.Action == ActionId.RestorePolicy)
             return Reply.Unavailable("stage09", "Exact restoration of previous managed policy values is scheduled for Stage 09. Existing controls support their documented defaults.");
         if (r.Section == Section.Applications)
         {
+            if (r.Raw && r.Action == ActionId.Show && r.Ids.Any(id => id.StartsWith("appx/", StringComparison.Ordinal)))
+                return Reply.Invalid("--raw selects the complete WUA graph for DCAT offers.");
             if (r.Action is not (ActionId.List or ActionId.Search or ActionId.Show or ActionId.AppGraph))
                 return Reply.Unavailable("app_action_unavailable", "Application discovery is read-only in this stage.");
             if (r.Source != null || r.Offline || r.RefreshCab || r.Manual || r.AcceptEula ||
-                (r.Local || r.Superseded || r.Apps.HasSelector || r.Apps.Revision != null) && r.Action != ActionId.Search ||
+                (r.Local || r.Superseded) && r.Action != ActionId.Search ||
+                (r.Apps.HasSelector || r.Apps.Revision != null) && r.Action is not (ActionId.Search or ActionId.AppGraph) ||
                 r.Cached && r.Action == ActionId.Search)
                 return Reply.Invalid("Application search uses the native DCAT service; --local selects its local WUA metadata.");
             if (r.Action is ActionId.AppGraph or ActionId.Show && (r.Filter.Length != 0 || r.Sort != "title" || r.Descending || r.Group))
@@ -108,7 +113,7 @@ public sealed class ManagementSession : IAsyncDisposable
         if (r.Section == Section.Applications)
         {
             var search = r.Action == ActionId.Search ? ApplicationCatalog.Plan(r.Apps, r.Local, r.Superseded) : null;
-            return Reply.Ok(new {action = r.Action, section = r.Section, scope = ApplicationCatalog.Scope, search,
+            return Reply.Ok(new {action = r.Action, section = r.Section, scope = ApplicationCatalog.Scope, search, r.Raw, selector = r.Apps,
                 readsPackages = r.Action == ActionId.List && !r.Cached || search != null, transfersPayloads = false}, "Plan");
         }
         string[] steps = r.Action switch

@@ -69,7 +69,7 @@ internal static class ApplicationTests
         {
             var id = Guid.NewGuid().ToString();
             foreach (var args in new[] {new[]{"apps","search","--revision","1"}, ["apps","search","--category",id,"--update-id",id],
-                ["apps","search","--pfn","bad' or IsInstalled=1"], ["apps","search","--cached"], ["apps","graph","--category",id], ["apps","list","--cab"]})
+                ["apps","search","--pfn","bad' or IsInstalled=1"], ["apps","search","--cached"], ["apps","graph","--category",id,"--local"], ["apps","list","--cab"]})
                 Check(ValidationExit(args) == 2);
             Throws<ArgumentException>(() => Parse("apps","search","--revision","-1"));
             Check(ManagementSession.Check(Parse("apps","search","--product-id","0UNKNOWN"))?.Code == "product_mapping_unknown");
