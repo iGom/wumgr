@@ -1,0 +1,62 @@
+PASS Legacy fixture includes all four states
+PASS Legacy repeated KB, encoding, long metadata, large size and HRESULT
+PASS Cache preserves revisions, sources, users, history and original INI
+PASS Competing and stale writers preserve complete snapshots
+PASS Failed, aborted and skipped WUA indices map to submitted identities
+PASS Exclusive installations preserve selection order in separate batches
+PASS Conflicting operations return Busy, cancellation and errors release the gate
+PASS Failed HTTP response does not promote a stale package
+PASS Canceled or truncated response leaves original bytes and no temporary file
+PASS A failed second payload leaves only the completed revision installable
+PASS Server-supplied paths and Windows device names remain inside the package folder
+PASS Installer failure, restart required and restart initiated retain their exit codes
+PASS Only confirmed per-revision WUA results change the displayed state
+PASS Dispatch separates terminal, redirected empty invocation and all argument lists
+PASS CLI help and global options preserve JSON verbosity and noninteractive intent
+PASS Redirected, JSON and explicitly noninteractive requests propagate quiet installer intent
+PASS CLI rejects malformed and inapplicable options
+PASS Offer keys round-trip service, CAB digest, revision, scope and SID
+PASS Multiple selections deduplicate and reject mixed source, scope or user
+PASS Download-only and installation plans retain different phases and explicit EULA
+PASS Policy choices, scheduled day/hour and settings are checked before execution
+PASS Application inventory is available and deferred transfer/policy capabilities retain stable codes
+PASS History identities preserve repeated events and saved rows cannot become live selections
+PASS Driver version provenance uses only one unambiguous offered version from old caches
+PASS Current driver version requires agreement across all matching device reads
+PASS Typed sort, token filters, category grouping and selection survive reordered rows
+PASS Process contract distinguishes partial, busy, cancellation, denial and absent services
+PASS Legacy source, CAB and hook aliases map to typed requests
+PASS Confirmation policy covers all mutation families and leaves cached reads unprompted
+PASS DCAT queries bind the fixed service, current user, exact revision and local or online mode
+PASS Documented AppCategory aliases, known family and Product ID select the R1 category
+PASS Conflicting selectors, invalid revisions and unmapped Store products report separate errors
+PASS Captured R1 install, bundle, content and three named framework dependencies project with evidence
+PASS CDN resource matches require the R1 content revision and delivery host; signatures stay outside snapshots
+PASS Traversal retains parent content, all incoming edges, shared roots and revisions and reports cycles
+PASS Unbounded managed graph depth, a failed branch and cancellation preserve their distinct outcomes
+PASS Generic role evidence needs package identity and topology; ambiguous titles retain unknown identity
+PASS Unknown PFN projection retains ancestors and dependencies and excludes unrelated siblings
+PASS Package versions respect architecture, resource identity and ambiguity across registrations
+PASS Application snapshots preserve generations, caller boundaries, full graph and schema
+PASS Reader uses only managed snapshots for cached registrations, details, graph and context errors
+PASS Owner capture: raw mode preserves every WUA title, revision, category, resource, root and edge
+PASS Owner capture: three R1 framework edges carry exact declarations from the x64 Main registration
+PASS Owner capture: PFN, product and category isolate Gaming Services and preserve shared dependency branches
+PASS Owner capture: unrelated products receive evidence-based roles without inventing an offered version or architecture
+PASS Owner capture: exact search with 52 WUA rows from 13 products yields one match and preserves all 52 in raw mode
+PASS Cached CLI graph selectors and raw inspection keep the original native snapshot and query intact
+PASS Conflicting labels, unavailable registrations and ambiguous names do not assert a PFN, version or architecture
+PASS A registered parent's dependency resolves a duplicate package name and conflicting parents keep the family unknown
+PASS Scope defaults preserve existing WUA and current DCAT behaviour
+PASS Both expands to two independent requests with one native value each
+PASS Session initialization requests Query and Duplicate on the token used for role checks
+PASS Default elevation type preserves the independent elevation and membership flags
+PASS Token roles distinguish filtered admin, full admin, standard and SYSTEM
+PASS Changed credentials block user scans and combined scans before native calls
+PASS Explicit expected SID is a guard and never supplies a token
+PASS Reject invalid SIDs, WUA SID targeting, combined graphs and provisioning user filters
+PASS Package user states and machine provisioning preserve native evidence
+PASS Per-account legacy migration omits another caller's rows and unattributed history
+PASS Machine and user DCAT caches keep separate identities and graph provenance
+PASS Search failures remain distinguishable from a successful zero and identify the subject
+61/61 passed

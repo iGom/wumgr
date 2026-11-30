@@ -1,6 +1,6 @@
 # WuMgr · punkt wznowienia
 
-**Stage 07 · implementacja i publikacja zakończone na gałęzi `feature/stage-07`. Pierwszy build miał 59/59 PASS jednostkowych. Trzy raporty właściciela dla `4f4f001` dały 0 PASS, 20 FAIL i 4 `PENDING_MANUAL_VALIDATION`. Poprawka praw uchwytu i TUI czekają na pomiar właściciela.** Odbiór Stage 06 zapisano w [09ea0fa](https://github.com/iGom/wumgr/commit/09ea0fa12f1da9e5ddb1653a187eb95021027723).
+**Stage 07 · poprawka tokenu opublikowana z `e592922`. Release ma 0 ostrzeżeń i błędów, 61/61 jednostkowych PASS w Actions.** Dla zestawu `4f4f001` właściciel uzyskał 0 PASS, 20 FAIL i 4 `PENDING_MANUAL_VALIDATION`. Poprawiony zestaw i TUI czekają na rzeczywisty pomiar. [Pakiet poprawki](https://github.com/iGom/wumgr/actions/runs/46539215078/artifacts/15435795912) · [Raport CI i SHA-256](validation/stage-07/token-fix/results.json). Odbiór Stage 06 zapisano w [09ea0fa](https://github.com/iGom/wumgr/commit/09ea0fa12f1da9e5ddb1653a187eb95021027723).
 
 **Stage 06 · poprawka po walidacji na 26300.10075, systemowy ReFS. Właściciel potwierdził 13/15 prób i 4/4 TUI dla pierwotnych binariów. Właściciel odebrał trzy poprawione mechanizmy (3/3 PASS na 26300.10075 bez elewacji).**
 
@@ -129,7 +129,7 @@ Pakiet poprawki grupuje trzy nowe próby: zależności R1 z rejestracji Main x64
 
 Obie powłoki korzystają ze wspólnego odczytu tokenu, jawnych zakresów i inwentarza PackageManager. Po zmianie konta w UAC zapytania użytkownika wymagają właściwej sesji. W pierwszym pakiecie każde wykonane polecenie kończyło się przed zwróceniem kontekstu. [Trzy raporty i oryginalna odpowiedź błędu](validation/stage-07/owner-26300.10075/summary.json) [Nowe mechanizmy](ARCHITECTURE.md#implementacja-stage-07) · [Pakiet i polecenia właściciela](build/stage-07/MANUAL.md)
 
-### Checkpoint dystrybucji Stage 07
+### Pierwszy pakiet Stage 07 · historyczny
 
 | Element | Wynik |
 |---|---|
@@ -138,6 +138,20 @@ Obie powłoki korzystają ze wspólnego odczytu tokenu, jawnych zakresów i inwe
 | Publikacja | Self-contained, 49 236 044 bajty. CI sprawdziło CRC i SHA-256 238 wpisów, w tym manifest i 237 plików. Statyczna kontrola objęła apphost i trzy assembly WuMgr. |
 | Dystrybucja | [Pakiet właściciela](https://github.com/iGom/wumgr/actions/runs/46430600862/artifacts/15384328268) · [Przebieg Actions](https://github.com/iGom/wumgr/actions/runs/46430600862) · [Wyniki, identyfikatory i digest opakowania Actions](validation/stage-07/results.json) |
 | SHA-256 wewnętrznego ZIP | `f572a660e55d99dcfa29161f3472d8b5a3f93569e84673e9ed8a4eb312646aa1` |
-| Walidacja Windows | 0 PASS, 20 FAIL, 4 `PENDING_MANUAL_VALIDATION` w próbach skryptu. Osobne obserwacje TUI/UAC oczekują na wykonanie. [Instrukcja](build/stage-07/MANUAL.md) · [Raporty CI bez binariów](validation/stage-07/ci-evidence.zip) |
+| Walidacja Windows | 0 PASS, 20 FAIL, 4 `PENDING_MANUAL_VALIDATION` w próbach skryptu. Osobne obserwacje TUI/UAC oczekują na wykonanie. [Pierwotna instrukcja](https://github.com/iGom/wumgr/blob/4f4f00150e78cefcedb2b1a75f910665dad77269/build/stage-07/MANUAL.md) · [Raporty CI bez binariów](validation/stage-07/ci-evidence.zip) |
 
-Praca zatrzymana po implementacji Stage 07. Otwartą obserwację 13-r1-resource-metadata zachowano w planie Stage 08.
+### Poprawka praw uchwytu tokenu
+
+Właściciel przekazał trzy zbiory logów dla buildu 26300.10075 z systemowym ReFS. W sesjach 2 i 3, w tym z aktywną grupą administratorów, polecenia kończyły się tym samym HRESULT `0x8013150A`. Trzy pierwotne raporty zanonimizowano z zachowaniem powiązań kont i wyników poszczególnych prób. [Historyczny zapis 2d39e27](https://github.com/iGom/wumgr/commit/2d39e27cef90b4e408aabb34fe79a8c3979187c8) · [Wyniki właściciela](validation/stage-07/owner-26300.10075/summary.json)
+
+`SessionIdentity.Read` i sprawdzenie administratora przy operacjach korzystają z Query i Duplicate. Sam SID wymaga Query. Test przechwytuje maskę przy otwieraniu tokenu. W poprawionym skrypcie właściciela typ elewacji i jej flaga są porównywane z tokenem procesu PowerShell. [Diagnoza i audyt miejsc użycia](validation/stage-07/token-fix/README.md)
+
+| Element | Poprawiony pakiet |
+|---|---|
+| Źródła binariów | [e59292217eeccc1bd221b77d3b886e4cc2502558](https://github.com/iGom/wumgr/commit/e59292217eeccc1bd221b77d3b886e4cc2502558) |
+| GitHub Actions | [Run 46539215078](https://github.com/iGom/wumgr/actions/runs/46539215078) · [Zestaw właściciela](https://github.com/iGom/wumgr/actions/runs/46539215078/artifacts/15435795912) · [Mały raport CI](https://github.com/iGom/wumgr/actions/runs/46539215078/artifacts/15436285278) |
+| SHA-256 wewnętrznego ZIP | `0b83c46caf6c8a4dac69f1f091d3dc697872c62f3acc67d054b85488b008647d` |
+| CI | Release 0 ostrzeżeń i błędów, 61/61 jednostkowych, statyczna kontrola czterech PE, kontrola SHA-256 i CRC 238 wpisów ZIP. [Wynik i metadane](validation/stage-07/token-fix/results.json) |
+| Odbiór Windows | `PENDING_MANUAL_VALIDATION` dla poprawionych binariów i TUI/UAC. [Zbiorcza procedura](build/stage-07/MANUAL.md) |
+
+Checkpoint kończy prace nad poprawką Stage 07. Obserwacja 13-r1-resource-metadata pozostaje w planie Stage 08.

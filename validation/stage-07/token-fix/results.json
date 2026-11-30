@@ -1,0 +1,79 @@
+{
+  "stage": 7,
+  "profile": "stage07-token-access",
+  "source": "e59292217eeccc1bd221b77d3b886e4cc2502558",
+  "historyCommit": "2d39e27cef90b4e408aabb34fe79a8c3979187c8",
+  "history": "../owner-26300.10075/summary.json",
+  "status": "IMPLEMENTED_PENDING_OWNER",
+  "ownerStatus": "PENDING_MANUAL_VALIDATION",
+  "ci": {
+    "id": 46539215078,
+    "url": "https://github.com/iGom/wumgr/actions/runs/46539215078",
+    "job": {
+      "id": 142273189782,
+      "head_sha": "e59292217eeccc1bd221b77d3b886e4cc2502558",
+      "conclusion": "success",
+      "labels": [
+        "windows-2025"
+      ],
+      "completed_at": "2026-11-30T23:45:03Z",
+      "url": "https://github.com/iGom/wumgr/actions/runs/46539215078/job/142273189782"
+    },
+    "kit": {
+      "name": "WuMgr-Stage07-token-fix-win-x64",
+      "id": 15435795912,
+      "artifactBytes": 49237635,
+      "artifactDigest": "sha256:a6afed40f6167787dd1e4a49d10a2e09801eabc5acb708e3a7dc3f9cbe81f7a2",
+      "url": "https://github.com/iGom/wumgr/actions/runs/46539215078/artifacts/15435795912"
+    },
+    "evidence": {
+      "name": "stage07-token-fix-build-evidence",
+      "id": 15436285278,
+      "artifactBytes": 16326,
+      "artifactDigest": "sha256:91813b20509d359917905fcb6a0f579fc139e56f8639cf9abb2b3f2f0ecc45a3",
+      "url": "https://github.com/iGom/wumgr/actions/runs/46539215078/artifacts/15436285278"
+    },
+    "lockedRestore": "PASS",
+    "release": {
+      "warnings": 0,
+      "errors": 0
+    },
+    "publish": "self-contained win-x64"
+  },
+  "certification": {
+    "source": "e59292217eeccc1bd221b77d3b886e4cc2502558",
+    "package": "WuMgr-Stage07-token-fix-win-x64.zip",
+    "packageSha256": "0b83c46caf6c8a4dac69f1f091d3dc697872c62f3acc67d054b85488b008647d",
+    "packageBytes": 49237228,
+    "payloadFiles": 237,
+    "zipEntriesVerified": 238,
+    "crc": "PASS",
+    "manifestComparison": "PASS",
+    "staticPE": [
+      "wumgr.exe",
+      "wumgr.dll",
+      "WuMgr.Core.dll",
+      "WuMgr.Tui.dll"
+    ],
+    "unitTests": "61/61 passed",
+    "sdk": "11.0.100",
+    "identityFilesSha256": {
+      "app/wumgr.exe": "93da3ff9e3add176951e7109036d60a960cb5f0cb2105c1ab64d80bd1071cdcd",
+      "app/wumgr.dll": "e56273eccd47c02e11169c49c2b18a85bb0a3ea9207ae59ba738a9c8d84536ba",
+      "app/WuMgr.Core.dll": "17705ea6f4254eef60b0ebcf86e306906ee5ef876783f17db7677997829cc7af"
+    },
+    "manual": "PENDING_MANUAL_VALIDATION"
+  },
+  "local": {
+    "configuration": "Release x64",
+    "sdk": "11.0.100",
+    "warnings": 0,
+    "errors": 0,
+    "unitTests": "61/61 passed"
+  },
+  "newRegressions": [
+    "Token rights requested at the SessionIdentity.Read opening boundary (no OS handle opened)",
+    "Default token elevation type preserves independent elevation and enabled membership flags"
+  ],
+  "ownerProcedure": "../../../build/stage-07/MANUAL.md"
+}

@@ -82,6 +82,13 @@
       "FAIL": 20,
       "PENDING_MANUAL_VALIDATION": 4
     },
-    "note": "The original case catalogue below lists functional criteria still awaiting a successful token startup; historical executed outcomes are recorded per run."
+    "note": "The original case catalogue below lists functional criteria still awaiting a successful token startup; historical executed outcomes are recorded per run.",
+    "originalProcedure": "https://github.com/iGom/wumgr/blob/4f4f00150e78cefcedb2b1a75f910665dad77269/build/stage-07/MANUAL.md",
+    "originalScript": "https://github.com/iGom/wumgr/blob/4f4f00150e78cefcedb2b1a75f910665dad77269/build/stage-07/Invoke-ContextValidation.ps1"
+  },
+  "correction": {
+    "source": "e59292217eeccc1bd221b77d3b886e4cc2502558",
+    "status": "PENDING_MANUAL_VALIDATION",
+    "results": "token-fix/results.json"
   }
 }
