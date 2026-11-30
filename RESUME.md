@@ -1,6 +1,6 @@
 # WuMgr · punkt wznowienia
 
-**Stage 06 obejmuje natywny katalog DCAT i bieżące rejestracje AppX/MSIX. Próby nowego produktu na LTSC/ReFS mają status `PENDING_MANUAL_VALIDATION`.**
+**Stage 06 zakończony implementacyjnie na `feature/stage-06`. Build i publikacja Windows x64 przeszły, 41/41 jednostkowych lokalnie i w CI. Próby nowego produktu na LTSC/ReFS mają status `PENDING_MANUAL_VALIDATION`.**
 
 **Stage 05 zakończony implementacyjnie w `feature/stage-05`. Windows CI i jednostkowe 29/29 PASS, właściciel odebrał 15/15 prób CLI i 6/6 obserwacji TUI na 26300.10075 z systemowym ReFS. Backend Stage 04 odebrano po 11/11 próbach na LTSC/ReFS. Stage 03 odebrano na 26300.10075.** Punkty wejścia to [checkpoint Stage 02](https://github.com/iGom/wumgr/commit/0ca0c1e6c76aa9e45a06d95a997dee8a5fb5e004) i [decyzja architektoniczna 0eaba9e](https://github.com/iGom/wumgr/commit/0eaba9ef306af2a0a1978d279a9661704c08aa55).
 
@@ -104,3 +104,12 @@ Gałąź `feature/stage-06` wywodzi się z [checkpointu 19c6a9e](https://github.
 Stage 06 dodaje odczyt bieżących rejestracji, natywny DCAT online i z lokalnych metadanych, rekurencyjny graf z rozróżnieniem rewizji, typów, zależności i znanych identyfikatorów. CLI i TUI korzystają z jednego backendu. [Architektura](ARCHITECTURE.md#implementacja-stage-06) · [Polecenia](build/stage-06/CLI.md)
 
 Właściciel wykonuje jeden [pakiet diagnostyczny](build/stage-06/MANUAL.md). Nowe obserwacje WUA, WinRT i obu terminali mają status `PENDING_MANUAL_VALIDATION`. Stage 07 obejmie konteksty maszynowe, użytkowników i provisioning. Stage 08 obejmie transfer, odnowienie, eksport i instalację pakietów.
+
+| Dowód Stage 06 | Wynik |
+|---|---|
+| Źródła i kompilacja | [Commit 2f342db](https://github.com/iGom/wumgr/commit/2f342db6e13724f108094ad543cc1055f8c4dcba) · [Windows CI 46379133337](https://github.com/iGom/wumgr/actions/runs/46379133337). SDK 11.0.100, Release x64, locked restore, CA1416 jako błąd od 26100.0. 0 ostrzeżeń, 0 błędów. |
+| Zestaw jednostkowy | 41/41 lokalnie i 41/41 w CI, w tym 12 nowych przypadków. Zestaw sprawdza model R1, planowanie, tożsamość, współdzielone węzły, rewizje, cykl, anulowanie, migawki i kontrakt odpowiedzi. [Wyniki](validation/stage-06/results.json) · [Logi CI](validation/stage-06/build-logs.zip) |
+| Publikacja | Self-contained, win-x64, .NETCore.App 11.0.0. 50500013 bajtów, 239 plików, CRC i 14/14 sum zgodne. SHA-256 ZIP `7ed5f348a93223c8fda7ebaf2ee42fef33f7e6ffdd63465b58adba923aabecab`. [Binaria](https://github.com/iGom/wumgr/actions/runs/46379133337/artifacts/15357223785) · [SHA256SUMS.txt](validation/stage-06/SHA256SUMS.txt) |
+| Analiza statyczna | Host konsolowy AMD64, CLI i TUI odwołują się do Core. Metadane Core zawierają Microsoft.Windows.SDK.NET, osadzone interfejsy WUA i odwołania do enumeracji pakietów, zależności, zakresu, wyboru usługi i przejścia BundledUpdates. |
+
+Checkpoint dokumentuje źródła, opublikowany artefakt i stan dowodów na końcu Stage 06. Następne wznowienie może wykorzystać logi właściciela z jednego zestawu 15 prób skryptowych i czterech obserwacji TUI.

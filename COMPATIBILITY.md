@@ -66,6 +66,7 @@ Głównym środowiskiem projektu jest zmodyfikowany Windows 11 IoT Enterprise LT
 
 | Funkcja | Dowód i status |
 |---|---|
+| Kompilacja i testy domenowe binariów Stage 06 | **PASS**. Windows Release x64, 0 ostrzeżeń i błędów, 41/41 testów jednostkowych lokalnie i w CI. Zweryfikowano zawartość ZIP, 14/14 sum i metadane PE wydanego zestawu. [Logi i wyniki](validation/stage-06/results.json) |
 | Referencyjny APPXBUNDLE Gaming Services 39.119.20001.0, konto XboxTest | Historyczny pomiar R1 potwierdza trzy konkretne rewizje, frameworki oraz tożsamość archiwum i mapy. [Dokładne identyfikatory](#przypadek-referencyjny-dcat) |
 | Inwentarz zarejestrowanych aplikacji, frameworków, zależności i PFN przez nowy produkt | `PENDING_MANUAL_VALIDATION` na zmodyfikowanym LTSC x64 bez obu aplikacji Store, z C: na ReFS. Jedna procedura porównuje rejestracje tego samego SID i maski typów. |
 | WUA CurrentUserOnly online i z lokalnych metadanych, graf i szczegóły w CLI/TUI | `PENDING_MANUAL_VALIDATION` dla binariów Stage 06. Osobno zapisać sukces zapytania, dostępność konkretnej rewizji i obserwację klawiatury. |
@@ -102,7 +103,7 @@ Osobno przesłany cache schematu v1 ma 15 unikatowych ofert Windows Update (12 z
 | Środowisko / funkcja | Co wynika z dostępnych źródeł | Próba pozostała do wykonania |
 |---|---|---|
 | Windows 11 24H2 / LTSC 2024 x64, baza 26100 | Minimum platformy i CA1416 to `10.0.26100.0`. Odbiór platformy Stage 03 na wspólnej gałęzi serwisowej zakończony. | Dodatkowy pomiar na 26100.x bez eKB można powiązać z konkretną różnicą zachowania. |
-| **Główny klient** · IoT Enterprise LTSC 2024 x64 z eKB 26H2, `26300.10075`, `C:` ReFS, bez Store i Store Purchase App | **Stage 03 PASS na systemowym ReFS** · start aplikacji i listy, pomoc, Terminal.Gui, Spectre.Console, źródła i lokalny skan WUA z callbackiem, Harmonogram zadań, pobranie CAB i początek skanu offline. R1–R5 opisują osobno Gaming Services. | Końcowy wynik CAB, menu, rzeczywisty backend po zmianie rewizji, właściwy skan DCAT, instalacje, eksport, polityki oraz CLI/TUI po implementacji. |
+| **Główny klient** · IoT Enterprise LTSC 2024 x64 z eKB 26H2, `26300.10075`, `C:` ReFS, bez Store i Store Purchase App | **Stage 03 PASS na systemowym ReFS** · start aplikacji i listy, pomoc, Terminal.Gui, Spectre.Console, źródła i lokalny skan WUA z callbackiem, Harmonogram zadań, pobranie CAB i początek skanu offline. Backend Stage 04 przeszedł 11/11 prób. W Stage 05 właściciel potwierdził 15/15 prób CLI i 6/6 obserwacji TUI. R1–R5 opisują osobno Gaming Services. | Nowy inwentarz AppX i graf DCAT Stage 06, końcowy wynik CAB oraz niezmierzone operacje instalacji, eksportu i polityk. |
 | Czysty LTSC bez Store, NTFS | Pomiar R5 dla opisanego procesu i filtra Gaming Services. | Opcjonalne porównanie przy hipotezie zależnej od woluminu lub środowiska. |
 | Windows 11 24H2 lub nowszy, x64, NTFS, ze Store | Środowisko porównawcze. | Opcjonalny wynik przypisać do konkretnej różnicy funkcjonalnej. |
 | Konto standardowe, admin z tokenem zwykłym/podniesionym, UAC z innymi danymi, SYSTEM | **Pomiar R1** dla jednego konta standardowego, log wewnętrznego skanu SYSTEM. **API** wiąże `CurrentUserOnly` z właścicielem procesu. | Powiązać wynik z SID/tokenem i identyfikatorem sesji. Sprawdzić izolację, odmowę i osobne pomiary dla administratora/SYSTEM. [SearchScope][scope] |
