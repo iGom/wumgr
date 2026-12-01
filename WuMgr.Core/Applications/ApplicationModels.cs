@@ -11,7 +11,10 @@ public sealed record RegisteredPackage(PackageIdentityInfo Identity, string Publ
 public sealed record AppIssue(string Component, string Message, int? HResult = null, RevisionId? Update = null);
 public sealed record PackageInventory(string Sid, DateTimeOffset ObservedAt, RegisteredPackage[] Packages, AppIssue[] Issues);
 public sealed record AppCategory(Guid Id, string Name, string Type);
-public sealed record ContentResource(string Host, string Resource, string Kind, string Evidence, DateTimeOffset? Expires, bool? Delta);
+public sealed record ContentResource(string Host, string Resource, string Kind, string Evidence, DateTimeOffset? Expires, bool? Delta)
+{
+    public string? PathFingerprint { get; init; }
+}
 public sealed record OfferMetadata(string Title, string? Deployment, bool? Installed, bool? Downloaded, bool? Hidden,
     AppCategory[] Categories, ContentResource[] Contents);
 public sealed record CatalogNode(RevisionId Id, OfferMetadata Metadata);
@@ -101,15 +104,17 @@ internal static partial class ApplicationCatalog
         }
         if (kind == "Unknown")
         {
-            string extension = Path.GetExtension(resource).ToLowerInvariant();
+            string name = Uri.UnescapeDataString(resource);
+            string extension = Path.GetExtension(name).ToLowerInvariant();
             kind = delta == true ? "Delta" : extension switch
             {
                 ".appx" or ".msix" => "PackageCandidate",
                 ".appxbundle" or ".msixbundle" => "BundleCandidate",
                 ".phf" or ".pieceshash" => "PiecesHash",
                 ".psf" or ".delta" => "Delta",
-                _ when Equal(resource,"BlockMap.xml") => "BlockMapCandidate",
-                _ when Equal(resource,"AppxBlockMap.xml") => "InternalBlockMap",
+                ".blockmap" => "BlockMapCandidate",
+                _ when name.EndsWith(".blockmap.xml",StringComparison.OrdinalIgnoreCase) || Equal(name,"BlockMap.xml") => "BlockMapCandidate",
+                _ when Equal(name,"AppxBlockMap.xml") => "InternalBlockMap",
                 _ => "Unknown"
             };
             if (kind != "Unknown") evidence = delta == true ? "WUA delta flag" : "Resource name; bytes not inspected";
@@ -121,6 +126,8 @@ internal static partial class ApplicationCatalog
             if (kv.Length == 2 && Equal(kv[0],"P1") && long.TryParse(kv[1], NumberStyles.None, CultureInfo.InvariantCulture, out var t)
                 && t <= 253402300799) { expiry = DateTimeOffset.FromUnixTimeSeconds(t); break; }
         }
-        return new(url.IdnHost, resource, kind, evidence, expiry, delta);
+        return new(url.IdnHost, resource, kind, evidence, expiry, delta) {
+            PathFingerprint = Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(url.AbsolutePath)))
+        };
     }
 }

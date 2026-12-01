@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param([string]$OutputDirectory = 'artifacts/stage-07', [ValidateSet(7,8,9)][int]$Stage = 7)
+param([string]$OutputDirectory = 'artifacts/stage-07', [ValidateSet(7,8,9,10)][int]$Stage = 7)
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 Push-Location $root
@@ -17,7 +17,7 @@ try {
         }
     }
     $stageFolder = Join-Path $root ('build/stage-{0:d2}' -f $Stage)
-    $ownerScripts = if ($Stage -eq 9) { @('Invoke-PolicyValidation.ps1') } elseif ($Stage -eq 8) { @('Invoke-Validation.ps1','Read-PackageReference.ps1') } else { @('Invoke-ContextValidation.ps1') }
+    $ownerScripts = if ($Stage -eq 10) { @('Invoke-Validation.ps1','Owner-Scenarios.ps1') } elseif ($Stage -eq 9) { @('Invoke-PolicyValidation.ps1') } elseif ($Stage -eq 8) { @('Invoke-Validation.ps1','Read-PackageReference.ps1') } else { @('Invoke-ContextValidation.ps1') }
     foreach ($name in $ownerScripts) {
         $tokens = $null
         $syntax = $null
@@ -43,7 +43,30 @@ try {
     foreach ($file in 'Interop.WUApiLib.dll','Interop.TaskScheduler.dll','System.Windows.Forms.dll','WuMgr.Tests.exe') {
         if (Test-Path (Join-Path $app $file)) { throw "Unexpected payload: $file" }
     }
-    & (Join-Path $PSScriptRoot 'Inspect-PE.ps1') -App $app -Report (Join-Path $logs 'pe.json')
+    $inspect = @{App=$app;Report=(Join-Path $logs 'pe.json')}
+    if ($Stage -eq 10) {
+        Copy-Item (Join-Path $stageFolder 'scenarios.json'),(Join-Path $stageFolder 'MATRIX.md') $kit
+        Copy-Item 'baseline/stage-02/fixtures/updates.ini' (Join-Path $kit 'legacy-updates.ini')
+        $diag = (New-Item -ItemType Directory (Join-Path $kit 'diagnostics')).FullName
+        $tempPublish = Join-Path $dest 'diagnostic-publish'
+        Invoke-DotNet 'publish-diagnostic.txt' @('publish','WuMgr.Tests/WuMgr.Tests.csproj','--no-restore','-c','Release',
+            '-r','win-x64','--self-contained','true','-p:Platform=x64','-o',$tempPublish)
+        $layout = foreach ($file in Get-ChildItem -LiteralPath $tempPublish -Recurse -File) {
+            $rel = [IO.Path]::GetRelativePath($tempPublish,$file.FullName).Replace('\','/')
+            $shared = Join-Path $app $rel
+            $from = 'app'
+            if (!(Test-Path -LiteralPath $shared -PathType Leaf) -or (Get-FileHash $shared).Hash -ne (Get-FileHash $file.FullName).Hash) {
+                $from = 'diagnostics'
+                $to = Join-Path $diag $rel
+                [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($to))
+                [IO.File]::Copy($file.FullName,$to)
+            }
+            @{name=$rel;from=$from}
+        }
+        ConvertTo-Json -InputObject @($layout) | Set-Content (Join-Path $diag 'layout.json') -Encoding utf8NoBOM
+        $inspect.Diagnostic = $diag
+    }
+    & (Join-Path $PSScriptRoot 'Inspect-PE.ps1') @inspect
     & python (Join-Path $PSScriptRoot 'package.py') $dest $source (& dotnet --version).Trim() --stage $Stage
     if ($LASTEXITCODE) { throw 'Package certification failed.' }
 } finally { Pop-Location }

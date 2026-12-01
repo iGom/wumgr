@@ -19,6 +19,8 @@ internal static class PolicyControls
     }
     internal static Reply Error(Exception e) => e switch
     {
+        _ when PolicyErrors.Decode(e).Win32 is int code => new(code == 5 ? 3 : 1,code == 5 ? "access_denied" : "native_error",
+            e.Message,new { hResult = $"0x{PolicyErrors.Decode(e).HResult:X8}", reportedHResult = $"0x{e.HResult:X8}", nativeErrorCode = code }),
         System.Security.SecurityException => new(3,"access_denied",e.Message,new { hResult = $"0x{e.HResult:X8}" }),
         KeyNotFoundException or NotSupportedException => Reply.Unavailable("provider_unavailable",e.Message),
         COMException { HResult: unchecked((int)0x80041003) } => new(3,"access_denied",e.Message,new { hResult = "0x80041003" }),

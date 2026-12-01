@@ -67,6 +67,7 @@ internal static class PayloadCommands
         transfersPayloads = r.Action is ActionId.Download or ActionId.Renew,
         writesPolicyJournal = r.Action is ActionId.Hide or ActionId.Unhide,
         revisionVisibility = r.Action is ActionId.Hide or ActionId.Unhide,
+        nativeStagingPossible = r.Action is ActionId.Download or ActionId.Renew,
         copiesFromCache = r.Action == ActionId.Export,
         verifiesArchive = r.Action is ActionId.Export or ActionId.VerifyPackage or ActionId.DeployPackage,
         installs = r.Action is ActionId.Install or ActionId.DeployPackage,

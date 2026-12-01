@@ -165,6 +165,13 @@ internal static class PayloadTests
                     return PackageArchive.Publish(ready,root.FullName,Key,[check],[],[],default);
                 }
                 var first = Publish(); Expect(!first.Reused && Publish().Reused);
+                var changed = check with { Sha256 = new string('c',64) };
+                try
+                {
+                    PackageArchive.Publish(root.CreateSubdirectory("alternative").FullName,root.FullName,Key,[changed],[],[],default);
+                    throw new Exception("Expected conflict for another content hash at this revision.");
+                }
+                catch (ArchiveConflictException) { }
                 File.WriteAllBytes(Path.Combine(first.Directory,name),[9,9,9]);
                 try { Publish(); throw new Exception("Expected conflict."); } catch(IOException) { }
                 Expect(File.ReadAllBytes(Path.Combine(first.Directory,name))[0]==9);

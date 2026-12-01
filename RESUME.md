@@ -1,5 +1,9 @@
 # WuMgr · punkt wznowienia
 
+**Bieżący etap: Stage 10, przygotowany do odbioru właściciela.** Gałąź `feature/stage-10` pochodzi z [checkpointu częściowego odbioru Stage 09](https://github.com/iGom/wumgr/commit/bbf1fd738a1c837a0c57616189b9f2d4b9a6d736). Wznowienie obejmuje analizę zwróconych raportów Stage 10, zachowanie historii FAIL i aktualizację macierzy per scenariusz. [Pakiet prób](build/stage-10/MANUAL.md) · [Macierz](build/stage-10/MATRIX.md) · [Odbiór Stage 09](validation/stage-09/owner-26300.10075/README.md)
+
+## Wcześniejsze checkpointy
+
 **Stage 08 częściowo odebrany na głównym LTSC/ReFS 26300.10075.** [Częściowy odbiór Stage 08](validation/stage-08/owner-26300.10075/README.md). Focus07 zakończony w zakresie obserwacji. Checkpoint odbioru Stage 08 to [b8315a7](https://github.com/iGom/wumgr/commit/b8315a7162f1f41e3078a147cd8d4fc286111fc3).
 
 **Stage 09 częściowo odebrany na gałęzi `feature/stage-09`.** Dostępne pomiary właściciela obejmują polityki oraz poprawki Stage 08. [Procedura właściciela, A/B/A′ i poprawki Stage 08](build/stage-09/MANUAL.md).

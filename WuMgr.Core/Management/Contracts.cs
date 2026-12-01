@@ -112,6 +112,10 @@ public sealed record Reply(int ExitCode, string Code, string Message, object? Da
             return new(130, "canceled", "Operation canceled.");
         if (error is UnauthorizedAccessException || hr == unchecked((int)0x80070005))
             return new(3, "access_denied", error.Message, new { hResult = $"0x{hr:X8}" });
+        if (hr is unchecked((int)0x80070070) or unchecked((int)0x80070027))
+            return new(1,"disk_full",error.Message,new { hResult = $"0x{hr:X8}" });
+        if (hr is unchecked((int)0x80072EE2) or unchecked((int)0x80072EE7) or unchecked((int)0x80072EFD) or unchecked((int)0x8024402C))
+            return new(1,"network_error",error.Message,new { hResult = $"0x{hr:X8}" });
         if (hr == UnsupportedScope)
             return new(4, "unsupported_search_scope", error.Message, new { hResult = $"0x{hr:X8}" });
         if (ServiceUnavailable(hr))
@@ -182,6 +186,9 @@ public static class OfferKey
     }
 }
 
+public sealed record HistoryEvidence(string? UpdateId, int? Revision, string? Service, HistoryOperation? Action,
+    string? Client, int ResultCode, int HResult);
+
 public sealed record ViewRow(string Id, string Title, string State, string? Kind = null, string? Source = null, string? KB = null, DateTime? Date = null, decimal? Size = null, string? CurrentVersion = null, string? AvailableVersion = null, string? Context = null, string? Rule = null, bool Downloaded = false, string? VersionSource = null)
 {
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -193,6 +200,8 @@ public sealed record ViewRow(string Id, string Title, string State, string? Kind
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Scope { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public PackageIdentityInfo? PackageIdentity { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? NativeInstallState { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public HistoryEvidence? History { get; init; }
     [JsonIgnore] public object? AppDetail { get; init; }
     [JsonIgnore]
     public MsUpdate? Update { get; init; }
@@ -230,6 +239,7 @@ public static class InventoryView
             var available = o.OfferedVersion ?? (o.Kind == OfferKind.Driver ? DeviceVersions.Offered(o.Title) : null);
             return new ViewRow(id, o.Title, section == Section.History ? ((HistoryResult)o.ResultCode).ToString() : o.State.ToString(), section == Section.History ? o.HistoryAction?.ToString() : o.Kind.ToString(), o.Identity?.Service ?? o.HistoryServiceId, o.KB, o.Date, o.Size, CurrentVersion: o.CurrentDriverVersion, AvailableVersion: available, Context: o.Identity?.Scope == "MachineOnly" ? "machine" : o.Identity?.UserSid, VersionSource: o.VersionSource ?? (available == null ? null : "WUA title"), Downloaded: (o.Attributes & (int)MsUpdate.UpdateAttr.Downloaded) != 0)
             {
+                History = section == Section.History ? new(o.UUID,o.HistoryRevision,o.HistoryServiceId,o.HistoryAction,o.ApplicationID,o.ResultCode,o.HResult) : null,
                 Scope = o.Identity?.Scope,
                 Update = o
             };

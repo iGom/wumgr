@@ -3,5 +3,6 @@
   <ItemGroup>
     <PackageReference Include="System.ServiceProcess.ServiceController" Version="11.0.0" />
     <InternalsVisibleTo Include="WuMgr.UnitTests" />
+    <InternalsVisibleTo Include="WuMgr.Tests" />
   </ItemGroup>
 </Project>

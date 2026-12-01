@@ -1,0 +1,684 @@
+[
+  {
+    "id": "10-cli",
+    "phase": "Contracts",
+    "coverage": [
+      "F09",
+      "N5"
+    ],
+    "source": "build.json#source",
+    "build": "manual.json#environment.windowsBuild",
+    "context": "any",
+    "volume": "manual.json#environment.systemVolume; destination and package volume recorded where applicable",
+    "expected": "Exactly one JSON reply per process, agreement with exit code, verbose output only on stderr, invalid command exit 2, noninteractive confirmation refusal and zero changes in dry-run.",
+    "status": "PENDING_MANUAL_VALIDATION",
+    "actual": null,
+    "evidence": "manual.json and raw/<probe>.* or observations.csv with owner evidence"
+  },
+  {
+    "id": "10-history",
+    "phase": "History",
+    "coverage": [
+      "F04",
+      "N5"
+    ],
+    "source": "build.json#source",
+    "build": "manual.json#environment.windowsBuild",
+    "context": "user",
+    "volume": "manual.json#environment.systemVolume; destination and package volume recorded where applicable",
+    "expected": "Independent WUA QueryHistory and WuMgr contain the same multiset of exact revisions, action, client, HRESULT, result and service; repeated events have distinct row IDs.",
+    "status": "PENDING_MANUAL_VALIDATION",
+    "actual": null,
+    "evidence": "manual.json and raw/<probe>.* or observations.csv with owner evidence"
+  },
+  {
+    "id": "10-source",
+    "phase": "Sources",
+    "coverage": [
+      "F01",
+      "F02"
+    ],
+    "source": "build.json#source",
+    "build": "manual.json#environment.windowsBuild",
+    "context": "administrator",
+    "volume": "manual.json#environment.systemVolume; destination and package volume recorded where applicable",
+    "expected": "Approved initially absent service appears after registration; removal restores the same IDs and original default AU service.",
+    "status": "PENDING_MANUAL_VALIDATION",
+    "actual": null,
+    "evidence": "manual.json and raw/<probe>.* or observations.csv with owner evidence"
+  },
+  {
+    "id": "10-cab",
+    "phase": "Cab",
+    "coverage": [
+      "F03",
+      "F02"
+    ],
+    "source": "build.json#source",
+    "build": "manual.json#environment.windowsBuild",
+    "context": "administrator",
+    "volume": "manual.json#environment.systemVolume; destination and package volume recorded where applicable",
+    "expected": "Completed CAB search using the supplied SHA-256; temporary scan service seen during search and removed on exit; subsequent local online-source search returns its own identities.",
+    "status": "PENDING_MANUAL_VALIDATION",
+    "actual": null,
+    "evidence": "manual.json and raw/<probe>.* or observations.csv with owner evidence"
+  },
+  {
+    "id": "10-legacy",
+    "phase": "Legacy",
+    "coverage": [
+      "F08",
+      "F14"
+    ],
+    "source": "build.json#source",
+    "build": "manual.json#environment.windowsBuild",
+    "context": "user",
+    "volume": "manual.json#environment.systemVolume; destination and package volume recorded where applicable",
+    "expected": "Fixture settings import, legacy cache read, independent KB Select / Remove / BlackList and Color, unchanged source files.",
+    "status": "PENDING_MANUAL_VALIDATION",
+    "actual": null,
+    "evidence": "manual.json and raw/<probe>.* or observations.csv with owner evidence"
+  },
+  {
+    "id": "10-tools",
+    "phase": "Legacy",
+    "coverage": [
+      "F15",
+      "F13"
+    ],
+    "source": "build.json#source",
+    "build": "manual.json#environment.windowsBuild",
+    "context": "standard or filtered",
+    "volume": "manual.json#environment.systemVolume; destination and package volume recorded where applicable",
+    "expected": "A harmless silent tool runs in its configured directory with owner identity and captures stdout.",
+    "status": "PENDING_MANUAL_VALIDATION",
+    "actual": null,
+    "evidence": "manual.json and raw/<probe>.* or observations.csv with owner evidence"
+  },
+  {
+    "id": "10-hooks",
+    "phase": "Interactive",
+    "coverage": [
+      "F09",
+      "F14",
+      "F15",
+      "N5"
+    ],
+    "source": "build.json#source",
+    "build": "manual.json#environment.windowsBuild",
+    "context": "standard or filtered / WT or conhost",
+    "volume": "manual.json#environment.systemVolume; destination and package volume recorded where applicable",
+    "expected": "Translated section and cached IDs match CLI. OnStart and OnClose write separate timestamped markers in Tools only at actual TUI boundaries.",
+    "status": "PENDING_MANUAL_VALIDATION",
+    "actual": null,
+    "evidence": "manual.json and raw/<probe>.* or observations.csv with owner evidence"
+  },
+  {
+    "id": "10-schedule",
+    "phase": "Scheduler",
+    "coverage": [
+      "F12",
+      "F13"
+    ],
+    "source": "build.json#source",
+    "build": "manual.json#environment.windowsBuild",
+    "context": "interactive standard or filtered",
+    "volume": "manual.json#environment.systemVolume; destination and package volume recorded where applicable",
+    "expected": "A newly created daily LUA task triggers naturally; after TUI is closed a new successful job is persisted and reported; remove only that test task.",
+    "status": "PENDING_MANUAL_VALIDATION",
+    "actual": null,
+    "evidence": "manual.json and raw/<probe>.* or observations.csv with owner evidence"
+  },
+  {
+    "id": "10-notice",
+    "phase": "Interactive",
+    "coverage": [
+      "F12"
+    ],
+    "source": "build.json#source",
+    "build": "manual.json#environment.windowsBuild",
+    "context": "interactive user",
+    "volume": "manual.json#environment.systemVolume; destination and package volume recorded where applicable",
+    "expected": "Observe notification after a real eligible scheduled job with pending offers, correlated by time and job ID.",
+    "status": "PENDING_MANUAL_VALIDATION",
+    "actual": null,
+    "evidence": "manual.json and raw/<probe>.* or observations.csv with owner evidence"
+  },
+  {
+    "id": "10-pair",
+    "phase": "Interactive",
+    "coverage": [
+      "F02",
+      "F09",
+      "F13",
+      "N1",
+      "N5"
+    ],
+    "source": "build.json#source",
+    "build": "manual.json#environment.windowsBuild",
+    "context": "owner role and host",
+    "volume": "manual.json#environment.systemVolume; destination and package volume recorded where applicable",
+    "expected": "For changed history and archive results compare CLI/TUI on the same workspace, actor, revision and outcome; record host.",
+    "status": "PENDING_MANUAL_VALIDATION",
+    "actual": null,
+    "evidence": "manual.json and raw/<probe>.* or observations.csv with owner evidence"
+  },
+  {
+    "id": "10-account",
+    "phase": "Contracts",
+    "coverage": [
+      "F13",
+      "N1"
+    ],
+    "source": "build.json#source",
+    "build": "manual.json#environment.windowsBuild",
+    "context": "StandardUser / FilteredAdministrator / ElevatedAdministrator / SYSTEM",
+    "volume": "manual.json#environment.systemVolume; destination and package volume recorded where applicable",
+    "expected": "Capture actual token/role and expected-SID guard for changed entry points; earlier scope/registration PASS carried separately.",
+    "status": "PENDING_MANUAL_VALIDATION",
+    "actual": null,
+    "evidence": "manual.json and raw/<probe>.* or observations.csv with owner evidence"
+  },
+  {
+    "id": "10-ordinary",
+    "phase": "Transfer",
+    "coverage": [
+      "F05",
+      "F06",
+      "N2",
+      "N3"
+    ],
+    "source": "build.json#source",
+    "build": "manual.json#environment.windowsBuild",
+    "context": "offer owner",
+    "volume": "manual.json#environment.systemVolume; destination and package volume recorded where applicable",
+    "expected": "Exact leaf native download IsForced=false, aggregate and per-item success, cachedAfter=true; no explicit install.",
+    "status": "PENDING_MANUAL_VALIDATION",
+    "actual": null,
+    "evidence": "manual.json and raw/<probe>.* or observations.csv with owner evidence"
+  },
+  {
+    "id": "10-renew",
+    "phase": "Renew",
+    "coverage": [
+      "F06",
+      "N2",
+      "N3"
+    ],
+    "source": "build.json#source",
+    "build": "manual.json#environment.windowsBuild",
+    "context": "offer owner",
+    "volume": "manual.json#environment.systemVolume; destination and package volume recorded where applicable",
+    "expected": "Exact resource path and host match; later P1 after an existing captured expiry; separate Renew returns extended_expiry.",
+    "status": "PENDING_MANUAL_VALIDATION",
+    "actual": null,
+    "evidence": "manual.json and raw/<probe>.* or observations.csv with owner evidence"
+  },
+  {
+    "id": "10-expired",
+    "phase": "Renew",
+    "coverage": [
+      "F06",
+      "N3"
+    ],
+    "source": "build.json#source",
+    "build": "manual.json#environment.windowsBuild",
+    "context": "offer owner",
+    "volume": "manual.json#environment.systemVolume; destination and package volume recorded where applicable",
+    "expected": "Expired signed resource captured before Renew, same resource currently valid afterwards; observe P1 without publishing query credentials.",
+    "status": "PENDING_MANUAL_VALIDATION",
+    "actual": null,
+    "evidence": "manual.json and raw/<probe>.* or observations.csv with owner evidence"
+  },
+  {
+    "id": "13-r1-resource-metadata",
+    "phase": "R1",
+    "coverage": [
+      "F06",
+      "N2"
+    ],
+    "source": "build.json#source",
+    "build": "manual.json#environment.windowsBuild",
+    "context": "XboxTest",
+    "volume": "manual.json#environment.systemVolume; destination and package volume recorded where applicable",
+    "expected": "Exact cff62ecb-d462-49e8-b855-731da2cd6b0b r1: original payload and external BlockMap identified from DownloadContents with trusted R1 mapping.",
+    "status": "PENDING_MANUAL_VALIDATION",
+    "actual": null,
+    "evidence": "manual.json and raw/<probe>.* or observations.csv with owner evidence"
+  },
+  {
+    "id": "10-cache-probe",
+    "phase": "Export",
+    "coverage": [
+      "F06",
+      "N2"
+    ],
+    "source": "build.json#source",
+    "build": "manual.json#environment.windowsBuild",
+    "context": "offer owner",
+    "volume": "manual.json#environment.systemVolume; destination and package volume recorded where applicable",
+    "expected": "Destination create/write/delete separated from native cache phase, exact actor/revision/cache/resources and actual destination filesystem recorded.",
+    "status": "PENDING_MANUAL_VALIDATION",
+    "actual": null,
+    "evidence": "manual.json and raw/<probe>.* or observations.csv with owner evidence"
+  },
+  {
+    "id": "10-export",
+    "phase": "Export",
+    "coverage": [
+      "F06",
+      "N2"
+    ],
+    "source": "build.json#source",
+    "build": "manual.json#environment.windowsBuild",
+    "context": "offer owner",
+    "volume": "manual.json#environment.systemVolume; destination and package volume recorded where applicable",
+    "expected": "CopyFromCache returns verified original file(s); receipt exact scoped offer; independently calculated file length and SHA-256 match.",
+    "status": "PENDING_MANUAL_VALIDATION",
+    "actual": null,
+    "evidence": "manual.json and raw/<probe>.* or observations.csv with owner evidence"
+  },
+  {
+    "id": "10-reuse",
+    "phase": "Archive",
+    "coverage": [
+      "F06",
+      "N2"
+    ],
+    "source": "build.json#source",
+    "build": "manual.json#environment.windowsBuild",
+    "context": "offer owner",
+    "volume": "manual.json#environment.systemVolume; destination and package volume recorded where applicable",
+    "expected": "Second verified export reuses the same receipt and content. Original archive remains byte-identical.",
+    "status": "PENDING_MANUAL_VALIDATION",
+    "actual": null,
+    "evidence": "manual.json and raw/<probe>.* or observations.csv with owner evidence"
+  },
+  {
+    "id": "10-content-conflict",
+    "phase": "Archive",
+    "coverage": [
+      "F06",
+      "N2",
+      "N6"
+    ],
+    "source": "build.json#source",
+    "build": "manual.json#environment.windowsBuild",
+    "context": "offer owner",
+    "volume": "manual.json#environment.systemVolume; destination and package volume recorded where applicable",
+    "expected": "Conflicting bytes in a private copy of the exact revision archive are rejected; original and conflicting copy remain intact.",
+    "status": "PENDING_MANUAL_VALIDATION",
+    "actual": null,
+    "evidence": "manual.json and raw/<probe>.* or observations.csv with owner evidence"
+  },
+  {
+    "id": "10-cancel-completed",
+    "phase": "Interactive",
+    "coverage": [
+      "F05",
+      "N3",
+      "N6"
+    ],
+    "source": "build.json#source",
+    "build": "manual.json#environment.windowsBuild",
+    "context": "offer owner",
+    "volume": "manual.json#environment.systemVolume; destination and package volume recorded where applicable",
+    "expected": "Cancel during second real transfer; first result remains successful, second is canceled, exit 130. Verify cached first revision independently.",
+    "status": "PENDING_MANUAL_VALIDATION",
+    "actual": null,
+    "evidence": "manual.json and raw/<probe>.* or observations.csv with owner evidence"
+  },
+  {
+    "id": "10-wua-install",
+    "phase": "Install",
+    "coverage": [
+      "F05",
+      "N3"
+    ],
+    "source": "build.json#source",
+    "build": "manual.json#environment.windowsBuild",
+    "context": "authorized installation context",
+    "volume": "manual.json#environment.systemVolume; destination and package volume recorded where applicable",
+    "expected": "Eligible exact installation offer reports native overall/item success, observed installed state or independently confirmed after reboot; correlate exact revision and history.",
+    "status": "PENDING_MANUAL_VALIDATION",
+    "actual": null,
+    "evidence": "manual.json and raw/<probe>.* or observations.csv with owner evidence"
+  },
+  {
+    "id": "10-classic-install",
+    "phase": "Classic",
+    "coverage": [
+      "F05",
+      "N3"
+    ],
+    "source": "build.json#source",
+    "build": "manual.json#environment.windowsBuild",
+    "context": "administrator",
+    "volume": "manual.json#environment.systemVolume; destination and package volume recorded where applicable",
+    "expected": "Selected eligible WU offer downloads and installs, native result and installed exact ID verified after scan.",
+    "status": "PENDING_MANUAL_VALIDATION",
+    "actual": null,
+    "evidence": "manual.json and raw/<probe>.* or observations.csv with owner evidence"
+  },
+  {
+    "id": "10-uninstall",
+    "phase": "Uninstall",
+    "coverage": [
+      "F07"
+    ],
+    "source": "build.json#source",
+    "build": "manual.json#environment.windowsBuild",
+    "context": "administrator",
+    "volume": "manual.json#environment.systemVolume; destination and package volume recorded where applicable",
+    "expected": "Selected uninstallable exact revision removed; independently confirm clean native result plus matching uninstall history or WUA installed-state transition.",
+    "status": "PENDING_MANUAL_VALIDATION",
+    "actual": null,
+    "evidence": "manual.json and raw/<probe>.* or observations.csv with owner evidence"
+  },
+  {
+    "id": "10-deploy",
+    "phase": "Deploy",
+    "coverage": [
+      "F05",
+      "N3"
+    ],
+    "source": "build.json#source",
+    "build": "manual.json#environment.windowsBuild",
+    "context": "package owner",
+    "volume": "manual.json#environment.systemVolume; destination and package volume recorded where applicable",
+    "expected": "Signed local package and explicit dependencies verified, successful PackageManager result and exact registration observed.",
+    "status": "PENDING_MANUAL_VALIDATION",
+    "actual": null,
+    "evidence": "manual.json and raw/<probe>.* or observations.csv with owner evidence"
+  },
+  {
+    "id": "10-dep-file",
+    "phase": "Dependency",
+    "coverage": [
+      "N3"
+    ],
+    "source": "build.json#source",
+    "build": "manual.json#environment.windowsBuild",
+    "context": "package owner",
+    "volume": "manual.json#environment.systemVolume; destination and package volume recorded where applicable",
+    "expected": "Missing supplied dependency path returns dependency_file_missing with deploymentStarted=false after main file opened.",
+    "status": "PENDING_MANUAL_VALIDATION",
+    "actual": null,
+    "evidence": "manual.json and raw/<probe>.* or observations.csv with owner evidence"
+  },
+  {
+    "id": "10-dep-resolution",
+    "phase": "Resolution",
+    "coverage": [
+      "N3"
+    ],
+    "source": "build.json#source",
+    "build": "manual.json#environment.windowsBuild",
+    "context": "package owner",
+    "volume": "manual.json#environment.systemVolume; destination and package volume recorded where applicable",
+    "expected": "Signed package has a real unsatisfied manifest dependency; native deployment rejects, preserves HRESULT/activity, target registration unchanged.",
+    "status": "PENDING_MANUAL_VALIDATION",
+    "actual": null,
+    "evidence": "manual.json and raw/<probe>.* or observations.csv with owner evidence"
+  },
+  {
+    "id": "10-disk",
+    "phase": "Failure",
+    "coverage": [
+      "F06",
+      "N3",
+      "N6"
+    ],
+    "source": "build.json#source",
+    "build": "manual.json#environment.windowsBuild",
+    "context": "owner-selected constrained destination",
+    "volume": "manual.json#environment.systemVolume; destination and package volume recorded where applicable",
+    "expected": "Native ERROR_DISK_FULL or HANDLE_DISK_FULL at the named stage, no completed archive; normal history remains readable.",
+    "status": "PENDING_MANUAL_VALIDATION",
+    "actual": null,
+    "evidence": "manual.json and raw/<probe>.* or observations.csv with owner evidence"
+  },
+  {
+    "id": "10-network",
+    "phase": "Failure",
+    "coverage": [
+      "F05",
+      "N3",
+      "N6"
+    ],
+    "source": "build.json#source",
+    "build": "manual.json#environment.windowsBuild",
+    "context": "offer owner",
+    "volume": "manual.json#environment.systemVolume; destination and package volume recorded where applicable",
+    "expected": "Actual network failure recorded for a reachable catalog leaf with HRESULT, completed items retained; no false success.",
+    "status": "PENDING_MANUAL_VALIDATION",
+    "actual": null,
+    "evidence": "manual.json and raw/<probe>.* or observations.csv with owner evidence"
+  },
+  {
+    "id": "10-service",
+    "phase": "Failure",
+    "coverage": [
+      "F11",
+      "N3",
+      "N6"
+    ],
+    "source": "build.json#source",
+    "build": "manual.json#environment.windowsBuild",
+    "context": "owner-selected unavailable service",
+    "volume": "manual.json#environment.systemVolume; destination and package volume recorded where applicable",
+    "expected": "Actual service/COM failure with HRESULT, catalog unavailability remains distinct; independent sections stay readable.",
+    "status": "PENDING_MANUAL_VALIDATION",
+    "actual": null,
+    "evidence": "manual.json and raw/<probe>.* or observations.csv with owner evidence"
+  },
+  {
+    "id": "10-effect",
+    "phase": "Observe",
+    "coverage": [
+      "F10",
+      "N4"
+    ],
+    "source": "build.json#source",
+    "build": "manual.json#environment.windowsBuild",
+    "context": "owner of app + SYSTEM for CSP",
+    "volume": "manual.json#environment.systemVolume; destination and package volume recorded where applicable",
+    "expected": "A/B/A\u2032 observations with comparable target/control offers, configured policy, versions and automatic WUA/AppX event attribution in all three windows.",
+    "status": "PENDING_MANUAL_VALIDATION",
+    "actual": null,
+    "evidence": "manual.json and raw/<probe>.* or observations.csv with owner evidence"
+  },
+  {
+    "id": "10-scm",
+    "phase": "Interactive",
+    "coverage": [
+      "F11",
+      "N6"
+    ],
+    "source": "build.json#source",
+    "build": "manual.json#environment.windowsBuild",
+    "context": "administrator",
+    "volume": "manual.json#environment.systemVolume; destination and package volume recorded where applicable",
+    "expected": "On a genuine SCM denial, distinct outer HRESULT and underlying Win32 code if available. Verify configuration rollback and separately record runtime states.",
+    "status": "PENDING_MANUAL_VALIDATION",
+    "actual": null,
+    "evidence": "manual.json and raw/<probe>.* or observations.csv with owner evidence"
+  },
+  {
+    "id": "10-kill-apply-intent",
+    "phase": "PolicyFault",
+    "coverage": [
+      "F10",
+      "N6"
+    ],
+    "source": "build.json#source",
+    "build": "manual.json#environment.windowsBuild",
+    "context": "administrator",
+    "volume": "manual.json#environment.systemVolume; destination and package volume recorded where applicable",
+    "expected": "Terminate exact child after apply intent barrier, verify durable intent and provider state, then two successful restores and absent marker.",
+    "status": "PENDING_MANUAL_VALIDATION",
+    "actual": null,
+    "evidence": "manual.json and raw/<probe>.* or observations.csv with owner evidence"
+  },
+  {
+    "id": "10-kill-apply-provider",
+    "phase": "PolicyFault",
+    "coverage": [
+      "F10",
+      "N6"
+    ],
+    "source": "build.json#source",
+    "build": "manual.json#environment.windowsBuild",
+    "context": "administrator",
+    "volume": "manual.json#environment.systemVolume; destination and package volume recorded where applicable",
+    "expected": "Terminate exact child after apply provider barrier, verify durable intent and provider state, then two successful restores and absent marker.",
+    "status": "PENDING_MANUAL_VALIDATION",
+    "actual": null,
+    "evidence": "manual.json and raw/<probe>.* or observations.csv with owner evidence"
+  },
+  {
+    "id": "10-kill-apply-readback",
+    "phase": "PolicyFault",
+    "coverage": [
+      "F10",
+      "N6"
+    ],
+    "source": "build.json#source",
+    "build": "manual.json#environment.windowsBuild",
+    "context": "administrator",
+    "volume": "manual.json#environment.systemVolume; destination and package volume recorded where applicable",
+    "expected": "Terminate exact child after apply readback barrier, verify durable intent and provider state, then two successful restores and absent marker.",
+    "status": "PENDING_MANUAL_VALIDATION",
+    "actual": null,
+    "evidence": "manual.json and raw/<probe>.* or observations.csv with owner evidence"
+  },
+  {
+    "id": "10-kill-restore-intent",
+    "phase": "PolicyFault",
+    "coverage": [
+      "F10",
+      "N6"
+    ],
+    "source": "build.json#source",
+    "build": "manual.json#environment.windowsBuild",
+    "context": "administrator",
+    "volume": "manual.json#environment.systemVolume; destination and package volume recorded where applicable",
+    "expected": "Terminate exact child after restore intent barrier, verify durable intent and provider state, then two successful restores and absent marker.",
+    "status": "PENDING_MANUAL_VALIDATION",
+    "actual": null,
+    "evidence": "manual.json and raw/<probe>.* or observations.csv with owner evidence"
+  },
+  {
+    "id": "10-kill-restore-provider",
+    "phase": "PolicyFault",
+    "coverage": [
+      "F10",
+      "N6"
+    ],
+    "source": "build.json#source",
+    "build": "manual.json#environment.windowsBuild",
+    "context": "administrator",
+    "volume": "manual.json#environment.systemVolume; destination and package volume recorded where applicable",
+    "expected": "Terminate exact child after restore provider barrier, verify durable intent and provider state, then two successful restores and absent marker.",
+    "status": "PENDING_MANUAL_VALIDATION",
+    "actual": null,
+    "evidence": "manual.json and raw/<probe>.* or observations.csv with owner evidence"
+  },
+  {
+    "id": "10-kill-restore-readback",
+    "phase": "PolicyFault",
+    "coverage": [
+      "F10",
+      "N6"
+    ],
+    "source": "build.json#source",
+    "build": "manual.json#environment.windowsBuild",
+    "context": "administrator",
+    "volume": "manual.json#environment.systemVolume; destination and package volume recorded where applicable",
+    "expected": "Terminate exact child after restore readback barrier, verify durable intent and provider state, then two successful restores and absent marker.",
+    "status": "PENDING_MANUAL_VALIDATION",
+    "actual": null,
+    "evidence": "manual.json and raw/<probe>.* or observations.csv with owner evidence"
+  },
+  {
+    "id": "10-busy",
+    "phase": "PolicyFault",
+    "coverage": [
+      "F10",
+      "N6"
+    ],
+    "source": "build.json#source",
+    "build": "manual.json#environment.windowsBuild",
+    "context": "administrator",
+    "volume": "manual.json#environment.systemVolume; destination and package volume recorded where applicable",
+    "expected": "Concurrent diagnostic mutation exits 6 and performs zero writes while first process holds lease.",
+    "status": "PENDING_MANUAL_VALIDATION",
+    "actual": null,
+    "evidence": "manual.json and raw/<probe>.* or observations.csv with owner evidence"
+  },
+  {
+    "id": "10-sharing",
+    "phase": "PolicyFault",
+    "coverage": [
+      "F10",
+      "N6"
+    ],
+    "source": "build.json#source",
+    "build": "manual.json#environment.windowsBuild",
+    "context": "administrator",
+    "volume": "manual.json#environment.systemVolume; destination and package volume recorded where applicable",
+    "expected": "Injected 0x80070020 before/after the isolated native write is retried/reconciled; recovered last HRESULT clears and both errors survive restore.",
+    "status": "PENDING_MANUAL_VALIDATION",
+    "actual": null,
+    "evidence": "manual.json and raw/<probe>.* or observations.csv with owner evidence"
+  },
+  {
+    "id": "10-recover-marker",
+    "phase": "PolicyFault",
+    "coverage": [
+      "N6"
+    ],
+    "source": "build.json#source",
+    "build": "manual.json#environment.windowsBuild",
+    "context": "administrator",
+    "volume": "manual.json#environment.systemVolume; destination and package volume recorded where applicable",
+    "expected": "Optional owner-controller recovery by original diagnostic GUID; final provider Absent and journal restored.",
+    "status": "PENDING_MANUAL_VALIDATION",
+    "actual": null,
+    "evidence": "manual.json and raw/<probe>.* or observations.csv with owner evidence"
+  },
+  {
+    "id": "10-classic-manual",
+    "phase": "ManualClassic",
+    "coverage": [
+      "F05",
+      "F06",
+      "N3"
+    ],
+    "source": "build.json#source",
+    "build": "manual.json#environment.windowsBuild",
+    "context": "administrator",
+    "volume": "manual.json#environment.systemVolume; destination and package volume recorded where applicable",
+    "expected": "Selected eligible classic KB follows manual download and explicit matching installer, saves installer exit and native rescan confirms the installed revision.",
+    "status": "PENDING_MANUAL_VALIDATION",
+    "actual": null,
+    "evidence": "manual.json and raw/<probe>.* or observations.csv with owner evidence"
+  },
+  {
+    "id": "10-driver",
+    "phase": "Interactive",
+    "coverage": [
+      "F02",
+      "F09",
+      "N3"
+    ],
+    "source": "build.json#source",
+    "build": "manual.json#environment.windowsBuild",
+    "context": "owner",
+    "volume": "manual.json#environment.systemVolume; destination and package volume recorded where applicable",
+    "expected": "Match installed and offered driver versions and hardware ID with independent Win32_PnPSignedDriver and the exact WUA offer.",
+    "status": "PENDING_MANUAL_VALIDATION",
+    "actual": null,
+    "evidence": "manual.json and raw/<probe>.* or observations.csv with owner evidence"
+  }
+]

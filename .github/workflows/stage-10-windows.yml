@@ -1,10 +1,10 @@
-name: WuMgr Stage 09 Windows x64
+name: WuMgr Stage 10 Windows x64
 on:
   push:
     paths:
-      - '.github/workflows/stage-09-windows.yml'
-      - 'build/stage-09/**'
-      - 'build/stage-08/Invoke-Validation.ps1'
+      - '.github/workflows/stage-10-windows.yml'
+      - 'build/stage-10/**'
+      - 'build/stage-09/Invoke-PolicyValidation.ps1'
       - 'build/stage-07/Build.ps1'
       - 'build/stage-07/Inspect-PE.ps1'
       - 'build/stage-07/package.py'
@@ -35,22 +35,22 @@ jobs:
       - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1
         with:
           global-json-file: global.json
-      - name: Build Stage 09, run managed unit tests and verify the owner kit
+      - name: Build Stage 10, run managed unit tests and verify the owner kit
         shell: pwsh
-        run: ./build/stage-09/Build.ps1
+        run: ./build/stage-10/Build.ps1
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: stage09-build-evidence
-          path: artifacts/stage-09/evidence/
+          name: stage10-build-evidence
+          path: artifacts/stage-10/evidence/
           if-no-files-found: warn
           retention-days: 90
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: WuMgr-Stage09-win-x64
+          name: WuMgr-Stage10-win-x64
           path: |
-            artifacts/stage-09/WuMgr-Stage09-win-x64.zip
-            artifacts/stage-09/SHA256SUMS.txt
+            artifacts/stage-10/WuMgr-Stage10-win-x64.zip
+            artifacts/stage-10/SHA256SUMS.txt
           compression-level: 0
           if-no-files-found: error
           retention-days: 90

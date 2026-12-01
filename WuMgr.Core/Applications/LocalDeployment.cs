@@ -17,7 +17,11 @@ internal static class LocalDeployment
             foreach (string path in paths)
             {
                 token.ThrowIfCancellationRequested();
-                var stream = PackageInspection.Open(path);
+                FileStream stream;
+                try { stream = PackageInspection.Open(path); }
+                catch (IOException e) when (checks.Count > 0 && e is FileNotFoundException or DirectoryNotFoundException)
+                { return new(4,"dependency_file_missing","A supplied dependency file is absent.",
+                    new { path, phase = "open_dependency", deploymentStarted = false, hResult = $"0x{e.HResult:X8}" }); }
                 handles.Add(stream); // Hold read leases until deployment and registration observation finish.
                 checks.Add(PackageInspection.Verify(stream,checks.Count == 0 ? r.Payload : new(),null,null,token));
             }
@@ -55,7 +59,8 @@ internal static class LocalDeployment
             var data = new { checks, activityId = result?.ActivityId, extendedError = hr, errorText = result?.ErrorText,
                 operationHResult = failure?.HResult, operationError = failure?.Message, registered, registrationReadError = readError, observed };
             return failure is OperationCanceledException ? new(130,"canceled","Deployment canceled.",data) :
-                !success ? new(1,"deployment_failed","PackageManager deployment failed.",data) :
+                !success ? new(1,(hr == unchecked((int)0x80073CF3) || failure?.HResult == unchecked((int)0x80073CF3)) ? "deployment_resolution_failed" : "deployment_failed",
+                    "PackageManager deployment failed.",data) :
                 observed ? Reply.Ok(data,"Deployment and registration confirmed") :
                 new(5,"partial","Deployment completed. Exact registration could not be confirmed.",data);
         }

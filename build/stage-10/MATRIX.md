@@ -1,0 +1,36 @@
+# Macierz regresji Stage 10
+
+Pełny rejestr przypadków zawiera [scenarios.json](scenarios.json). `Plan` tworzy arkusz z identyfikatorem, konkretnym źródłem, buildem, rolą i SID, woluminem, oczekiwaniem, wynikiem oraz dowodem. Każda faza ma własny katalog wyników. Przy scalaniu użyj klucza źródło + ID + build + SID + czas próby. Poniżej wyniki historyczne pochodzą z binariów wskazanego etapu. Wszystkie integracje bieżącego pakietu mają status `PENDING_MANUAL_VALIDATION`.
+
+| Zakres | Wcześniejszy pomiar | Próby Stage 10 i kryterium |
+|---|---|---|
+| F01 źródła | Enumeracja WUA i DCAT na LTSC | `10-source`. Dodanie początkowo nieobecnego źródła i odtworzenie listy oraz domyślnego AU. |
+| F02 listy i sterowniki | Stage 03 listy z realnymi sterownikami; Stage 05 filtr i nawigacja | `10-source`, `10-cab`, `10-driver`. Dopasuj HardwareId, producenta i wersje do `Get-CimInstance Win32_PnPSignedDriver`. |
+| F03 skan offline | Stage 03 pobranie CAB i rozpoczęcie skanu | `10-cab`. Pełne zakończenie, hash, obserwacja tymczasowej usługi i zmiana źródła. |
+| F04 historia | Wspólny backend i widok | `10-history`. Dokładne ID i rewizja, źródło, typ operacji, klient, wynik, HRESULT, wielokrotne zdarzenia. |
+| F05 wybór, WUA download i install | Stage 08 wymuszony transfer i wyniki mieszane | `10-ordinary`, `10-wua-install`, `10-classic-install`, `10-cancel-completed`. Porównaj post-state po instalacji. |
+| F06 ręczny instalator i archiwum | R1 historyczny eksport; weryfikacja oryginału Stage 08 PASS. Eksport dwóch innych liści FAIL. | `10-classic-manual`, `10-cache-probe`, `10-export`, `10-reuse`, `10-content-conflict`. Zapisuj kod instalatora i dowód plikowy niezależnie. |
+| F07 odinstalowanie | Istniejąca ścieżka WUSA | `10-uninstall`. Wyłącznie kwalifikujący się KB, kod procesu i świeży odczyt Installed. |
+| F08 ukrywanie i reguły KB | Stage 09 dokładna rewizja Apple USB i odtworzenie Hidden PASS | `10-legacy`. Reguły BlackList/Select/Remove i kolor na kopii cache. |
+| F09 CLI/TUI | Stage 05 klawiatura, Stage 07 hosty, Stage 09 pola wejścia PASS | `10-pair`, `10-history`, `10-hooks`. To samo zdarzenie/oferta, workspace, wynik i plan. |
+| F10 GPO i CSP | Stage 09 12/12 wykonanych prób, 11 przypadków, rzeczywisty konflikt i ponowienie | `10-sharing`, `10-kill-*`, `10-busy`, `10-effect`. Oddziel odczyt skonfigurowanej wartości od wpływu na automatyczny update. |
+| F11 SCM | Częściowe wykonanie 0x80004005 i odzyskanie konfiguracji PASS | `10-scm`, `10-service`. Przy kolejnym rzeczywistym błędzie porównaj kod SCM, zewnętrzny HRESULT, konfigurację i runtime. |
+| F12 zadanie i powiadomienie | Odczyt i plan; trigger po zamknięciu pozostawał otwarty | `10-schedule`, `10-notice`. Rzeczywisty trigger LUA, plik Jobs, odczyt po zamknięciu TUI i obserwacja powiadomienia. |
+| F13 konto i elewacja | Stage 07 cztery role, w tym ochrona różnych SID PASS | `10-account`, `10-schedule`, `10-tools`. Zachowaj faktyczny SID dla nowych prób. |
+| F14 INI, tłumaczenie, cache | Stage 02 fixture i Stage 04 model importu | `10-legacy`, `10-hooks`. Oryginały wejściowe zachowują hash, reguły i tłumaczenie są widoczne. |
+| F15 Tools i hooki | Stage 05 interfejs dotarcia do akcji | `10-tools`, `10-hooks`. Katalog roboczy, rzeczywiste granice sesji i znaczniki. |
+| N1 konteksty | Stage 06 PackageManager 107/107; Stage 07 pięć par staged i 11 rodzin provisioned pod SYSTEM. FAIL porównania DISM administratora zachowany. | `10-account`, `10-pair`. Istniejące dowody obejmują pełny matrix scope/SID. |
+| N2 DCAT i eksport | Stage 06 graf i dokładne dopasowanie PASS; historyczny R1 oraz dwa E_ACCESSDENIED | `13-r1-resource-metadata`, `10-export`, `10-cache-probe`, `10-reuse`, `10-content-conflict`, `10-renew`. |
+| N3 transfery i instalacja | Stage 08 force, redakcja URL, integralność i anulowanie pierwszej pozycji PASS | `10-expired`, `10-ordinary`, `10-cancel-completed`, `10-deploy`, `10-dep-file`, `10-dep-resolution`, `10-wua-install`, `10-disk/network/service`, `10-driver`. |
+| N4 skuteczność per-PFN | Stage 09 kontrolny PFN bez zmian; udany cykl automatyczny po rollbacku | `10-effect`. Porównywalne okna A/B/A′ i źródło automatycznej instalacji. |
+| N5 spójność i automatyzacja | Stage 05 15 CLI i 6 TUI PASS, późniejsze naprawy hostów i pól PASS | `10-cli`, `10-pair`, `10-history`. Zweryfikuj czysty JSON, stderr, exit, non-interactive i dry-run. |
+| N6 degradacja i odzyskiwanie | Stage 09 konflikt WSUS, pierwszy restore częściowy 0x80070020, następnie restored; częściowe SCM | `10-sharing`, sześć `10-kill-*`, `10-busy`, opcjonalne `10-recover-marker`, awarie transferu i dostępność niezależnych widoków. |
+
+## Dodatkowe obserwacje właściciela
+
+- Dla `10-classic-manual` uruchom `./Invoke-Validation.ps1 -Phase ManualClassic -OfferId $update -Apply` na zatwierdzonym, oczekującym KB obsługiwanym przez ręczny instalator. Przypadek wymaga rzeczywistych URL i odpowiedniego formatu pakietu. Dla instalacji WUA i WUSA zachowaj kod procesu, flagę restartu i wynik ponownego skanu.
+- Dla `10-driver` wybierz dokładną pozycję w Drivers i otwórz szczegóły. Porównaj HardwareId i wersję bieżącą z CIM, a wersję oferowaną z WUA dla tej samej rewizji. Dla `10-pair` sprawdź tę pozycję albo powtarzające się zdarzenie z History w obu interfejsach. W GUI po Enter i F8 zachowaj zdjęcie, tytuł, ID i źródło.
+- Dla `10-scm` przy rzeczywistej, zatwierdzonej przez właściciela zmianie zachowaj `policies get disable-au-services --json`, przed/po CIM Win32_Service, JSON apply i oba wyniki restore. Jeżeli dostawca zwraca Win32, wpis `failures` zawiera jego kod, HRESULT zmapowany i oryginalny HRESULT wyjątku. Wcześniejsze odmowy mają historyczne wartości. Pomiary `StartMode` i `State` mają odrębne kryteria.
+- Nieobecna rewizja to brak okazji do pomiaru. Niedostępny dostawca, niepełne wyszukanie, odmowa natywna i błędny plik zachowują swoje kody i dowody. Dla awarii dysk/sieć ograniczenia dobiera właściciel. NTFS i inny build są opcjonalnymi porównaniami dla konkretnego pytania technicznego.
+
+[Stage 09 na 26300.10075](https://github.com/iGom/wumgr/tree/bbf1fd738a1c837a0c57616189b9f2d4b9a6d736/validation/stage-09/owner-26300.10075) · [Próby właściciela](MANUAL.md)

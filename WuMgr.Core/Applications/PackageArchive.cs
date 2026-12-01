@@ -11,6 +11,8 @@ internal sealed record ArchiveReceipt(int SchemaVersion, string Offer, DateTimeO
 internal sealed record ArchiveResult(string Directory, bool Reused, ArchiveReceipt Receipt, PackageCheck[] VerifiedPayloads);
 
 internal sealed class CacheCopyException(Exception cause) : Exception("IUpdate.CopyFromCache failed.", cause);
+internal sealed class DestinationException(Exception cause) : IOException("Cannot prepare a writable export staging directory.",cause);
+internal sealed class ArchiveConflictException(string message) : IOException(message);
 
 internal static class PackageArchive
 {
@@ -20,13 +22,22 @@ internal static class PackageArchive
     {
         var revision = new RevisionId(key.UpdateId,key.Revision);
         string root = Path.GetFullPath(options.Directory!);
-        Directory.CreateDirectory(root);
         string work = Path.Combine(root,".wumgr-" + Guid.NewGuid().ToString("N"));
         string cache = Path.Combine(work,"cache"), ready = Path.Combine(work,"ready");
-        Directory.CreateDirectory(cache);
+        bool succeeded = false;
         try
         {
-            Directory.CreateDirectory(ready);
+            try
+            {
+                Directory.CreateDirectory(cache);
+                Directory.CreateDirectory(ready);
+                string probe = Path.Combine(cache,".write-test");
+                using (var file = new FileStream(probe,FileMode.CreateNew,FileAccess.Write,FileShare.None))
+                { file.WriteByte(0); file.Flush(true); }
+                File.Delete(probe);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            { throw new DestinationException(e); }
             token.ThrowIfCancellationRequested();
             try { copyFromCache(cache); }
             catch (Exception e) when (e is UnauthorizedAccessException or System.Runtime.InteropServices.COMException or IOException)
@@ -84,9 +95,16 @@ internal static class PackageArchive
                 checks.Add(check);
             }
             if (maps.Any(m => !usedMaps.Contains(m))) throw new InvalidDataException("Cache contains an external WU map with no verified payload.");
-            return Publish(ready,root,key,checks,files,resources,token);
+            var result = Publish(ready,root,key,checks,files,resources,token);
+            succeeded = true;
+            return result;
         }
-        finally { if (Directory.Exists(work)) Directory.Delete(work,true); }
+        finally
+        {
+            try { if (Directory.Exists(work)) Directory.Delete(work,true); }
+            catch (Exception cleanup) when (!succeeded && cleanup is IOException or UnauthorizedAccessException)
+            { System.Diagnostics.Trace.TraceWarning("Export cleanup: {0}",cleanup.Message); }
+        }
     }
 
     internal static ArchiveResult Publish(string ready, string root, UpdateIdentity key, List<PackageCheck> checks,
@@ -99,6 +117,10 @@ internal static class PackageArchive
         string parent = Path.Combine(root,key.Scope,key.UserSid,key.UpdateId.ToString("D")+".r"+key.Revision);
         string final = Path.Combine(parent,content), recordName = "archive.v1.json";
         Directory.CreateDirectory(parent);
+        using var revisionLock = new FileStream(Path.Combine(parent,".publish.lock"),FileMode.OpenOrCreate,FileAccess.Write,FileShare.None);
+        foreach (string directory in Directory.EnumerateDirectories(parent))
+            if (!string.Equals(directory,final,StringComparison.OrdinalIgnoreCase))
+                throw new ArchiveConflictException("Another archive directory exists for this exact revision: " + Path.GetFileName(directory));
         var receipt = new ArchiveReceipt(1,OfferKey.Format(key),DateTimeOffset.UtcNow,payloads,[..files],resources);
         using (var f = new FileStream(Path.Combine(ready,recordName),FileMode.CreateNew,FileAccess.Write,FileShare.None))
         { JsonSerializer.Serialize(f,receipt,OutputFormat.Pretty); f.Flush(true); }
@@ -106,16 +128,24 @@ internal static class PackageArchive
         try { Directory.Move(ready,final); }
         catch (IOException) when (Directory.Exists(final))
         {
-            using var manifest = PackageInspection.Open(Path.Combine(final,recordName));
-            var existing = JsonSerializer.Deserialize<ArchiveReceipt>(manifest,OutputFormat.Json);
+            ArchiveReceipt? existing;
+            try
+            {
+                using var manifest = PackageInspection.Open(Path.Combine(final,recordName));
+                existing = JsonSerializer.Deserialize<ArchiveReceipt>(manifest,OutputFormat.Json);
+            }
+            catch (Exception e) when (e is FileNotFoundException or JsonException)
+            { throw new ArchiveConflictException("Existing archive receipt is absent or invalid."); }
             if (existing == null || existing.SchemaVersion != 1 || existing.Offer != receipt.Offer || existing.Payloads == null ||
                 !existing.Payloads.Select(p => (p.FileName,p.Sha256,p.Bytes,p.Verified)).SequenceEqual(payloads.Select(p => (p.FileName,p.Sha256,p.Bytes,p.Verified))))
-                throw new IOException("Existing archive receipt conflicts with the verified export.");
+                throw new ArchiveConflictException("Existing archive receipt conflicts with the verified export.");
             foreach (var p in payloads)
             {
-                using var f = PackageInspection.Open(Path.Combine(final,p.FileName));
+                string stored = Path.Combine(final,p.FileName);
+                if (!File.Exists(stored)) throw new ArchiveConflictException("Existing archive is missing a verified payload.");
+                using var f = PackageInspection.Open(stored);
                 if (f.Length != p.Bytes || PackageInspection.Digest(f,token) != p.Sha256)
-                    throw new IOException("Existing archive bytes conflict with the verified export.");
+                    throw new ArchiveConflictException("Existing archive bytes conflict with the verified export.");
             }
             byte[] current = JsonSerializer.SerializeToUtf8Bytes(payloads,OutputFormat.Pretty);
             if (!current.AsSpan().SequenceEqual(JsonSerializer.SerializeToUtf8Bytes(existing.Payloads,OutputFormat.Pretty)))

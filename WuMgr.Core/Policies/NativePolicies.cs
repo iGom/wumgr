@@ -21,7 +21,7 @@ internal sealed class NativePolicies(SessionIdentity context, string workspace, 
     internal static PolicyObservation Observe(Func<object> read)
     {
         try { return new("available",read()); }
-        catch (Exception e) { var error = PolicyControls.Error(e); return new(error.Code,null,$"0x{e.HResult:X8}",e.Message,error.ExitCode); }
+        catch (Exception e) { var error = PolicyControls.Error(e); return new(error.Code,null,$"0x{PolicyErrors.Decode(e).HResult:X8}",e.Message,error.ExitCode); }
     }
     internal PolicyReading Inspect(PolicyTarget target)
     {
@@ -66,6 +66,19 @@ internal sealed class NativePolicies(SessionIdentity context, string workspace, 
                 }
             default: throw new InvalidDataException("Unknown policy provider.");
         }
+    }
+    public void WriteChecked(PolicyTarget target, PolicyValue expected, PolicyValue? projection, PolicyValue value)
+    {
+        cancel.ThrowIfCancellationRequested();
+        if (target.Provider == "LocalGPO")
+        {
+            using var local = new LocalMachinePolicy(true);
+            if (local.Read(target) != expected || Projected(target) != projection) throw new PolicyConflictException();
+            local.Write(target,value);
+            return;
+        }
+        if (Read(target) != expected) throw new PolicyConflictException();
+        Write(target,value);
     }
     public void Write(PolicyTarget target, PolicyValue value)
     {

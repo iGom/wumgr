@@ -1,0 +1,129 @@
+#requires -Version 7.2
+[CmdletBinding()]
+param(
+    [ValidateSet('Plan','Contracts','History','Sources','Cab','Legacy','Scheduler','Interactive','PolicyFault','R1','Transfer','Renew',
+        'Export','Archive','Install','Classic','ManualClassic','Uninstall','Deploy','Dependency','Resolution','Failure','Observe')][string]$Phase='Plan',
+    [string]$Workspace,[string]$SourceId,[string]$Cab,[string]$OfferId,[string]$ArchiveDirectory,
+    [string]$Package,[string[]]$Dependency=@(),[ValidateSet('disk','network','service')][string]$Failure='network',
+    [string]$Family='Microsoft.GamingServices_8wekyb3d8bbwe',[string]$ControlFamily,
+    [ValidateSet('A','B','A2')][string]$Window='A',[ValidateSet('Before','After')][string]$Capture='Before',
+    [datetimeoffset]$Since=[datetimeoffset]::UtcNow.AddHours(-2),
+    [ValidateRange(30,14400)][int]$TimeoutSeconds=900,[switch]$Apply,[switch]$AcceptEula,[guid]$RecoverJournal
+)
+$ErrorActionPreference='Stop'
+$kit=$PSScriptRoot
+$m=Get-Content -LiteralPath (Join-Path $kit 'build.json') -Raw | ConvertFrom-Json -AsHashtable
+if ($m.stage -ne 10 -or $m.validationProfile -ne 'stage10-compatibility' -or $m.rid -ne 'win-x64') { throw 'Expected the Stage 10 win-x64 kit.' }
+# The owner script and the collector share this manifest. Bind executable, script and fixture identities before use.
+foreach ($f in 'app/wumgr.exe','app/wumgr.dll','app/WuMgr.Core.dll','app/WuMgr.Tui.dll','diagnostics/WuMgr.Tests.exe',
+    'diagnostics/WuMgr.Tests.dll','diagnostics/layout.json','scenarios.json','legacy-updates.ini','Invoke-Validation.ps1','Owner-Scenarios.ps1') {
+    if ((Get-FileHash -LiteralPath (Join-Path $kit $f)).Hash -ne $m.files[$f]) { throw "Kit identity mismatch: $f" }
+}
+$cases=@(Get-Content -LiteralPath (Join-Path $kit 'scenarios.json') -Raw | ConvertFrom-Json -AsHashtable)
+$stamp=(Get-Date -Format 'yyyyMMdd-HHmmss-fff')+'-'+[guid]::NewGuid().ToString('N').Substring(0,6)
+$out=(New-Item -ItemType Directory -Path (Join-Path $kit "results-stage10-$Phase-$stamp")).FullName
+$raw=(New-Item -ItemType Directory -Path (Join-Path $out 'raw')).FullName
+if (!$Workspace) { $Workspace=Join-Path $kit "workspace-stage10-$stamp" }
+$Workspace=[IO.Path]::GetFullPath($Workspace)
+$token=[Security.Principal.WindowsIdentity]::GetCurrent()
+try { $sid=$token.User.Value } finally { $token.Dispose() }
+$os=Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion'
+function Volume([string]$path) {
+    if (!$path) { return }
+    $full=[IO.Path]::GetFullPath($path)
+    $near=$full
+    while ($near -and !(Test-Path -LiteralPath $near)) { $near=[IO.Path]::GetDirectoryName($near) }
+    try { $vol=Get-Volume -FilePath $near -ErrorAction Stop; return @{path=$full;fileSystem=$vol.FileSystem;uniqueId=$vol.UniqueId} }
+    catch { return @{path=$full;fileSystem=$null;error=$_.Exception.Message} }
+}
+$systemDrive=[IO.DriveInfo]::new($env:SystemDrive)
+$envInfo=[ordered]@{windowsBuild="$($os.CurrentBuild).$($os.UBR)";edition=$os.EditionID;actorSid=$sid;role=$null;
+    sessionId=(Get-Process -Id $PID).SessionId;psVersion="$($PSVersionTable.PSVersion)";systemVolume=@{root=$systemDrive.Name;fileSystem=$systemDrive.DriveFormat};
+    destination=(Volume $ArchiveDirectory);packageVolume=(Volume $Package);workspace=$Workspace;host=$env:WT_SESSION ? 'Windows Terminal' : $Host.Name}
+$rows=[Collections.Generic.List[object]]::new()
+$report=[ordered]@{stage=10;source=$m.source;phase=$Phase;utc=[datetimeoffset]::UtcNow;environment=$envInfo;results=$rows}
+function Save($name,$value) { ConvertTo-Json -InputObject $value -Depth 95 | Set-Content -LiteralPath (Join-Path $out $name) -Encoding utf8NoBOM }
+function Assert($ok,$message) { if (!$ok) { throw "$message" } }
+function Pending($why) { throw [System.ComponentModel.WarningException]::new("$why") }
+function Confirm-Apply { if (!$Apply) { Pending 'Supply -Apply for this selected owner operation.' } }
+function Probe($id,[scriptblock]$body) {
+    $spec=$cases | Where-Object id -eq $id | Select-Object -First 1
+    if (!$spec) { throw "Missing scenario $id" }
+    $script:proof=[Collections.Generic.List[string]]::new()
+    try { $actual=(& $body) -join ' '; $status='PASS' }
+    catch [System.ComponentModel.WarningException] { $status='PENDING_MANUAL_VALIDATION';$actual=$_.Exception.Message }
+    catch { $status='FAIL';$actual=$_.Exception.Message }
+    $rows.Add([ordered]@{id=$id;source=$m.source;build=$envInfo.windowsBuild;context=$envInfo.role;actorSid=$sid;
+        volume=$envInfo.systemVolume;expected=$spec.expected;actual=$actual;status=$status;evidence=@($script:proof.ToArray())})
+    Save 'manual.json' $report
+    Write-Host "$status $id - $actual"
+}
+function Redact([string]$text) {
+    [regex]::Replace($text,'(?i)(https?://[^\s"<>?]+)\?(?=[^\s"<>]*(?:P[1-4]|sig|se)=)[^\s"<>]+','$1?[redacted]')
+}
+function Evidence($file,$value) {
+    $relative="raw/$file.json"
+    Save $relative $value
+    if ($null -ne $script:proof) { $script:proof.Add($relative) }
+}
+function Wu([string]$name,[string[]]$words,[switch]$NoGuard,[scriptblock]$WhileRunning) {
+    $psi=[Diagnostics.ProcessStartInfo]::new((Join-Path $kit 'app/wumgr.exe'))
+    $psi.UseShellExecute=$false
+    $psi.RedirectStandardInput=$psi.RedirectStandardOutput=$psi.RedirectStandardError=$true
+    $psi.StandardOutputEncoding=$psi.StandardErrorEncoding=[Text.UTF8Encoding]::new($false)
+    foreach ($arg in ($words+@('--workspace',$Workspace,'--json','--verbose','--non-interactive'))) { $psi.ArgumentList.Add($arg) }
+    if (!$NoGuard) { $psi.ArgumentList.Add('--expect-user');$psi.ArgumentList.Add($sid) }
+    $p=[Diagnostics.Process]::Start($psi)
+    try {
+        $p.StandardInput.Close()
+        $a=$p.StandardOutput.ReadToEndAsync(); $b=$p.StandardError.ReadToEndAsync()
+        $until=[datetime]::UtcNow.AddSeconds($TimeoutSeconds)
+        while (!$p.WaitForExit(750)) {
+            if ([datetime]::UtcNow -ge $until) { $p.Kill($true);$p.WaitForExit();break }
+            if ($WhileRunning) { & $WhileRunning }
+        }
+        $stdout=$a.GetAwaiter().GetResult(); $stderr=$b.GetAwaiter().GetResult()
+        [IO.File]::WriteAllText((Join-Path $raw "$name.stdout.json"),(Redact $stdout))
+        [IO.File]::WriteAllText((Join-Path $raw "$name.stderr.txt"),(Redact $stderr))
+        Evidence "$name.exit" @{exit=$p.ExitCode;command=$words}
+        if ($null -ne $script:proof) { $script:proof.Add("raw/$name.stdout.json");$script:proof.Add("raw/$name.stderr.txt") }
+        $r=ConvertFrom-Json -AsHashtable -Depth 96 -InputObject $stdout
+        Assert ($r -is [System.Collections.IDictionary] -and $r.Contains('exitCode') -and $r.exitCode -eq $p.ExitCode) "$name process exit or JSON envelope mismatch"
+        return $r
+    } finally { $p.Dispose() }
+}
+function Success($r) { Assert ($r.exitCode -eq 0) "$($r.code) [$($r.exitCode)] $($r.message)" }
+function Item($r) {
+    $i=@($r.data)[0]
+    if ($i.result.code -eq 'identity_missing' -or $r.code -eq 'identity_missing') { Pending 'Exact catalog revision unavailable. No transfer result.' }
+    if (!$i.result) { throw "$($r.code) $($r.message)" }
+    return $i.result
+}
+function Native-Item($r) { $i=Item $r; Success $i; return $i.data }
+function Offer { if (!$OfferId) { Pending 'Supply the selected complete service/UpdateID/revision/scope/SID.' } }
+function Empty-Workspace { if (Test-Path -LiteralPath $Workspace) { Pending 'Select a new, unused workspace for this fixture.' } }
+$licence=if ($AcceptEula) { @('--accept-eula') } else { @() }
+$script:proof=$null
+try {
+    $ctx=Wu 'identity' @('context')
+    Success $ctx
+    $envInfo.role=$ctx.context.role
+    Assert ($ctx.context.actorSid -eq $sid) 'Token SID mismatch.'
+    . (Join-Path $kit 'Owner-Scenarios.ps1')
+    Invoke-OwnerPhase
+} finally {
+    Save 'manual.json' $report
+    $obs=@(foreach ($case in $cases) {
+        if ($case.phase -eq $Phase -or $Phase -eq 'Plan') {
+            $measurement=$rows | Where-Object id -eq $case.id | Select-Object -Last 1
+            [pscustomobject]@{id=$case.id;source=$m.source;build=$envInfo.windowsBuild;context=$envInfo.role;actorSid=$sid;
+                systemVolume=$systemDrive.DriveFormat;expected=$case.expected;status=$measurement ? $measurement.status : 'PENDING_MANUAL_VALIDATION';
+                actual=$measurement ? $measurement.actual : '';evidence=$measurement ? ($measurement.evidence -join ',') : ''}
+        }
+    })
+    if ($obs.Count) { $obs | Export-Csv -LiteralPath (Join-Path $out 'observations.csv') -Encoding utf8NoBOM }
+    $zip="$out.zip"
+    Compress-Archive -LiteralPath $out -DestinationPath $zip
+    Write-Host "Owner results: $zip"
+}
+if (@($rows | Where-Object status -eq FAIL).Count) { exit 1 }

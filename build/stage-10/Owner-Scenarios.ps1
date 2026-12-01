@@ -1,0 +1,540 @@
+# Dot-sourced only by Invoke-Validation.ps1 in the owner's session.
+function Diagnostic([guid]$run,[string]$verb,[string]$point='none',[switch]$Arm) {
+    $p=[Diagnostics.ProcessStartInfo]::new((Join-Path $script:diagRoot 'WuMgr.Tests.exe'))
+    $p.UseShellExecute=$false
+    $p.RedirectStandardOutput=$p.RedirectStandardError=$true
+    foreach ($w in '--owner-stage10-policy-fault',$run.ToString('D'),$verb,$point) { $p.ArgumentList.Add($w) }
+    $child=[Diagnostics.Process]::Start($p)
+    $err=$child.StandardError.ReadToEndAsync()
+    if ($Arm) { return @{child=$child;err=$err} }
+    try {
+        $stream=$child.StandardOutput.ReadToEndAsync()
+        if (!$child.WaitForExit(90000)) { $child.Kill();throw 'Diagnostic timed out.' }
+        $reply=$stream.GetAwaiter().GetResult() | ConvertFrom-Json -AsHashtable
+        Evidence "$run-$verb-$point-$([guid]::NewGuid().ToString('N').Substring(0,6))" @{exit=$child.ExitCode;reply=$reply;stderr=$err.GetAwaiter().GetResult()}
+        Assert ($reply.exitCode -eq $child.ExitCode) 'Diagnostic exit mismatch.'
+        return $reply
+    } finally { $child.Dispose() }
+}
+function Policy-Faults {
+    Confirm-Apply
+    if ($envInfo.role -notin 'ElevatedAdministrator','SYSTEM') { Pending 'Open an administrator terminal.' }
+    $script:diagRoot=[IO.Directory]::CreateTempSubdirectory('WuMgr-Stage10-owner-').FullName
+    try {
+        foreach ($f in (Get-Content -LiteralPath (Join-Path $kit 'diagnostics/layout.json') -Raw | ConvertFrom-Json)) {
+            $name="$($f.from)/$($f.name)"
+            $source=Join-Path $kit $name
+            Assert ((Get-FileHash -LiteralPath $source).Hash -eq $m.files[$name]) "Diagnostic dependency $name"
+            $dest=Join-Path $script:diagRoot $f.name
+            [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($dest))
+            [IO.File]::Copy($source,$dest)
+        }
+        if ($RecoverJournal -ne [guid]::Empty -and $RecoverJournal) {
+            Probe '10-recover-marker' {
+                $r=Diagnostic $RecoverJournal 'restore';Success $r
+                $state=Diagnostic $RecoverJournal 'inspect';Success $state
+                Assert ($state.data.configured.type -eq 'Absent' -and $state.data.journal.status -eq 'restored') 'Diagnostic marker was not restored.'
+                "Recovered $RecoverJournal."
+            }
+            return
+        }
+        foreach ($verb in 'apply','restore') { foreach ($point in 'intent','provider','readback') {
+            Probe "10-kill-$verb-$point" {
+                $run=[guid]::NewGuid()
+                if ($verb -eq 'restore') { Success (Diagnostic $run 'apply') }
+                $armed=Diagnostic $run $verb $point -Arm
+                $child=$armed.child
+                try {
+                    $line=$child.StandardOutput.ReadLineAsync()
+                    Assert ($line.Wait(30000)) 'Barrier timeout.'
+                    $marker=$line.Result | ConvertFrom-Json
+                    Evidence "$run-barrier" $marker
+                    Assert ($marker.ready -and $marker.id -eq $run -and $marker.pid -eq $child.Id -and $marker.phase -eq $point) 'Wrong barrier or process.'
+                    if ($verb -eq 'apply' -and $point -eq 'intent') {
+                        $busy=Diagnostic $run 'apply'
+                        Evidence 'busy' @{exit=$busy.exitCode;code=$busy.code;run=$run}
+                    }
+                    $child.Kill();$child.WaitForExit()
+                    Evidence "$run-terminated" @{pid=$child.Id;exit=$child.ExitCode;stderr=$armed.err.GetAwaiter().GetResult()}
+                } finally {
+                    if (!$child.HasExited) { $child.Kill();$child.WaitForExit() }
+                    $child.Dispose()
+                    try {
+                        $mid=Diagnostic $run 'inspect';Success $mid
+                        $expected=if ($verb -eq 'apply') { 'writing' } else { 'restoring' }
+                        $hasValue=($verb -eq 'apply') -ne ($point -eq 'intent')
+                        Assert ($mid.data.journal.steps[0].status -eq $expected) 'Lost write-ahead intent.'
+                        Assert ($(if ($hasValue) { $mid.data.configured.data -eq '1' } else { $mid.data.configured.type -eq 'Absent' })) 'Unexpected provider value at barrier.'
+                    } finally {
+                        $restored=Diagnostic $run 'restore';Success $restored
+                        Success (Diagnostic $run 'restore')
+                        $final=Diagnostic $run 'inspect';Success $final
+                        Assert ($final.data.configured.type -eq 'Absent' -and $final.data.journal.status -eq 'restored') 'Marker or journal not restored.'
+                    }
+                }
+                "Recovered journal $run after real process termination."
+            }
+        } }
+        Probe '10-busy' {
+            $path=Join-Path $raw 'busy.json';Assert (Test-Path $path) 'Concurrent observation missing.'
+            $b=Get-Content -Raw $path | ConvertFrom-Json; $script:proof.Add('raw/busy.json')
+            Assert ($b.exit -eq 6 -and $b.code -eq 'busy') 'Second process acquired the machine lease.'
+            "Competing child returned busy, journal $($b.run)."
+        }
+        Probe '10-sharing' {
+            $run=[guid]::NewGuid()
+            try { $applied=Diagnostic $run 'apply' 'sharing-before';Success $applied }
+            finally { $restored=Diagnostic $run 'restore' 'sharing-after';Success $restored }
+            $v=Diagnostic $run 'inspect';Success $v;$step=$v.data.journal.steps[0]
+            Assert ($v.data.configured.type -eq 'Absent' -and $step.status -eq 'restored' -and $null -eq $step.hResult -and
+                @($step.failures | Where-Object hResult -eq -2147024864).Count -eq 2) 'History/current outcome mismatch.'
+            "Two explicitly injected sharing errors recovered on an isolated LocalGPO marker $run."
+        }
+    } finally { [IO.Directory]::Delete($script:diagRoot,$true) }
+}
+function Assert-Archive($data) {
+    $archive=$data.archive
+    Assert ($archive.receipt.offer -ieq $OfferId -and @($archive.verifiedPayloads).Count -gt 0) 'Missing exact receipt.'
+    foreach ($p in $archive.verifiedPayloads) {
+        $file=Get-Item -LiteralPath (Join-Path $archive.directory $p.fileName)
+        Assert ($p.verified -and $p.trustStatus -eq 0 -and $file.Length -eq $p.bytes -and (Get-FileHash -LiteralPath $file.FullName).Hash -eq $p.sha256) 'Original bytes or native trust disagree.'
+    }
+}
+function Export-Leaf([string]$label,[string]$dir) {
+    Offer;Confirm-Apply
+    if (!$dir) { Pending 'Select an archive directory.' }
+    return (Wu $label @('apps','export',$OfferId,'--out',$dir,'--no-network','--yes'))
+}
+function Check-Native($data) {
+    Assert ($data.native.overall -eq 'orcSucceeded' -and $data.native.item -eq 'orcSucceeded' -and
+        $data.native.overallHResult -eq 0 -and $data.native.itemHResult -eq 0) 'Native WUA operation/item incomplete.'
+}
+function Renew-Leaf {
+    $script:renewed=$null
+    Probe '10-renew' {
+        Offer;Confirm-Apply
+        $r=Wu 'renew' (@('apps','renew',$OfferId,'--yes')+@($licence | Where-Object { $_ }))
+        $i=Item $r; $script:renewed=$i.data
+        Check-Native $i.data
+        if ($i.data.renewal -in 'new_signed_resource','still_valid_same_expiry','valid_shorter_expiry','unconfirmed') { Pending "Observed $($i.data.renewal). An extended pair is required." }
+        Success $i
+        $later=@(foreach ($a in $i.data.after) { foreach ($b in $i.data.before) {
+            if ($a.resource.pathFingerprint -and $a.resource.pathFingerprint -eq $b.resource.pathFingerprint -and $a.resource.host -eq $b.resource.host -and
+                $a.resource.kind -in 'Unknown','BundleCandidate','PackageCandidate','AppxBundle' -and !$a.resource.delta -and
+                $a.resource.expires -and $b.resource.expires -and ([datetimeoffset]$a.resource.expires) -gt ([datetimeoffset]$b.resource.expires)) { $a.resource.resource }
+        } })
+        Assert ($i.data.renewal -eq 'extended_expiry' -and $later.Count) 'Native evidence contradicts renewal classification.'
+        "Later P1 on the same resource: $later"
+    }
+    Probe '10-expired' {
+        if (!$script:renewed) { Pending 'No measurable Renew result.' }
+        $script:proof.Add('raw/renew.stdout.json')
+        $expired=@($script:renewed.before | Where-Object { $_.resource.expires -and ([datetimeoffset]$_.resource.expires) -lt $report.utc -and !$_.resource.delta -and $_.resource.kind -in 'Unknown','BundleCandidate','PackageCandidate','AppxBundle' })
+        if (!$expired.Count) { Pending 'No expired payload resource was available at the start.' }
+        $fresh=@(foreach ($old in $expired) { $script:renewed.after | Where-Object { $_.resource.host -eq $old.resource.host -and
+            $_.resource.pathFingerprint -eq $old.resource.pathFingerprint -and $_.resource.expires -and ([datetimeoffset]$_.resource.expires) -gt [datetimeoffset]::UtcNow } })
+        Assert ($fresh.Count -gt 0) 'Expired resource did not become valid.'
+        'Same previously expired resource is valid again.'
+    }
+}
+function Prep-Legacy {
+    Probe '10-legacy' {
+        Empty-Workspace
+        $updates=Join-Path $Workspace 'Updates'; [void][IO.Directory]::CreateDirectory($updates)
+        Copy-Item -LiteralPath (Join-Path $kit 'legacy-updates.ini') (Join-Path $updates 'updates.ini')
+        $legacy=Join-Path $Workspace 'import.ini'
+        Set-Content $legacy "[Options]\nLang=fixture\nRunHooks=1\nLoadLists=1".Replace('\n',[Environment]::NewLine) -Encoding unicode
+        $ruleFile=Join-Path $Workspace 'Updates.ini'
+        Set-Content $ruleFile "[KB0000001]\nSelect=1\nColor=Red\n[KB0000002]\nRemove=1".Replace('\n',[Environment]::NewLine) -Encoding unicode
+        Set-Content (Join-Path $Workspace 'Translation.ini') "[fixture]\nlbl_fnd_upd=Stage10 Updates\nlbl_old_upd=Stage10 History".Replace('\n',[Environment]::NewLine) -Encoding unicode
+        $hash=(Get-FileHash $legacy).Hash
+        Success (Wu 'import' @('settings','import',$legacy,'--yes'))
+        $r=Wu 'cached-rules' @('updates','list','--cached');Success $r
+        Assert (@($r.data | Where-Object { $_.title -eq 'Baseline pending' -and $_.rule -match 'Select' -and $_.rule -match 'Color=Red' }).Count -eq 1) 'Missing fixture Select/Color.'
+        $i=Wu 'installed-rules' @('installed','list','--cached');Success $i
+        Assert (@($i.data | Where-Object { $_.title -eq 'Baseline installed' -and $_.rule -match 'Remove' }).Count -eq 1) 'Missing Remove rule.'
+        Set-Content $ruleFile "[KB0000001]\nBlackList=1\nSelect=1\nColor=Red\n[KB0000002]\nRemove=1".Replace('\n',[Environment]::NewLine) -Encoding unicode
+        $b=Wu 'blacklist' @('updates','list','--cached');Success $b
+        Assert (@($b.data | Where-Object { $_.title -eq 'Baseline pending' -and $_.rule -match 'BlackList' -and $_.rule -notmatch 'Select' }).Count -eq 1) 'Incorrect rule precedence.'
+        $lang=Wu 'language' @('settings','get','language');Success $lang
+        Assert ($lang.data.row.state -eq 'fixture' -and (Get-FileHash $legacy).Hash -eq $hash -and
+            (Get-FileHash (Join-Path $updates 'updates.ini')).Hash -eq $m.files['legacy-updates.ini']) 'Import/cache source changed or language missing.'
+        "Imported into $Workspace; retain for TUI."
+    }
+    Probe '10-tools' {
+        if ($envInfo.role -notin 'FilteredAdministrator','StandardUser') { Pending 'Use the non-elevated account.' }
+        if (!($rows | Where-Object { $_.id -eq '10-legacy' -and $_.status -eq 'PASS' })) { Pending 'Isolated legacy fixture not prepared.' }
+        $tools=Join-Path $Workspace 'Tools';$group=Join-Path $tools 'Stage10Echo';[void][IO.Directory]::CreateDirectory($group)
+        Set-Content (Join-Path $group 'Stage10Echo.ini') "[Root]\nName=Stage10 Echo\nSilent=1\nExec=%ComSpec% /d /c cd".Replace('\n',[Environment]::NewLine) -Encoding unicode
+        Set-Content (Join-Path $tools 'Tools.ini') "[OnStart]\nExec=%ComSpec% /d /c echo start>>start.marker\nSilent=1\n[OnClose]\nExec=%ComSpec% /d /c echo close>>close.marker\nSilent=1".Replace('\n',[Environment]::NewLine) -Encoding unicode
+        $toolsList=Wu 'tools' @('tools','list');Success $toolsList
+        $r=Wu 'tool-cwd' @('tools','run','Stage10Echo','--yes');Success $r
+        Assert ($r.data.stdout.Trim() -ieq $group -and $r.context.actorSid -eq $sid) 'Tool working directory or SID differs.'
+        Assert (!(Test-Path (Join-Path $tools 'start.marker')) -and !(Test-Path (Join-Path $tools 'close.marker'))) 'CLI improperly ran automatic hooks.'
+        "Tools prepared at $tools; actual TUI boundary pending."
+    }
+}
+
+function Reference-History {
+    $searcher=(New-Object -ComObject Microsoft.Update.Session).CreateUpdateSearcher()
+    $n=$searcher.GetTotalHistoryCount()
+    if ($n -eq 0) { return }
+    foreach ($h in $searcher.QueryHistory(0,$n)) {
+        if ($null -eq $h.Title) { continue }
+        $svc=$null
+        try { if ($h.ServiceID) { $svc=([guid]$h.ServiceID).ToString('D') } } catch {}
+        [pscustomobject]@{updateId=$h.UpdateIdentity.UpdateID;revision=$h.UpdateIdentity.RevisionNumber;service=$svc;
+            action=@('','Installation','Uninstallation')[[int]$h.Operation];client=$h.ClientApplicationID;resultCode=[int]$h.ResultCode;hResult=[int]$h.HResult}
+    }
+}
+function HKey($h) { "$($h.updateId)/$($h.revision)/$($h.service)/$($h.action)/$($h.client)/$($h.resultCode)/$($h.hResult)".ToLowerInvariant() }
+function History-Probe {
+    Probe '10-history' {
+        $ref=@(Reference-History); Evidence 'native-history' $ref
+        if (!$ref.Count) { Pending 'Native WUA history empty.' }
+        $r=Wu 'history' @('history','list');Success $r
+        $native=@($ref | ForEach-Object { HKey $_ } | Sort-Object)
+        $product=@($r.data | ForEach-Object { HKey $_.history } | Sort-Object)
+        if (Compare-Object $native $product) {
+            $again=@(Reference-History | ForEach-Object { HKey $_ } | Sort-Object)
+            if (Compare-Object $native $again) { Pending 'Native WUA history changed during comparison.' }
+            throw 'Revision/action/client/HRESULT multiset differs from stable native history.'
+        }
+        Assert (@($r.data.id | Sort-Object -Unique).Count -eq $r.data.Count) 'Duplicate event row ID.'
+        "$($ref.Count) entries, compared including multiplicity."
+    }
+}
+function Native-Sources {
+    @((New-Object -ComObject Microsoft.Update.ServiceManager).Services | ForEach-Object {
+        [pscustomobject]@{id=$_.ServiceID;name=$_.Name;default=$_.IsDefaultAUService;scan=$_.IsScanPackageService}
+    })
+}
+function Source-Probe {
+    Probe '10-source' {
+        Confirm-Apply
+        if (!$SourceId) { Pending 'Select an eligible, initially unregistered service GUID.' }
+        $guid=([guid]$SourceId).ToString('D')
+        $before=@(Native-Sources);Evidence 'services-before' $before
+        if ($guid -in $before.id) { Pending 'Source already registered. Existing registration preserved.' }
+        try {
+            $r=Wu 'register' @('sources','register',$guid,'--yes');Success $r
+            $now=@(Native-Sources);Evidence 'services-registered' $now
+            Assert ($guid -in $now.id -and $guid -in $r.data.id) 'Approved service not registered.'
+        } finally {
+            $current=@(Native-Sources)
+            if ($guid -in $current.id) { Success (Wu 'unregister' @('sources','remove',$guid,'--yes')) }
+            $after=@(Native-Sources);Evidence 'services-restored' $after
+            Assert (!(Compare-Object @($before | ForEach-Object { "$($_.id)/$($_.default)" }) @($after | ForEach-Object { "$($_.id)/$($_.default)" }))) 'Initial source/default state differs after cleanup.'
+        }
+        "Source $guid round trip."
+    }
+}
+function Cab-Probe {
+    Probe '10-cab' {
+        Confirm-Apply;Empty-Workspace
+        if (!$Cab -or !(Test-Path -LiteralPath $Cab -PathType Leaf)) { Pending 'Supply the existing complete wsusscn2.cab.' }
+        $u=Join-Path $Workspace 'Updates';[void][IO.Directory]::CreateDirectory($u)
+        Copy-Item -LiteralPath $Cab (Join-Path $u 'wsusscn2.cab')
+        $hash=(Get-FileHash -LiteralPath $Cab).Hash.ToLowerInvariant()
+        $seen=[Collections.Generic.HashSet[string]]::new()
+        $before=@(Native-Sources);Evidence 'cab-before' $before
+        $r=Wu 'cab-scan' @('updates','search','--cab') -WhileRunning {
+            foreach ($svc in (Native-Sources | Where-Object { $_.scan -and $_.name -like 'Offline Sync Service (WuMgr:*' -and $_.id -notin $before.id })) { [void]$seen.Add($svc.id) }
+        }
+        Success $r
+        $after=@(Native-Sources);Evidence 'cab-lifecycle' @{sha256=$hash;temporary=@($seen);after=$after}
+        Assert ($seen.Count -gt 0 -and !@($after | Where-Object { $seen.Contains($_.id) }).Count) 'Temporary scan service lifetime unconfirmed.'
+        Assert (!@($r.data | Where-Object { $_.id -notlike "cab-$hash/*" }).Count) 'Foreign CAB identity.'
+        $next=Wu 'after-cab-local' @('updates','search','--local','--source','9482f4b4-e343-43b6-b170-9a65bc822c77');Success $next
+        Assert (!@($next.data | Where-Object { $_.id -like 'cab-*' }).Count) 'CAB identity survived switch.'
+        "Completed CAB $hash with $($r.data.Count) offers; saw registration and cleanup."
+    }
+}
+function Schedule-Probe {
+    Probe '10-schedule' {
+        Confirm-Apply;Empty-Workspace
+        if ($envInfo.role -notin 'FilteredAdministrator','StandardUser') { Pending 'Use a signed-in non-elevated account.' }
+        $task="WuMgr Check $sid"
+        $folder=(New-Object -ComObject Schedule.Service);$folder.Connect();$root=$folder.GetFolder('\')
+        if (@($root.GetTasks(1) | Where-Object Name -eq $task).Count) { Pending 'Existing owner task left intact.' }
+        Success (Wu 'idle' @('settings','set','idle-minutes','0','--yes'))
+        $armed=$false
+        try {
+            Success (Wu 'schedule' @('jobs','schedule','daily','--yes'));$armed=$true
+            $xml=$root.GetTask($task).Xml;Evidence 'task-definition' $xml
+            Assert ($xml -match [regex]::Escape($Workspace) -and $xml -match 'jobs check' -and $xml -notmatch 'HighestAvailable') 'Unexpected scheduled action or token.'
+            $deadline=[datetime]::UtcNow.AddSeconds($TimeoutSeconds)
+            do {
+                $jobsDir=Join-Path $Workspace 'Jobs'
+                $files=if (Test-Path $jobsDir) { @(Get-ChildItem -LiteralPath $jobsDir -Filter '*.json') }
+                if ($files) { break };Start-Sleep -Seconds 3
+            } while ([datetime]::UtcNow -lt $deadline)
+            Assert $files 'No natural scheduler result by timeout.'
+            $file=@($files)[0];$job=Get-Content -LiteralPath $file.FullName -Raw | ConvertFrom-Json
+            Evidence 'scheduled-job' $job
+            $list=Wu 'jobs-after' @('jobs','list');Success $list
+            Assert ($job.exitCode -eq 0 -and $file.BaseName -in $list.data.id) 'Job result missing or scan failed.'
+            "Natural task result $($file.BaseName), pending=$($job.pending)."
+        } finally {
+            if ($armed -or @($root.GetTasks(1) | Where-Object Name -eq $task).Count) {
+                $ours=$root.GetTask($task)
+                Assert ($ours.Xml -match [regex]::Escape($Workspace)) 'Task replaced externally. Preserving it.'
+                Success (Wu 'clear-schedule' @('jobs','clear','--yes'))
+            }
+        }
+    }
+}
+function Classic-Probe([bool]$uninstall) {
+    $label=if ($uninstall) { '10-uninstall' } elseif ($Phase -eq 'ManualClassic') { '10-classic-manual' } else { '10-classic-install' }
+    Probe $label {
+        Offer;Confirm-Apply
+        $k=$OfferId.Split('/')
+        Assert ($k.Length -eq 5 -and $k[0] -ne '855e8a7c-ecb4-4ca3-b045-1dfa50104289') 'Select a classic exact offer ID.'
+        $opts=@('--source',$k[0]); if ($k[3] -ne 'Default') { $opts+=@('--scope',$k[3]) }
+        $area=$uninstall ? 'installed' : 'updates'
+        $scan=Wu 'classic-before' (@('updates','search','--local')+$opts);Success $scan
+        $initial=Wu 'eligible' @($area,'list','--cached');Success $initial
+        if ($OfferId -notin $initial.data.id -and !$uninstall) {
+            $initial=Wu 'eligible-drivers' @('drivers','list','--cached');Success $initial
+        }
+        if ($OfferId -notin $initial.data.id) { Pending 'No eligible exact revision in this scope.' }
+        if ($uninstall) {
+            $detail=Wu 'details' @('installed','show',$OfferId,'--cached');Success $detail
+            if (!([int]$detail.data.details.attributes -band 32)) { Pending 'Revision is not uninstallable.' }
+        } elseif (@($initial.data | Where-Object { $_.id -eq $OfferId -and $_.state -eq 'Pending' }).Count -ne 1) { Pending 'Selected update is not pending.' }
+        $switches=@('--yes')+@($licence | Where-Object { $_ })
+        if ($Phase -eq 'ManualClassic') { $switches+=@('--manual') }
+        if (!$uninstall) { Success (Wu 'classic-download' (@('download',$OfferId)+$switches)) }
+        $op=$uninstall ? 'uninstall' : 'install'
+        $r=Wu "classic-$op" (@($op,$OfferId)+$switches)
+        Success $r
+        $after=Wu 'classic-rescan' (@('updates','search','--local')+$opts);Success $after
+        $installed=Wu 'installed-after' @('installed','list','--cached');Success $installed
+        $ref=@(Reference-History | Where-Object { $_.updateId -eq $k[1] -and $_.revision -eq [int]$k[2] });Evidence 'classic-reference' $ref
+        if ($r.rebootRequired -and (($OfferId -in $installed.data.id) -eq $uninstall)) { Pending 'Reboot requested; record a later independent installed-state check.' }
+        Assert (($OfferId -in $installed.data.id) -ne $uninstall) 'Installed-state transition missing.'
+        "$op exact revision $OfferId; reboot=$($r.rebootRequired)"
+    }
+}
+function Observe-Auto {
+    Probe '10-effect' {
+        if (!$ControlFamily -or $ControlFamily -eq $Family) { Pending 'Set a distinct control family.' }
+        foreach ($pf in $Family,$ControlFamily) {
+            $r=Wu "registrations-$pf" @('apps','registered','--filter',$pf);Success $r
+            $s=Wu "offers-$pf" @('apps','search','--pfn',$pf,'--local');Success $s
+            $p=Wu "csp-$pf" @('policies','get','pfn','--pfn',$pf)
+        }
+        $g=Wu 'store-policy' @('policies','get','store');Success $g
+        foreach ($log in 'Microsoft-Windows-AppXDeploymentServer/Operational','Microsoft-Windows-WindowsUpdateClient/Operational') {
+            $name=$log.Split('/')[0];$events=@()
+            try { $events=@(Get-WinEvent -FilterHashtable @{LogName=$log;StartTime=$Since.LocalDateTime} -ErrorAction Stop |
+                Where-Object { $_.Message -match [regex]::Escape($Family.Split('_')[0]) -or $_.Message -match [regex]::Escape($ControlFamily.Split('_')[0]) -or $_.ToXml() -match '855e8a7c-ecb4-4ca3-b045-1dfa50104289' } |
+                ForEach-Object { Redact $_.ToXml() }) }
+            catch { Evidence "event-status-$name" $_.Exception.Message }
+            Evidence "$Window-$Capture-$name" $events
+        }
+        Pending "Captured $Window/$Capture. Evaluate all six comparable windows, observed automatic origin, target/control and SYSTEM CSP journals together."
+    }
+}
+
+function Missing-Frameworks([string]$path) {
+    # For an unambiguous negative control use a single signed main package. The positive case also accepts bundles.
+    $zip=[IO.Compression.ZipFile]::OpenRead($path)
+    try {
+        $entry=$zip.GetEntry('AppxManifest.xml')
+        if (!$entry) { Pending 'Use a standalone signed main package for native dependency attribution.' }
+        $stream=$entry.Open()
+        try { $xml=[xml]::new();$xml.XmlResolver=$null;$xml.Load($stream) } finally { $stream.Dispose() }
+        $arch=$xml.DocumentElement.Identity.ProcessorArchitecture
+        foreach ($d in $xml.SelectNodes("//*[local-name()='Dependencies']/*[local-name()='PackageDependency']")) {
+            $registered=@(Get-AppxPackage -Name $d.Name -PackageTypeFilter Framework -ErrorAction Stop |
+                Where-Object { $_.Publisher -eq $d.Publisher -and (!$d.MinVersion -or $_.Version -ge [version]$d.MinVersion) -and
+                    (!$arch -or $arch -eq 'neutral' -or $_.Architecture -in $arch,'Neutral') })
+            if (!$registered.Count) { [pscustomobject]@{name=$d.Name;publisher=$d.Publisher;minVersion=$d.MinVersion;architecture=$arch} }
+        }
+    } finally { $zip.Dispose() }
+}
+function Invoke-OwnerPhase {
+    switch ($Phase) {
+        'Plan' { Write-Host "$($cases.Count) scenarios in observations.csv. Choose only applicable pending rows." }
+        'Contracts' {
+            Probe '10-cli' {
+                $base=Wu 'before' @('settings','get','group');Success $base
+                $value=$base.data.row.state -eq '0' ? '1' : '0'
+                $bad=Wu 'syntax' @('unknown-stage10-command');Assert ($bad.exitCode -eq 2) 'Wrong syntax exit.'
+                $plan=Wu 'preview' @('settings','set','group',$value,'--dry-run');Success $plan
+                $denied=Wu 'unconfirmed' @('settings','set','group',$value);Assert ($denied.exitCode -eq 2 -and $denied.code -eq 'confirmation_required') 'Unexpected unconfirmed mutation.'
+                $after=Wu 'unchanged' @('settings','get','group');Success $after
+                Assert ($base.data.row.state -ceq $after.data.row.state) 'Dry-run or unconfirmed change persisted.'
+                'Independent process exit, strict JSON parse, separated stderr, unchanged setting.'
+            }
+            Probe '10-account' {
+                $other=if ($sid -eq 'S-1-5-18') { 'S-1-5-19' } else { 'S-1-5-18' }
+                $r=Wu 'guard' @('apps','registered','--expect-user',$other) -NoGuard
+                Assert ($r.exitCode -eq 3 -and $r.code -eq 'context_mismatch') 'Cross-SID guard mismatch.'
+                $script:proof.Add('raw/identity.stdout.json')
+                "Actual token $($envInfo.role), $sid rejected $other."
+            }
+        }
+        'History' { History-Probe }
+        'Sources' { Source-Probe }
+        'Cab' { Cab-Probe }
+        'Legacy' { Prep-Legacy }
+        'Scheduler' { Schedule-Probe }
+        'PolicyFault' { if (!$Apply -or $envInfo.role -notin 'ElevatedAdministrator','SYSTEM') { Write-Host 'PolicyFault requires -Apply and administrator.' } else { Policy-Faults } }
+        'Interactive' { Write-Host 'Follow MANUAL.md, edit observations.csv and return the edited file with evidence.' }
+        'Observe' { Observe-Auto }
+        { $_ -in 'Classic','ManualClassic' } { Classic-Probe $false }
+        'Uninstall' { Classic-Probe $true }
+        'Transfer' {
+            Probe '10-ordinary' {
+                Offer;Confirm-Apply
+                $r=Wu 'ordinary' (@('apps','download',$OfferId,'--yes')+@($licence | Where-Object { $_ }))
+                $data=Native-Item $r;Check-Native $data
+                Assert ($data.forced -eq $false -and $data.cachedAfter -eq $true) 'Normal download was forced or cache completion absent.'
+                if ($data.cachedBefore) { Pending 'Ordinary native call succeeded on already-cached content. A transfer from uncached state remains open.' }
+                "cached $($data.cachedBefore) -> $($data.cachedAfter); no install requested."
+            }
+        }
+        'Renew' { Renew-Leaf }
+        'R1' {
+            Probe '13-r1-resource-metadata' {
+                $key="855e8a7c-ecb4-4ca3-b045-1dfa50104289/cff62ecb-d462-49e8-b855-731da2cd6b0b/1/CurrentUserOnly/$sid"
+                $r=Wu 'r1-resources' @('apps','urls',$key);$i=Item $r;$v=$i.data
+                if ($i.code -eq 'partial' -and !$v.resources.Count -and @($v.issues | Where-Object component -eq 'DownloadContents').Count) {
+                    Pending 'WUA supplied no resource metadata; raw provider issue retained.'
+                }
+                Success $i
+                if (!$v.resources.Count) { Pending 'Exact revision resolved; WUA supplied no DownloadContents.' }
+                $payload=@($v.resources | Where-Object { $_.resource.resource -eq 'b2b26bce-e375-489a-81dd-76bfd58c0357' })
+                $map=@($v.resources | Where-Object { $_.resource.resource -eq '98a10cef-19fe-4791-b9d0-55a7b3937903' })
+                if (!$payload.Count -or !$map.Count) { Pending 'WUA did not expose both reference resources.' }
+                Assert ($payload[0].resource.kind -eq 'AppxBundle' -and $map[0].resource.kind -eq 'WUBlockMap') 'Exposed R1 resource misclassified.'
+                Assert (!@($v.resources | Where-Object url).Count) 'Signed URL was exposed.'
+                'Matched both resources on the exact reference revision.'
+            }
+        }
+        'Export' {
+            $script:copyData=$null
+            Probe '10-cache-probe' {
+                $r=Export-Leaf 'cache-copy' $ArchiveDirectory;$i=Item $r;$d=$i.data;$script:copyData=$i
+                Assert ($d.offer.updateId -eq $OfferId.Split('/')[1] -and $d.offer.revision -eq [int]$OfferId.Split('/')[2] -and
+                    $d.offer.userSid -eq $sid -and $d.role -eq $envInfo.role -and $null -ne $d.volume) 'Missing revision/context/destination evidence.'
+                Assert ($d.phase -in 'archive.published','IUpdate.CopyFromCache','destination.prepare' -and
+                    $d.destinationWriteProbe -eq ($d.phase -ne 'destination.prepare')) 'Destination and native phase conflated.'
+                "phase=$($d.phase) HRESULT=$($d.hResult) installed=$($d.installedBefore) cached=$($d.cachedBefore) fs=$($d.volume.fileSystem) writable=$($d.destinationWriteProbe)"
+            }
+            Probe '10-export' {
+                if (!$script:copyData) { Pending 'No transfer attempted for an available leaf. See 10-cache-probe.' }
+                $script:proof.Add('raw/cache-copy.stdout.json')
+                Success $script:copyData;Assert-Archive $script:copyData.data
+                "Verified content directory $($script:copyData.data.archive.directory)."
+            }
+        }
+        'Archive' {
+            $script:reusable=$null
+            Probe '10-reuse' {
+                Offer;Confirm-Apply
+                if (!$ArchiveDirectory) { Pending 'Select the root of the previous verified export.' }
+                $k=$OfferId.Split('/')
+                $revdir=Join-Path $ArchiveDirectory "$($k[3])/$sid/$($k[1]).r$($k[2])"
+                $receipts=if (Test-Path -LiteralPath $revdir) { @(Get-ChildItem -LiteralPath $revdir -Filter 'archive.v1.json' -File -Recurse) }
+                if (@($receipts | Where-Object { $_ }).Count -ne 1) { Pending 'An existing verified exact-revision receipt is required.' }
+                $receiptPath=@($receipts)[0].FullName;$receiptHash=(Get-FileHash -LiteralPath $receiptPath).Hash
+                $r=Export-Leaf 'reuse' $ArchiveDirectory;$v=Native-Item $r;Assert-Archive $v
+                Assert ($v.archive.reused -and (Get-FileHash -LiteralPath $receiptPath).Hash -eq $receiptHash) 'Receipt was replaced or reuse missing.'
+                $script:reusable=$v.archive
+                "Receipt $receiptHash and payload bytes rechecked."
+            }
+            Probe '10-content-conflict' {
+                if (!$script:reusable) { Pending 'Requires a successful prior verified reuse.' }
+                $private=Join-Path $Workspace ('conflict-'+[guid]::NewGuid())
+                $rel=[IO.Path]::GetRelativePath([IO.Path]::GetFullPath($ArchiveDirectory),$script:reusable.directory)
+                $dest=Join-Path $private $rel;[void][IO.Directory]::CreateDirectory($dest)
+                Copy-Item -LiteralPath (Join-Path $script:reusable.directory 'archive.v1.json') $dest
+                foreach ($p in $script:reusable.verifiedPayloads) { [IO.File]::WriteAllBytes((Join-Path $dest $p.fileName),[byte[]]@(0x57,0x55)) }
+                $r=Export-Leaf 'conflict' $private
+                $i=Item $r;Assert ($i.exitCode -eq 5 -and $i.code -eq 'archive_conflict') 'Conflicting content was not rejected.'
+                foreach ($p in $script:reusable.verifiedPayloads) {
+                    Assert ((Get-FileHash (Join-Path $script:reusable.directory $p.fileName)).Hash -eq $p.sha256 -and
+                        (Get-Item (Join-Path $dest $p.fileName)).Length -eq 2) 'Conflicting or original bytes overwritten.'
+                }
+                'Original archive intact; conflicting private bytes preserved.'
+            }
+        }
+        'Install' {
+            Probe '10-wua-install' {
+                Offer;Confirm-Apply
+                $before=Native-Item (Wu 'install-before' @('apps','urls',$OfferId))
+                if ($before.installed -or !$before.cached) { Pending 'Choose a cached, not-yet-installed Install offer.' }
+                $r=Wu 'install' (@('apps','install',$OfferId,'--yes')+@($licence | Where-Object { $_ }))
+                $d=Native-Item $r;Check-Native $d
+                $observed=Native-Item (Wu 'install-after' @('apps','urls',$OfferId))
+                $k=$OfferId.Split('/');Evidence 'install-history' @(Reference-History | Where-Object { $_.updateId -eq $k[1] -and $_.revision -eq [int]$k[2] })
+                if ($r.rebootRequired -and !$observed.installed) { Pending 'Save the exact post-reboot state.' }
+                Assert ($d.installedAfter -and $observed.installed) 'No observed exact installation.'
+                "Native WUA install and post-state: $OfferId."
+            }
+        }
+        { $_ -in 'Deploy','Dependency','Resolution' } {
+            $label=@{Deploy='10-deploy';Dependency='10-dep-file';Resolution='10-dep-resolution'}[$Phase]
+            Probe $label {
+                Confirm-Apply
+                if (!$Package -or !(Test-Path -LiteralPath $Package -PathType Leaf)) { Pending 'Select a signed local primary package.' }
+                $verify=Wu 'local-verify' @('apps','verify','--file',$Package,'--no-network')
+                Success $verify;$pf=$verify.data.structure.identity.family;$version=$verify.data.structure.identity.version
+                Assert ($verify.data.verified -and $pf -and $version) 'Main file integrity/identity unconfirmed.'
+                $before=Wu 'reg-before' @('apps','registered','--filter',$pf);Success $before
+                $b=@($before.data | Where-Object family -eq $pf)
+                if ($Phase -ne 'Dependency' -and $version -in $b.currentVersion) { Pending 'Select a package version not registered for this SID.' }
+                $options=@('apps','deploy','--file',$Package,'--yes')
+                if ($Phase -eq 'Dependency') {
+                    $missing=Join-Path $Workspace (([guid]::NewGuid()).ToString()+'.msix')
+                    $options+=@('--dependency',$missing)
+                } else {
+                    if ($Phase -eq 'Deploy' -and !$Dependency.Count) { Pending 'Select the real framework files for the positive deployment.' }
+                    foreach ($file in $Dependency) { $options+=@('--dependency',$file) }
+                }
+                $r=Wu 'deployment' $options
+                $after=Wu 'reg-after' @('apps','registered','--filter',$pf);Success $after
+                $a=@($after.data | Where-Object family -eq $pf)
+                if ($Phase -eq 'Deploy') {
+                    Success $r;Assert ($r.data.observed -and $version -in $a.currentVersion) 'Exact registration not observed.'
+                } else {
+                    Assert ($r.code -eq $(if ($Phase -eq 'Dependency') { 'dependency_file_missing' } else { 'deployment_resolution_failed' })) 'Expected dependency failure not observed.'
+                    Assert (($b.id -join ';') -eq ($a.id -join ';')) 'Registration changed during the negative case.'
+                    if ($Phase -eq 'Dependency') { Assert ($r.data.deploymentStarted -eq $false) 'Provider was invoked.' }
+                    else {
+                        if ($r.data.activityId) {
+                            try { Evidence 'deployment-events' @(Get-AppxLog -ActivityId $r.data.activityId -ErrorAction Stop | Select-Object Time,Id,Message) }
+                            catch { Evidence 'deployment-event-error' $_.Exception.Message }
+                        }
+                        $needs=@(Missing-Frameworks $Package)
+                        Evidence 'missing-frameworks' $needs
+                        $message="$($r.data.errorText) $($r.data.operationError)"
+                        if (!@($needs | Where-Object { $message -match [regex]::Escape($_.name) }).Count) {
+                            Pending '0x80073CF3 requires an unsatisfied manifest dependency specifically named by the native error or owner activity log.'
+                        }
+                    }
+                }
+                "$($r.code); PFN $pf $version."
+            }
+        }
+        'Failure' {
+            Probe "10-$Failure" {
+                Offer;Confirm-Apply
+                if ($Failure -eq 'disk') { $r=Export-Leaf 'provider-failure' $ArchiveDirectory }
+                else { $r=Wu 'provider-failure' (@('apps','download',$OfferId,'--yes')+@($licence | Where-Object { $_ })) }
+                $item=if ($r.data -is [array] -and $r.data.Count -gt 0) { Item $r } else { $r }
+                $code=@{disk='disk_full';network='network_error';service='service_unavailable'}[$Failure]
+                if ($item.exitCode -eq 0) { Pending 'Requested fault did not occur.' }
+                Assert ($item.code -eq $code) "Observed $($item.code) instead of $code."
+                Success (Wu 'independent-settings' @('settings','get','group'))
+                if ($Failure -eq 'disk') {
+                    Assert (!(Get-ChildItem -LiteralPath $ArchiveDirectory -Recurse -Filter 'archive.v1.json' -File)) 'Unexpected published receipt in the empty test destination.'
+                }
+                "$($item.code); preserve raw HRESULT and independent section."
+            }
+        }
+    }
+}

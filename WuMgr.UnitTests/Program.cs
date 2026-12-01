@@ -18,8 +18,10 @@ internal static class Program
         throw new InvalidDataException("Expected " + typeof(T).Name);
     }
 
-    public static async Task<int> Main()
+    public static async Task<int> Main(string[] args)
     {
+        if (args is ["--journal-unit-child",var directory,var action,var phase]) return JournalCrashTests.Child(directory,action,phase);
+        if (args.Length != 0) return 2;
         var tests = new (string Name, Func<Task> Run)[] {
             ("Legacy fixture includes all four states", LegacyFixture),
             ("Legacy repeated KB, encoding, long metadata, large size and HRESULT", LegacyVariants),
@@ -34,7 +36,7 @@ internal static class Program
             ("Server-supplied paths and Windows device names remain inside the package folder", DownloadNames),
             ("Installer failure, restart required and restart initiated retain their exit codes", InstallerExitCodes),
             ("Only confirmed per-revision WUA results change the displayed state", ConfirmedState)
-        }.Concat(TerminalContracts.Cases()).Concat(ApplicationTests.Cases()).Concat(CapturedCatalogTests.Cases()).Concat(ScopeTests.Cases()).Concat(PayloadTests.Cases()).Concat(PolicyTests.Cases()).ToArray();
+        }.Concat(TerminalContracts.Cases()).Concat(ApplicationTests.Cases()).Concat(CapturedCatalogTests.Cases()).Concat(ScopeTests.Cases()).Concat(PayloadTests.Cases()).Concat(PolicyTests.Cases()).Concat(HardeningTests.Cases()).Concat(JournalCrashTests.Cases()).ToArray();
         int failed = 0;
         foreach (var test in tests)
         {

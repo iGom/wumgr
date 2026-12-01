@@ -21,11 +21,25 @@ def package(output, source, sdk, stage=7):
         7: ('stage07-token-access', 'WuMgr-Stage07-token-fix-win-x64'),
         8: ('stage08-payloads', 'WuMgr-Stage08-win-x64'),
         9: ('stage09-policies', 'WuMgr-Stage09-win-x64'),
+        10: ('stage10-compatibility', 'WuMgr-Stage10-win-x64'),
     }[stage]
     kit, evidence = output / "kit", output / "evidence"
     manifest_file = kit / "build.json"
     if manifest_file.exists():
         raise ValueError("Kit already contains build.json")
+    if stage == 10:
+        cases = json.loads((kit / "scenarios.json").read_text("utf-8"))
+        coverage = {tag for case in cases for tag in case["coverage"]}
+        required = {f"F{i:02}" for i in range(1, 16)} | {f"N{i}" for i in range(1, 7)}
+        if required - coverage or len(cases) != len({c["id"] for c in cases}):
+            raise ValueError("Incomplete matrix or duplicate scenario")
+        for case in cases:
+            if case["status"] != "PENDING_MANUAL_VALIDATION" or not all(case.get(k) for k in
+                    ("id", "source", "build", "context", "volume", "expected", "evidence", "phase")):
+                raise ValueError("Incomplete scenario: " + str(case))
+        for entry in json.loads((kit / "diagnostics/layout.json").read_text("utf-8")):
+            if entry["from"] not in {"app", "diagnostics"} or not (kit / entry["from"] / entry["name"]).is_file():
+                raise ValueError("Diagnostic host dependency absent from kit")
     hashes = {p.relative_to(kit).as_posix(): digest(p) for p in sorted(kit.rglob("*")) if p.is_file()}
     manifest = dict(stage=stage, source=source, sdk=sdk, rid="win-x64", validationProfile=profile,
                     runtimeValidation="PENDING_MANUAL_VALIDATION", files=hashes)
@@ -54,7 +68,7 @@ def package(output, source, sdk, stage=7):
     if not units.endswith(" passed") or int(passed) == 0 or passed != total:
         raise ValueError("Missing successful unit test summary")
     pe = json.loads((evidence / "pe.json").read_text(encoding="utf-8-sig"))
-    if len(pe) != 4:
+    if len(pe) != (6 if stage == 10 else 4):
         raise ValueError("Incomplete static PE report")
     report = dict(source=source, package=archive.name, packageSha256=package_hash, packageBytes=archive.stat().st_size,
                   payloadFiles=len(hashes), zipEntriesVerified=len(entries), crc="PASS", manifestComparison="PASS",
@@ -66,7 +80,7 @@ def package(output, source, sdk, stage=7):
     if summary := os.environ.get("GITHUB_STEP_SUMMARY"):
         with open(summary, "a", encoding="utf-8") as stream:
             stream.write(f"### {kit_name}\n\nSource `{source}`  \nPackage SHA-256 `{package_hash}`  \n"
-                         f"{units}. Verified CRC and SHA-256 of {len(entries)} entries, inspected four PE images.\n")
+                         f"{units}. Verified CRC and SHA-256 of {len(entries)} entries, inspected {len(pe)} PE images.\n")
 
 
 if __name__ == "__main__":
@@ -74,6 +88,6 @@ if __name__ == "__main__":
     parser.add_argument("output", type=Path)
     parser.add_argument("source")
     parser.add_argument("sdk")
-    parser.add_argument("--stage", type=int, choices=(7, 8, 9), default=7)
+    parser.add_argument("--stage", type=int, choices=(7, 8, 9, 10), default=7)
     args = parser.parse_args()
     package(args.output, args.source, args.sdk, args.stage)

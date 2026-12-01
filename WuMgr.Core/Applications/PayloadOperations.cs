@@ -15,16 +15,26 @@ internal static class PayloadOperations
     {
         if (r.Action is ActionId.DeployPackage or ActionId.VerifyPackage)
             return await LocalDeployment.Execute(r,progress,token).ConfigureAwait(false);
-        var items = new List<PayloadItem>();
+        var selection = new List<UpdateIdentity>();
         foreach (string raw in r.Ids.Distinct(StringComparer.OrdinalIgnoreCase))
         {
             if (!OfferKey.TryRead(raw,out var key) || key.UserSid != context.ActorSid)
                 return new(3,"context_mismatch","Use the actor SID of the selected revision.");
+            selection.Add(key);
+        }
+        return RunSelection(selection,key => One(r,key,workspace,context,progress,token),token);
+    }
+
+    internal static Reply RunSelection(IEnumerable<UpdateIdentity> selection, Func<UpdateIdentity,Reply> execute, CancellationToken token)
+    {
+        var items = new List<PayloadItem>();
+        foreach (var key in selection)
+        {
             Reply result;
             try
             {
                 token.ThrowIfCancellationRequested();
-                result = One(r,key,workspace,progress,token);
+                result = execute(key);
             }
             catch (DcatUnavailableException e) { result = Reply.Unavailable("dcat_unavailable",e.Message); }
             catch (Exception e) { result = Reply.Error(e); }
@@ -97,14 +107,14 @@ internal static class PayloadOperations
 
     internal static string Renewal(IEnumerable<ResourceReading> before, IEnumerable<ResourceReading> after, DateTimeOffset now)
     {
-        var previous = before.ToLookup(b => (b.Resource.Host,b.Resource.Resource), b => b.Resource.Expires);
+        var previous = before.Where(b => b.Resource.Delta != true && PayloadCandidate(b.Resource)).ToLookup(b => (b.Resource.Host,b.Resource.PathFingerprint ?? b.Resource.Resource), b => b.Resource.Expires);
         bool fresh = false, same = false, shorter = false;
         foreach (var reading in after)
         {
             var resource = reading.Resource;
             if (resource.Expires is not {} expiry || expiry <= now || resource.Delta == true ||
-                resource.Kind is not ("AppxBundle" or "PackageCandidate" or "BundleCandidate" or "Unknown")) continue;
-            var old = previous[(resource.Host,resource.Resource)].Max();
+                !PayloadCandidate(resource)) continue;
+            var old = previous[(resource.Host,resource.PathFingerprint ?? resource.Resource)].Max();
             if (old == null) fresh = true;
             else if (expiry > old) return "extended_expiry";
             else if (expiry == old) same = true;
@@ -113,6 +123,8 @@ internal static class PayloadOperations
         return fresh ? "new_signed_resource" : same ? "still_valid_same_expiry" : shorter ? "valid_shorter_expiry" : "unconfirmed";
     }
 
+    private static bool PayloadCandidate(ContentResource resource) =>
+        resource.Kind is "AppxBundle" or "PackageCandidate" or "BundleCandidate" or "Unknown";
     internal static IUpdate? Exact(UpdateIdentity key, string workspace, IProgress<UpdateProgress>? progress, List<AppIssue> issues, CancellationToken token, out DcatPlan? matched)
     {
         var snapshot = Snapshot(key,workspace);
@@ -139,7 +151,7 @@ internal static class PayloadOperations
         return update;
     }
 
-    private static Reply One(Request r, UpdateIdentity key, string workspace, IProgress<UpdateProgress>? progress, CancellationToken token)
+    private static Reply One(Request r, UpdateIdentity key, string workspace, SessionIdentity context, IProgress<UpdateProgress>? progress, CancellationToken token)
     {
         var id = new RevisionId(key.UpdateId,key.Revision);
         var issues = new List<AppIssue>();
@@ -173,15 +185,21 @@ internal static class PayloadOperations
                 archive = PackageArchive.Export(key,r.Payload,expected,[..before.Select(x => x.Resource)],
                     directory => update.CopyFromCache(directory,false),token);
             }
-            catch (CacheCopyException e)
+            catch (ArchiveConflictException e)
+            { return new(5,"archive_conflict",e.Message,new { phase = "archive.publish",offer = key }); }
+            catch (Exception e) when (e is CacheCopyException or DestinationException)
             {
                 var nativeError = e.InnerException!;
-                return Reply.Error(nativeError) with { Data = new { phase = "IUpdate.CopyFromCache", hResult = $"0x{nativeError.HResult:X8}",
-                    offer = key, installedBefore = installed, cachedBefore = cached, stagingCreated = true,
-                    destination = Path.GetFullPath(r.Payload.Directory!), toExtractCabFiles = false, resources = before } };
+                bool writable = e is CacheCopyException;
+                return Reply.Error(nativeError) with { Data = new { phase = writable ? "IUpdate.CopyFromCache" : "destination.prepare",
+                    hResult = $"0x{nativeError.HResult:X8}", offer = key, context.Role, context.ElevationType,
+                    installedBefore = installed, cachedBefore = cached, stagingCreated = writable, destinationWriteProbe = writable,
+                    destination = Path.GetFullPath(r.Payload.Directory!), volume = ExportVolume.Read(r.Payload.Directory!),
+                    toExtractCabFiles = false, cacheFileAccess = "not_observable", resources = before, issues } };
             }
             return new(issues.Count == 0 ? 0 : 5,issues.Count == 0 ? "ok" : "partial","Verified original cache export.",
-                new { archive, issues, installedBefore = installed, cachedBefore = cached });
+                new { archive, issues, installedBefore = installed, cachedBefore = cached, offer = key, context.Role, context.ElevationType,
+                    phase = "archive.published", stagingCreated = true, destinationWriteProbe = true, volume = ExportVolume.Read(r.Payload.Directory!), resources = before });
         }
         if (r.Action == ActionId.Install && !cached)
             return Reply.Unavailable("download_required","Download the selected install offer's required content first.");
@@ -223,7 +241,9 @@ internal static class PayloadOperations
         {
             bool abort = native.Item == "orcAborted" || native.Overall == "orcAborted";
             bool partial = native.Item is "orcSucceeded" or "orcSucceededWithErrors";
-            return new(abort ? 130 : partial ? 5 : 1,abort ? "canceled" : partial ? "partial" : "wua_failed",
+            var nativeError = Reply.Error(new COMException("WUA transfer",native.ItemHResult < 0 ? native.ItemHResult : native.OverallHResult));
+            return new(abort ? 130 : partial ? 5 : nativeError.ExitCode,abort ? "canceled" : partial ? "partial" :
+                nativeError.Code == "error" ? "wua_failed" : nativeError.Code,
                 "Native WUA completion for the selected revision.",new { native, forced, installed, cached, before, issues },native.Reboot);
         }
         // Obtain a fresh COM object from the same local query. Dynamic contents can change after Download.
@@ -238,6 +258,8 @@ internal static class PayloadOperations
         var renewal = r.Action == ActionId.Renew ? Renewal(before, after, DateTimeOffset.UtcNow) : null;
         if (renewal == "unconfirmed") issues.Add(new("CDN renewal","No currently valid candidate URL with measurable expiry.",Update:id));
         bool? installedAfter = fresh?.IsInstalled, cachedAfter = fresh?.IsDownloaded;
+        if (r.Action == ActionId.Download && cachedAfter != true)
+            issues.Add(new("WUA download","Post-download cache state is unconfirmed.",Update:id));
         if (r.Action == ActionId.Install && installedAfter != true && !native.Reboot)
             issues.Add(new("WUA installation","Post-installation state is unconfirmed.",Update:id));
         return new(issues.Count == 0 ? 0 : 5,issues.Count == 0 ? "ok" : "partial","Native completion and exact revision reread.",

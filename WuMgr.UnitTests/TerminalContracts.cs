@@ -107,13 +107,15 @@ internal static class TerminalContracts
             {
                 Title = "old",
                 State = MsUpdate.UpdateState.History,
-                HistoryRevision = 8,
+                UUID = "d2090f44-1445-423f-b574-5fb25bee43e6", HistoryServiceId = "service", HistoryAction = HistoryOperation.Installation,
+                ApplicationID = "owner", HistoryRevision = 8,
                 ResultCode = 2
             };
             var history = new Inventory([], [h, h]);
             var a = InventoryView.Rows(history, Section.History);
             var b = InventoryView.Rows(history, Section.History);
             Check(a.Count == 2 && a[0].Id != a[1].Id && a.Select(r => r.Id).SequenceEqual(b.Select(r => r.Id)) && a[0].State == "Succeeded");
+            Check(a.All(row => row.History == new HistoryEvidence(h.UUID,8,"service",HistoryOperation.Installation,"owner",2,0)));
             var selection = new OfferSelection();
             selection.Add(a[1]);
             Check(selection.Count == 0);

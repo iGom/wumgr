@@ -66,11 +66,11 @@ Głównym środowiskiem projektu jest zmodyfikowany Windows 11 IoT Enterprise LT
 
 | Funkcja | Zakres odbioru właściciela | Stan |
 |---|---|---|
-| AutoDownload i pozostałe GPO | Stan Registry.pol, typ i wartość HKLM, RSoP, odrębny wynik MDM, cofnięcie i odświeżenie | `PENDING_MANUAL_VALIDATION` |
-| Device CSP DoNotUpdate | SYSTEM, istniejąca rodzina AppStore, odczyt CIM i poprzednia wartość lub brak | `PENDING_MANUAL_VALIDATION` |
-| Automatyczne aktualizacje bez Store | A/B/A′ z badaną i kontrolną rodziną, porównywalnymi ofertami oraz dowodem automatycznego pochodzenia | `PENDING_MANUAL_VALIDATION` |
-| SCM, dokładne IsHidden, konflikt WSUS i wznowienie | Prawa do wskazanej usługi, SID i rewizja WUA, historia, cofanie bez nadpisania cudzej zmiany | `PENDING_MANUAL_VALIDATION` |
-| Poprawki Stage 08 | Czytelne pole wejściowe w obu hostach, klasyfikacja niedostępności rewizji i diagnostyka natywnej odmowy eksportu | `PENDING_MANUAL_VALIDATION` |
+| AutoDownload | LocalGPO i HKLM Absent → DWORD 2 → Absent | **PASS** na 26300.10075. Pozostałe warianty GPO wg dowodu. |
+| Device CSP DoNotUpdate | SYSTEM, Gaming Services 0 → 1 → 0, GamingApp zachowany | **PASS** dla odczytu, zapisu i rollbacku. |
+| Automatyczne aktualizacje bez Store | WUA Event 41 i AppX Stage/Register po rollbacku, 39.119.20001.0 → 39.119.25001.0 | Potwierdzony cykl po rollbacku. Pełne behawioralne A/B/A′ **PENDING_MANUAL_VALIDATION**. |
+| SCM, WUA, WSUS | WUA przywrócił pierwotny Hidden, SCM odzyskał konfigurację po częściowym wykonaniu, WSUS wykrył konflikt i odzyskał stan po 0x80070020 | **PASS** w wymienionych granicach. Runtime WaaSMedicSvc różnił się od stanu wyjściowego. |
+| Focus08 i TUI | Pole wejściowe WT/conhost oraz read-plan-cancel-history; odmowy dla dwóch liści w CopyFromCache | TUI i diagnostyka **PASS**, oba eksporty **FAIL**. |
 
 Windows CI dla `a090cae` wykonało Release x64, 82/82 testów jednostkowych, kontrolę czterech PE oraz CRC i SHA-256 238 wpisów. [Raport kompilacji](validation/stage-09/results.json) · [Ręczna walidacja Stage 09](build/stage-09/MANUAL.md)
 
@@ -81,7 +81,7 @@ Windows CI dla `a090cae` wykonało Release x64, 82/82 testów jednostkowych, kon
 | Kompilacja i testy domenowe `506a049` | **PASS w CI**. Release x64, 0 ostrzeżeń i błędów, 73/73 testów jednostkowych. Kontrola statyczna czterech obrazów PE oraz CRC i SHA-256 239 wpisów ZIP. [Pomiar CI](validation/stage-08/results.json) |
 | R1 z wcześniejszego raportu właściciela | Pomiar zewnętrzny. Wymuszony download zainstalowanego liścia, nowe P1, CopyFromCache, 205431552 B, SHA-256 i 6270 zgodnych bloków. Raport odnotował obecność podpisu. |
 | WuMgr na głównym ReFS | PASS: wymuszony transfer zainstalowanego liścia 39.118, lokalna weryfikacja oryginału R1 z zaufaniem Windows i odmowa przy złym SHA. Eksport liścia 39.118 zwrócił 0x80070005 także w bezpośrednim COM. |
-| TUI i odporność | PASS dla zaznaczenia, dwóch transferów, anulowania pierwszej pozycji, ponowienia, wyniku częściowego oraz busy. Defekt pola wejściowego PFN pozostaje otwarty. |
+| TUI i odporność | PASS dla zaznaczenia, dwóch transferów, anulowania pierwszej pozycji, ponowienia, wyniku częściowego oraz busy. Późniejszy Focus08 potwierdził naprawę pola PFN w obu hostach. |
 | Focus07 | 4 PASS, 1 FAIL referencji DISM administratora; 2 PASS czytelności obu hostów. Zgodne wszystkie pary staged i diagnostyka zakresu SYSTEM. |
 
 [Częściowy odbiór Stage 08](validation/stage-08/owner-26300.10075/README.md)
@@ -235,3 +235,7 @@ Każdy wynik otrzymuje status wykonania, np. `pass`, `fail`, `inconclusive` albo
 ## Pomiary właściciela Stage 09
 
 Na 26300.10075 z systemowym ReFS właściciel potwierdził 12/12 prób skryptowych polityk (11 przypadków), read-back DoNotUpdate, odtworzenie dokładnej rewizji, globalne GPO, odzyskanie SCM, konflikt WSUS i końcowy rollback po 0x80070020 oraz dialogi i historię TUI. Po przywróceniu CSP zarejestrowano aktualizację Gaming Services pod SYSTEM. Pełny efekt A/B/A′ pozostaje `PENDING_MANUAL_VALIDATION`. Eksport obu dostępnych liści ma FAIL, diagnostyka fazy PASS. [Pomiary i granice odbioru](validation/stage-09/owner-26300.10075/README.md)
+
+## Stage 10 · pomiary zgodności
+
+Punktem wejścia jest [macierz F01–F15/N1–N6](build/stage-10/MATRIX.md). Każdy zdefiniowany przypadek łączy się z commitem binariów, pomiarem buildu, SID i roli, systemowym woluminem, oczekiwaniem, faktycznym wynikiem i dowodem. Nowe integracje czekają na pomiar właściciela. Obserwacje 26300.10075 dotyczą głównego LTSC/ReFS. SDK 28000.87 i CA1416 z minimum 26100.0 pozostają przypięte. Dodatkowy wolumin ma zastosowanie wyłącznie jako kontrola celowana dla tego samego liścia i tokenu. [Procedura właściciela](build/stage-10/MANUAL.md)
