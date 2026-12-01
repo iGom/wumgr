@@ -1,0 +1,548 @@
+{
+  "source": "506a0492dfe051e2fdb18898f2a5437ee10497b1",
+  "build": "26300.10075",
+  "edition": "IoTEnterpriseS",
+  "systemFilesystem": "ReFS",
+  "powershell": "7.7.0",
+  "status": "PARTIALLY_ACCEPTED",
+  "binaryHashes": {
+    "app/wumgr.exe": "6a63cb66df6c97d6d1cfc1a57c81edd8f2f0fe73383eee1609d7c9b8ef18cc24",
+    "app/wumgr.dll": "0e4a67eba91717a2772a850dc490616d74e7eb4b13e3a77687811b0c17457fb2",
+    "app/WuMgr.Core.dll": "e6aac91b3b6e3c7cbfce52ecc198f7ef150bc2e4cfbe96ba3c9dbf8cf0de1a85",
+    "app/WuMgr.Tui.dll": "843e3bbc2e0d4fce900f3dd3d45c79770808e87edaeee8fc3f7dce725219f67d"
+  },
+  "runs": [
+    {
+      "archive": "results-stage08-20261201-103416-503(1).7z",
+      "archiveSha256": "244effc3f86a32e990d678614a43f8ded4132f158370af9f515ebd8d3d723848",
+      "utc": "2026-12-01T10:34:16.5130303+00:00",
+      "results": [
+        {
+          "name": "08-side-effect-free-plan",
+          "result": "PASS",
+          "detail": "Cache export only; network renewal refused before transfer."
+        },
+        {
+          "name": "08-before-resources",
+          "result": "PENDING_MANUAL_VALIDATION",
+          "detail": "Exact revision unavailable in local WUA metadata."
+        },
+        {
+          "name": "08-download-only",
+          "result": "PENDING_MANUAL_VALIDATION",
+          "detail": "Use -Download on a selected revision."
+        },
+        {
+          "name": "08-renew-expiry",
+          "result": "FAIL",
+          "detail": "Expected 0 5, got 4 (identity_missing): Exact revision absent from this account's local WUA metadata."
+        },
+        {
+          "name": "08-installed-redownload",
+          "result": "PENDING_MANUAL_VALIDATION",
+          "detail": "Requires one explicitly forced transfer or renewal."
+        },
+        {
+          "name": "13-r1-resource-metadata",
+          "result": "PENDING_MANUAL_VALIDATION",
+          "detail": "Requires a successful forced transfer on the exact R1 revision."
+        },
+        {
+          "name": "08-cache-export",
+          "result": "FAIL",
+          "detail": "Expected 0, got 4 (identity_missing): Exact revision absent from this account's local WUA metadata."
+        },
+        {
+          "name": "08-local-verify",
+          "result": "PENDING_MANUAL_VALIDATION",
+          "detail": "Supply -VerifyFile or produce an export."
+        },
+        {
+          "name": "08-local-deployment",
+          "result": "PENDING_MANUAL_VALIDATION",
+          "detail": "Opt in with -DeployFile and explicit -Dependencies."
+        },
+        {
+          "name": "08-wua-install",
+          "result": "PENDING_MANUAL_VALIDATION",
+          "detail": "Opt in with -InstallOffer for a cached installation revision."
+        }
+      ],
+      "actor": "XboxTest",
+      "sourceAndFourHashesMatch": true
+    },
+    {
+      "archive": "results-stage08-20261201-103958-715(1).zip",
+      "archiveSha256": "13644792f9899029e5859edadf004a9c5ef02856f1aabf98414063bdfb4ea2dc",
+      "utc": "2026-12-01T10:39:58.718657+00:00",
+      "results": [
+        {
+          "name": "08-side-effect-free-plan",
+          "result": "PASS",
+          "detail": "Cache export only; network renewal refused before transfer."
+        },
+        {
+          "name": "08-before-resources",
+          "result": "PASS",
+          "detail": "Local resource count 0; no transfer."
+        },
+        {
+          "name": "08-download-only",
+          "result": "PENDING_MANUAL_VALIDATION",
+          "detail": "Use -Download on a selected revision."
+        },
+        {
+          "name": "08-renew-expiry",
+          "result": "PENDING_MANUAL_VALIDATION",
+          "detail": "Forced download succeeded. Signed expiry change: new_signed_resource."
+        },
+        {
+          "name": "08-installed-redownload",
+          "result": "PASS",
+          "detail": "Forced transfer of an installed revision succeeded and the exact item is cached."
+        },
+        {
+          "name": "13-r1-resource-metadata",
+          "result": "PENDING_MANUAL_VALIDATION",
+          "detail": "Requires a successful forced transfer on the exact R1 revision."
+        },
+        {
+          "name": "08-cache-export",
+          "result": "FAIL",
+          "detail": "Expected 0, got 3 (access_denied): Access is denied. (0x80070005 (E_ACCESSDENIED))"
+        },
+        {
+          "name": "08-local-verify",
+          "result": "PENDING_MANUAL_VALIDATION",
+          "detail": "Supply -VerifyFile or produce an export."
+        },
+        {
+          "name": "08-local-deployment",
+          "result": "PENDING_MANUAL_VALIDATION",
+          "detail": "Opt in with -DeployFile and explicit -Dependencies."
+        },
+        {
+          "name": "08-wua-install",
+          "result": "PENDING_MANUAL_VALIDATION",
+          "detail": "Opt in with -InstallOffer for a cached installation revision."
+        }
+      ],
+      "actor": "XboxTest",
+      "sourceAndFourHashesMatch": true
+    },
+    {
+      "archive": "results-stage08-20261201-104617-062(1).zip",
+      "archiveSha256": "8498e03ba602a415cdafbeef33c81fe50ce37adfb7b505fdcc3eeb37e0b82e36",
+      "utc": "2026-12-01T10:46:17.0667398+00:00",
+      "results": [
+        {
+          "name": "08-side-effect-free-plan",
+          "result": "PASS",
+          "detail": "Cache export only; network renewal refused before transfer."
+        },
+        {
+          "name": "08-before-resources",
+          "result": "PENDING_MANUAL_VALIDATION",
+          "detail": "Exact revision unavailable in local WUA metadata."
+        },
+        {
+          "name": "08-download-only",
+          "result": "PENDING_MANUAL_VALIDATION",
+          "detail": "Use -Download on a selected revision."
+        },
+        {
+          "name": "08-renew-expiry",
+          "result": "PENDING_MANUAL_VALIDATION",
+          "detail": "Use -Renew when meaningful to compare expiries."
+        },
+        {
+          "name": "08-installed-redownload",
+          "result": "PENDING_MANUAL_VALIDATION",
+          "detail": "Requires one explicitly forced transfer or renewal."
+        },
+        {
+          "name": "13-r1-resource-metadata",
+          "result": "PENDING_MANUAL_VALIDATION",
+          "detail": "Requires a successful forced transfer on the exact R1 revision."
+        },
+        {
+          "name": "08-cache-export",
+          "result": "PENDING_MANUAL_VALIDATION",
+          "detail": "Use -Export after selecting a cached content revision."
+        },
+        {
+          "name": "08-local-verify",
+          "result": "PASS",
+          "detail": "Verified ecc8e19ea572a7b761712262c7e32bad0492c3576814fc6cfa8467257a3a41ab"
+        },
+        {
+          "name": "08-reject-wrong-digest",
+          "result": "PASS",
+          "detail": "Digest mismatch refused."
+        },
+        {
+          "name": "08-local-deployment",
+          "result": "PENDING_MANUAL_VALIDATION",
+          "detail": "Opt in with -DeployFile and explicit -Dependencies."
+        },
+        {
+          "name": "08-wua-install",
+          "result": "PENDING_MANUAL_VALIDATION",
+          "detail": "Opt in with -InstallOffer for a cached installation revision."
+        }
+      ],
+      "actor": "XboxTest",
+      "sourceAndFourHashesMatch": true
+    },
+    {
+      "archive": "results-stage08-20261201-105412-648(1).zip",
+      "archiveSha256": "c851055fe87ce97c1ea3c5533dd66cc38292b1a8ce641dafb68238889e66fff9",
+      "utc": "2026-12-01T10:54:12.6590319+00:00",
+      "results": [
+        {
+          "name": "07-staged-reference",
+          "result": "PASS",
+          "detail": "5 complete keys match pwsh; zero differences."
+        },
+        {
+          "name": "07-administrator-provisioning-reference",
+          "result": "FAIL",
+          "detail": "Windows PowerShell reference failed. Exit 1."
+        }
+      ],
+      "actor": "ElevatedAdministrator",
+      "sourceAndFourHashesMatch": true
+    },
+    {
+      "archive": "results-stage08-20261201-105828-801(1).zip",
+      "archiveSha256": "440b9d5bebbaf7f0e32f4cb5ad1aa8cb886d322411ae712aac81de9f90d59b0c",
+      "utc": "2026-12-01T10:58:28.8113325+00:00",
+      "results": [
+        {
+          "name": "07-system-updates-scope",
+          "result": "PASS",
+          "detail": "Machine count 15; rejected CurrentUserOnly, preserved HRESULT."
+        },
+        {
+          "name": "07-system-apps-scope",
+          "result": "PASS",
+          "detail": "Machine count 0; rejected CurrentUserOnly, preserved HRESULT."
+        },
+        {
+          "name": "07-staged-reference",
+          "result": "PASS",
+          "detail": "5 complete keys match pwsh; zero differences."
+        }
+      ],
+      "actor": "SYSTEM",
+      "sourceAndFourHashesMatch": true
+    }
+  ],
+  "stage08ConsolidatedScriptCases": {
+    "PASS": [
+      "08-side-effect-free-plan",
+      "08-before-resources",
+      "08-installed-redownload",
+      "08-local-verify",
+      "08-reject-wrong-digest"
+    ],
+    "FAIL": [
+      "08-cache-export"
+    ],
+    "PENDING_MANUAL_VALIDATION": [
+      "08-download-only",
+      "08-renew-expiry",
+      "13-r1-resource-metadata",
+      "08-local-deployment",
+      "08-wua-install"
+    ]
+  },
+  "stage07FocusCounts": {
+    "PASS": 4,
+    "FAIL": 1
+  },
+  "observations": {
+    "07-elevated-windows-terminal-readability": "PASS",
+    "07-fallback-console-readability": "PASS",
+    "08-tui-leaf-selection-and-operations": "PASS",
+    "08-interrupt-and-retry": "PASS",
+    "08-mixed-item-result": "PASS",
+    "08-volume-service-and-concurrent-operation": "PASS",
+    "08-existing-archive-retry": "PENDING_MANUAL_VALIDATION",
+    "08-rejected-install-dependency": "PENDING_MANUAL_VALIDATION"
+  },
+  "observationsSha256": "a9f53ca6d2a237c7d4a7c8a37340862e96384f535c4a17854863f44ed20bf58a",
+  "screenshotSha256": "c7f8a0fbcd8a7affcbe9706e8d971d1dadd61f8310f91a0645788a8dba62fa21",
+  "staged": {
+    "keys": [
+      "state/S-1-5-18/Microsoft.GamingApp_2701.1001.26.0_neutral_split.scale-100_8wekyb3d8bbwe",
+      "state/S-1-5-18/Microsoft.GamingApp_2701.1001.26.0_neutral_split.scale-150_8wekyb3d8bbwe",
+      "state/S-1-5-18/Microsoft.NET.Native.Framework.1.6_1.6.27413.0_x86__8wekyb3d8bbwe",
+      "state/S-1-5-18/Microsoft.NET.Native.Runtime.1.6_1.6.24903.0_x86__8wekyb3d8bbwe",
+      "state/S-1-5-18/Microsoft.OutlookForWindows_1.2026.1026.100_x64__8wekyb3d8bbwe"
+    ],
+    "matchedBothPrivilegedRuns": true,
+    "referenceSidMember": "UserSecurityId.Sid",
+    "type": "Microsoft.Windows.Appx.PackageManager.Commands.AppxUserSecurityId"
+  },
+  "systemScopes": {
+    "updates": [
+      {
+        "scope": "MachineOnly",
+        "count": 15,
+        "code": "ok",
+        "exitCode": 0,
+        "hResult": null
+      },
+      {
+        "scope": "CurrentUserOnly",
+        "count": null,
+        "code": "unsupported_search_scope",
+        "exitCode": 4,
+        "hResult": -2145124283
+      }
+    ],
+    "apps": [
+      {
+        "scope": "MachineOnly",
+        "count": 0,
+        "code": "ok",
+        "exitCode": 0,
+        "hResult": null
+      },
+      {
+        "scope": "CurrentUserOnly",
+        "count": null,
+        "code": "unsupported_search_scope",
+        "exitCode": 4,
+        "hResult": -2145124283
+      }
+    ]
+  },
+  "referenceProvisioning": {
+    "nativeRecords": 11,
+    "pwshError": {
+      "message": "Class not registered\r\n",
+      "hResult": "0x80040154",
+      "fullyQualifiedErrorId": "Microsoft.Dism.Commands.GetAppxProvisionedPackageCommand",
+      "inner": null
+    },
+    "winpsExit": 1,
+    "winpsJson": false
+  },
+  "availableContent": {
+    "id": "60ee67f2-faab-473b-bf40-a8ce7b136c43",
+    "revision": 1,
+    "catalogVersion": "39.118.30001.0",
+    "transfer": {
+      "native": {
+        "overall": "orcSucceeded",
+        "overallHResult": 0,
+        "item": "orcSucceeded",
+        "itemHResult": 0,
+        "reboot": false
+      },
+      "forced": true,
+      "installedBefore": true,
+      "cachedBefore": false,
+      "installedAfter": true,
+      "cachedAfter": true,
+      "before": [],
+      "after": [
+        {
+          "resource": {
+            "host": "tlu.dl.delivery.mp.microsoft.com",
+            "resource": "ad8ac804-8729-4079-baba-289992b47f64",
+            "kind": "Unknown",
+            "evidence": "WUA download metadata",
+            "expires": "2026-12-01T11:53:03+00:00",
+            "delta": false
+          },
+          "url": null
+        },
+        {
+          "resource": {
+            "host": "dl.delivery.mp.microsoft.com",
+            "resource": "b253e719-c643-44f8-91e8-9448611532ed",
+            "kind": "Unknown",
+            "evidence": "WUA download metadata",
+            "expires": null,
+            "delta": false
+          },
+          "url": null
+        }
+      ],
+      "renewal": "new_signed_resource",
+      "issues": []
+    },
+    "export": {
+      "exitCode": 3,
+      "code": "access_denied",
+      "message": "Access is denied. (0x80070005 (E_ACCESSDENIED))",
+      "data": {
+        "hResult": "0x80070005"
+      },
+      "rebootRequired": false,
+      "schemaVersion": 1,
+      "operation": null
+    }
+  },
+  "archivedR1Verification": {
+    "fileName": "b2b26bce-e375-489a-81dd-76bfd58c0357.appxbundle",
+    "bytes": 205431552,
+    "sha256": "ecc8e19ea572a7b761712262c7e32bad0492c3576814fc6cfa8467257a3a41ab",
+    "structure": {
+      "kind": "Bundle",
+      "identity": {
+        "name": "Microsoft.GamingServices",
+        "publisher": "CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US",
+        "family": "Microsoft.GamingServices_8wekyb3d8bbwe",
+        "version": "39.119.20001.0",
+        "architecture": null,
+        "resourceId": null
+      },
+      "signaturePresent": true,
+      "internalBlockMap": true,
+      "members": [
+        "GamingServicesTcui-Package_39.119.20001.0_x64.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_arm64.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_language-af.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_language-am.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_language-ar.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_language-as.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_language-az-latn.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_language-be.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_language-bg.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_language-bn.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_language-bs.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_language-ca.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_language-chr-cher.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_language-cs.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_language-cy.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_language-da.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_language-de.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_language-el.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_language-es.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_language-et.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_language-eu.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_language-fa.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_language-fi.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_language-fil-latn.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_language-fr.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_language-ga.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_language-gd-latn.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_language-gl.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_language-gu.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_language-ha-latn.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_language-he.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_language-hi.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_language-hr.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_language-hu.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_language-hy.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_language-id.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_language-ig-latn.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_language-is.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_language-it.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_language-ja.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_language-ka.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_language-kk.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_language-km.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_language-kn.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_language-ko.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_language-kok.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_language-ku-arab.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_language-ky-cyrl.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_language-lb.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_language-lo.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_language-lt.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_language-lv.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_language-mi-latn.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_language-mk.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_language-ml.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_language-mn-cyrl.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_language-mr.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_language-ms.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_language-nb.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_language-ne.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_language-nl.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_language-nn.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_language-nso.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_language-or.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_language-pa-arab.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_language-pa.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_language-pl.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_language-prs-arab.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_language-pt.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_language-quz-latn.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_language-ro.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_language-ru.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_language-rw.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_language-sd-arab.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_language-si.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_language-sk.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_language-sl.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_language-sq.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_language-sr-cyrl.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_language-sr-latn.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_language-sv.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_language-sw.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_language-ta.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_language-te.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_language-tg-cyrl.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_language-th.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_language-ti.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_language-tk-latn.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_language-tn.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_language-tr.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_language-tt-cyrl.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_language-ug-arab.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_language-uk.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_language-ur.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_language-uz-latn.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_language-vi.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_language-wo-latn.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_language-xh.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_language-yo-latn.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_language-zh-hans.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_language-zh-hant.appx",
+        "GamingServicesTcui-Package_39.119.20001.0_language-zu.appx"
+      ]
+    },
+    "expectedSha256": "ecc8e19ea572a7b761712262c7e32bad0492c3576814fc6cfa8467257a3a41ab",
+    "expectedSize": 205431552,
+    "expectedSource": "Caller",
+    "verifiedExternalBlocks": 6270,
+    "trustPolicy": "WinVerifyTrust / Authenticode, cache-only chain retrieval",
+    "trustStatus": 0,
+    "errors": [],
+    "externalMapSha256": "cbe302079eccfa9c49227ca30abb0b5c99cf2bc39dcd91b807e6d3856baca1d8",
+    "integrity": {
+      "zipEntries": 106,
+      "mappedFiles": 1,
+      "internalBlocks": 1
+    },
+    "verified": true
+  },
+  "wrongDigest": [
+    "Owner-supplied SHA-256 mismatch."
+  ],
+  "ownerAdditionalObservations": {
+    "source": "Owner report and completed observations.csv; separate raw COM transcript and VCLibs before/after JSON were not part of the five archives.",
+    "r1CategorySearchIncludedSuperseded": true,
+    "r1LocalContentMissing": true,
+    "directCopyFromCacheAccessDenied": [
+      "LocalAppData",
+      "Desktop"
+    ],
+    "vclibs": {
+      "content": "e64aa8f3-81c6-4ddc-84cf-bf3302c71a34",
+      "resource": "9683459a-02fa-4bd6-9ae6-af8ddfbeef35",
+      "beforeUtc": "2026-11-20T21:04:23Z",
+      "afterUtc": "2026-12-01T11:41:18Z"
+    },
+    "canceledItemIndex": 0,
+    "cancellationHResult": "0x8024000B",
+    "partialExit": 5,
+    "busyExit": 6
+  }
+}

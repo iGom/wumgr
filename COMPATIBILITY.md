@@ -68,9 +68,11 @@ Głównym środowiskiem projektu jest zmodyfikowany Windows 11 IoT Enterprise LT
 |---|---|
 | Kompilacja i testy domenowe `506a049` | **PASS w CI**. Release x64, 0 ostrzeżeń i błędów, 73/73 testów jednostkowych. Kontrola statyczna czterech obrazów PE oraz CRC i SHA-256 239 wpisów ZIP. [Pomiar CI](validation/stage-08/results.json) |
 | R1 z wcześniejszego raportu właściciela | Pomiar zewnętrzny. Wymuszony download zainstalowanego liścia, nowe P1, CopyFromCache, 205431552 B, SHA-256 i 6270 zgodnych bloków. Raport odnotował obecność podpisu. |
-| Program Stage 08 na LTSC/ReFS | `PENDING_MANUAL_VALIDATION`. Zwykły i wymuszony transfer, odnowienie, 13-r1-resource-metadata, eksporter, weryfikacja podpisu i oba mechanizmy instalacji. Oddzielny wynik dla faktycznie zwróconych APPX, MSIX i obu typów bundle. |
-| Przerwanie, brak miejsca, konflikt i zależności | `PENDING_MANUAL_VALIDATION`. Wynik częściowy per rewizja, ponowienie oraz stan po wdrożeniu wymagają pomiaru Windows. |
-| Ukierunkowane poprawki Stage 07 | `PENDING_MANUAL_VALIDATION`. Nowa nazwa błędu nieobsługiwanego zakresu SYSTEM, surowe typy PackageUserInformation, działanie referencji DISM administratora, czytelność Windows Terminal i klasycznej konsoli. |
+| WuMgr na głównym ReFS | PASS: wymuszony transfer zainstalowanego liścia 39.118, lokalna weryfikacja oryginału R1 z zaufaniem Windows i odmowa przy złym SHA. Eksport liścia 39.118 zwrócił 0x80070005 także w bezpośrednim COM. |
+| TUI i odporność | PASS dla zaznaczenia, dwóch transferów, anulowania pierwszej pozycji, ponowienia, wyniku częściowego oraz busy. Defekt pola wejściowego PFN pozostaje otwarty. |
+| Focus07 | 4 PASS, 1 FAIL referencji DISM administratora; 2 PASS czytelności obu hostów. Zgodne wszystkie pary staged i diagnostyka zakresu SYSTEM. |
+
+[Częściowy odbiór Stage 08](validation/stage-08/owner-26300.10075/README.md)
 
 [Zbiorcza procedura i oczekiwane pomiary](build/stage-08/MANUAL.md)
 

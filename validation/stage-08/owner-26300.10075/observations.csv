@@ -1,0 +1,8 @@
+"name","result","observed"
+"07-elevated-windows-terminal-readability","PASS","Elevated TUI renders correctly in Windows Terminal."
+"07-fallback-console-readability","PASS","TUI renders correctly in the fallback console host."
+"08-tui-leaf-selection-and-operations","PASS","Graph navigation and explicit selection of Gaming Services and VCLibs content leaves succeeded. Both forced downloads returned orcSucceeded with HRESULT 0. VCLibs signed resource expiry extended. Input dialog rendering defect: entered PFN is invisible, but Tab and paste work."
+"08-interrupt-and-retry","PASS","F9 canceled the native WUA operation with exit 130 and orcAborted. Retrying both selected revisions succeeded with HRESULT 0 and cachedAfter=true. Retention of previously completed items during cancellation remains unverified."
+"08-mixed-item-result","PASS","Valid revision succeeded with HRESULT 0. Nonexistent revision returned identity_missing (exit 4). Combined operation returned partial (exit 5), preserving both individual results."
+"08-volume-service-and-concurrent-operation","PASS","Concurrent transfer correctly refused with exit 6 (busy). Tested on LTSC build 26300.10075 with ReFS. Service failure and insufficient disk space scenarios remain untested."
+

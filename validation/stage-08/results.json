@@ -1,6 +1,6 @@
 {
   "stage": 8,
-  "status": "IMPLEMENTED_PENDING_OWNER",
+  "status": "PARTIALLY_ACCEPTED",
   "source": "506a0492dfe051e2fdb18898f2a5437ee10497b1",
   "stage07Accepted": "c30f60e37428be50f5ee7acc343845d0443bbe2d",
   "ci": {
@@ -70,7 +70,8 @@
     "release": "win-x64, 0 warnings, 0 errors",
     "portableUnitTests": "73/73 passed"
   },
-  "ownerStatus": "PENDING_MANUAL_VALIDATION",
+  "ownerStatus": "PARTIALLY_ACCEPTED",
   "ownerProcedure": "../../build/stage-08/MANUAL.md",
-  "stage07OwnerReport": "../stage-07/token-fix/owner-26300.10075/summary.json"
+  "stage07OwnerReport": "../stage-07/token-fix/owner-26300.10075/summary.json",
+  "ownerEvidence": "owner-26300.10075/summary.json"
 }
