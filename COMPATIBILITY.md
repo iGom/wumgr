@@ -231,3 +231,7 @@ Każdy wynik otrzymuje status wykonania, np. `pass`, `fail`, `inconclusive` albo
 [signtool]: https://learn.microsoft.com/en-us/windows/win32/seccrypto/using-signtool-to-verify-a-file-signature
 [csp]: https://learn.microsoft.com/en-us/windows/client-management/mdm/enterprisemodernappmanagement-csp
 [manage-apps]: https://learn.microsoft.com/en-us/windows/client-management/enterprise-app-management#prevent-app-from-automatic-updates
+
+## Pomiary właściciela Stage 09
+
+Na 26300.10075 z systemowym ReFS właściciel potwierdził 12/12 prób skryptowych polityk (11 przypadków), read-back DoNotUpdate, odtworzenie dokładnej rewizji, globalne GPO, odzyskanie SCM, konflikt WSUS i końcowy rollback po 0x80070020 oraz dialogi i historię TUI. Po przywróceniu CSP zarejestrowano aktualizację Gaming Services pod SYSTEM. Pełny efekt A/B/A′ pozostaje `PENDING_MANUAL_VALIDATION`. Eksport obu dostępnych liści ma FAIL, diagnostyka fazy PASS. [Pomiary i granice odbioru](validation/stage-09/owner-26300.10075/README.md)

@@ -2,7 +2,7 @@
 
 **Stage 08 częściowo odebrany na głównym LTSC/ReFS 26300.10075.** [Częściowy odbiór Stage 08](validation/stage-08/owner-26300.10075/README.md). Focus07 zakończony w zakresie obserwacji. Checkpoint odbioru Stage 08 to [b8315a7](https://github.com/iGom/wumgr/commit/b8315a7162f1f41e3078a147cd8d4fc286111fc3).
 
-**Stage 09 zaimplementowany na gałęzi `feature/stage-09`.** Stan odbioru na Windows to `PENDING_MANUAL_VALIDATION`. [Procedura właściciela, A/B/A′ i poprawki Stage 08](build/stage-09/MANUAL.md).
+**Stage 09 częściowo odebrany na gałęzi `feature/stage-09`.** Dostępne pomiary właściciela obejmują polityki oraz poprawki Stage 08. [Procedura właściciela, A/B/A′ i poprawki Stage 08](build/stage-09/MANUAL.md).
 
 **Stage 06 · poprawka po walidacji na 26300.10075, systemowy ReFS. Właściciel potwierdził 13/15 prób i 4/4 TUI dla pierwotnych binariów. Właściciel odebrał trzy poprawione mechanizmy (3/3 PASS na 26300.10075 bez elewacji).**
 
@@ -193,3 +193,7 @@ W tym samym zestawie jest poprawiony wspólny dialog tekstowy i diagnostyka Copy
 | SHA-256 wewnętrznego WuMgr-Stage09-win-x64.zip | `db38a5c888bb5e3f3e09b8363fa7530091cbab9d6bd80f35569f039aac3082d1` |
 | Kompilacja i jednostkowe | .NET SDK 11.0.100, Release x64, 0 ostrzeżeń, 0 błędów i 82/82 lokalnie oraz w CI. CI skontrolowało CRC i SHA-256 wszystkich 238 wpisów oraz cztery obrazy PE. [Raport](validation/stage-09/results.json) · [Testy jednostkowe](validation/stage-09/ci-unit-tests.txt) |
 | Walidacja właściciela | `PENDING_MANUAL_VALIDATION` dla polityk, prób A/B/A′ oraz ukierunkowanych poprawek Stage 08. [Procedura](build/stage-09/MANUAL.md) |
+
+## Odbiór Stage 09
+
+Na 26300.10075 z systemowym ReFS właściciel potwierdził 12/12 prób skryptowych polityk (11 przypadków), read-back DoNotUpdate, odtworzenie dokładnej rewizji, globalne GPO, odzyskanie SCM, konflikt WSUS i końcowy rollback po 0x80070020 oraz dialogi i historię TUI. Po przywróceniu CSP zarejestrowano aktualizację Gaming Services pod SYSTEM. Pełny efekt A/B/A′ pozostaje `PENDING_MANUAL_VALIDATION`. Eksport obu dostępnych liści ma FAIL, diagnostyka fazy PASS. [Pomiary i granice odbioru](validation/stage-09/owner-26300.10075/README.md)

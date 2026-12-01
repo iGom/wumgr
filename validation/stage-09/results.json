@@ -1,7 +1,7 @@
 {
   "stage": 9,
-  "status": "IMPLEMENTED",
-  "ownerStatus": "PENDING_MANUAL_VALIDATION",
+  "status": "PARTIALLY_ACCEPTED",
+  "ownerStatus": "PARTIALLY_ACCEPTED",
   "source": "a090cae9c8c3b8d0ac1260bfa2f67e0094d06871",
   "stage08PartialAcceptance": "b8315a7162f1f41e3078a147cd8d4fc286111fc3",
   "ownerProcedure": "../../build/stage-09/MANUAL.md",
@@ -76,15 +76,15 @@
   "ownerCases": [
     {
       "name": "store-local-GPO-and-applied-projection",
-      "status": "PENDING_MANUAL_VALIDATION"
+      "status": "PASS"
     },
     {
       "name": "WU-AU-drivers-WSUS-page-and-SCM",
-      "status": "PENDING_MANUAL_VALIDATION"
+      "status": "PARTIALLY_ACCEPTED"
     },
     {
       "name": "device-PFN-CSP-partition-and-configured-readback",
-      "status": "PENDING_MANUAL_VALIDATION"
+      "status": "PASS"
     },
     {
       "name": "automatic-update-target-control-A-B-A2",
@@ -92,19 +92,20 @@
     },
     {
       "name": "exact-revision-IsHidden-and-rollback",
-      "status": "PENDING_MANUAL_VALIDATION"
+      "status": "PASS"
     },
     {
       "name": "journal-conflict-recovery-and-interruption",
-      "status": "PENDING_MANUAL_VALIDATION"
+      "status": "PARTIALLY_ACCEPTED"
     },
     {
       "name": "shared-input-dialog-WT-conhost",
-      "status": "PENDING_MANUAL_VALIDATION"
+      "status": "PASS"
     },
     {
       "name": "selected-revision-unavailable-and-native-copy-phase",
-      "status": "PENDING_MANUAL_VALIDATION"
+      "status": "PARTIALLY_ACCEPTED"
     }
-  ]
+  ],
+  "ownerEvidence": "owner-26300.10075/summary.json"
 }

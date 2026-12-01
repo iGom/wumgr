@@ -1,0 +1,338 @@
+{
+  "status": "PARTIALLY_ACCEPTED",
+  "source": "a090cae9c8c3b8d0ac1260bfa2f67e0094d06871",
+  "implementationCheckpoint": "298d3f6d2c76404951a2ff6a3d5ac0c15f2ca83d",
+  "ci": "https://github.com/iGom/wumgr/actions/runs/46645121475",
+  "innerZipSha256": "db38a5c888bb5e3f3e09b8363fa7530091cbab9d6bd80f35569f039aac3082d1",
+  "binaryHashes": {
+    "app/wumgr.exe": "60da9bfc7c6d7a0c4a8a628d4aa04dd79e658df0afbd119076aec859edd6b60e",
+    "app/wumgr.dll": "6f84797226173a9cac08db35844dbadb010c4aafc7bead4b82b3afeecac2f873",
+    "app/WuMgr.Core.dll": "14ff410957fc4b1d6b46fd5c2e0f91d7a31acd3d9c54652a22e306369a932190",
+    "app/WuMgr.Tui.dll": "111aae40c84cd514b5f272e2d4a920b431642865442a9f91f60c89a4528d2100"
+  },
+  "environment": {
+    "build": "26300.10075",
+    "systemVolume": "C: ReFS",
+    "edition": "Windows 11 IoT Enterprise LTSC 2024 x64, eKB 26H2",
+    "powerShell": "7.7.0",
+    "storeAndPurchaseApp": "absent (owner)"
+  },
+  "policyRunsPassed": 12,
+  "ownerUniquePolicyCases": 11,
+  "runs": [
+    {
+      "file": "results-stage09-Block-20261201-132711-267(1).zip",
+      "sha256": "79c81072e8c783731bf52cf85a28b5afce6e8d66c6eed32e8d7fa39419708394",
+      "context": "SYSTEM",
+      "account": "SYSTEM",
+      "build": "26300.10075",
+      "volume": "ReFS",
+      "source": "a090cae9c8c3b8d0ac1260bfa2f67e0094d06871",
+      "utc": "2026-12-01T13:27:11.278137+00:00",
+      "phase": "Block",
+      "steps": [
+        {
+          "case": "09-block-single-family",
+          "actual": "PASS"
+        }
+      ],
+      "cimBefore": {
+        "control": 0,
+        "target": 0
+      },
+      "cimAfter": {
+        "control": 0,
+        "journalId": "760f5a88-ac6d-40fc-a6be-94e2e6e4093c",
+        "target": 1
+      }
+    },
+    {
+      "file": "results-stage09-Focus08-20261201-132007-974(1).zip",
+      "sha256": "5df673274b877adb6bc88827e19955e3bcc8c33e6ebb539d6effb0b8d34203a3",
+      "context": "StandardUser",
+      "account": "XboxTest",
+      "build": "26300.10075",
+      "volume": "ReFS",
+      "source": "a090cae9c8c3b8d0ac1260bfa2f67e0094d06871",
+      "utc": "2026-12-01T13:20:07.9770825+00:00",
+      "phase": "Focus08",
+      "steps": [
+        {
+          "case": "08-selected-revision",
+          "actual": "PENDING_MANUAL_VALIDATION"
+        },
+        {
+          "case": "08-new-export",
+          "actual": "FAIL"
+        },
+        {
+          "case": "08-export-phase-diagnostic",
+          "actual": "PASS"
+        }
+      ],
+      "export": {
+        "phase": "IUpdate.CopyFromCache",
+        "hResult": "0x80070005",
+        "installedBefore": true,
+        "cachedBefore": true,
+        "stagingCreated": true,
+        "toExtractCabFiles": false,
+        "updateId": "60ee67f2-faab-473b-bf40-a8ce7b136c43",
+        "revision": 1,
+        "scope": "CurrentUserOnly"
+      }
+    },
+    {
+      "file": "results-stage09-Focus08-20261201-135139-384(1).zip",
+      "sha256": "f32c651e98eac74493c820e86c7689896535a7f588c759b40cdbc575421c66dc",
+      "context": "StandardUser",
+      "account": "XboxTest",
+      "build": "26300.10075",
+      "volume": "ReFS",
+      "source": "a090cae9c8c3b8d0ac1260bfa2f67e0094d06871",
+      "utc": "2026-12-01T13:51:39.3931548+00:00",
+      "phase": "Focus08",
+      "steps": [
+        {
+          "case": "08-selected-revision",
+          "actual": "PENDING_MANUAL_VALIDATION"
+        },
+        {
+          "case": "08-new-export",
+          "actual": "FAIL"
+        },
+        {
+          "case": "08-export-phase-diagnostic",
+          "actual": "PASS"
+        }
+      ],
+      "export": {
+        "phase": "IUpdate.CopyFromCache",
+        "hResult": "0x80070005",
+        "installedBefore": true,
+        "cachedBefore": true,
+        "stagingCreated": true,
+        "toExtractCabFiles": false,
+        "updateId": "5a685e7c-03d5-4392-a762-59c44ad17e54",
+        "revision": 1,
+        "scope": "CurrentUserOnly"
+      }
+    },
+    {
+      "file": "results-stage09-GlobalRoundTrip-20261201-132337-526(1).zip",
+      "sha256": "4b0fbcf7363c3fd0dcef0a27a5fb15dd28e7d54e11d1efa026b5cfb9efaf3772",
+      "context": "ElevatedAdministrator",
+      "account": "administrator",
+      "build": "26300.10075",
+      "volume": "ReFS",
+      "source": "a090cae9c8c3b8d0ac1260bfa2f67e0094d06871",
+      "utc": "2026-12-01T13:23:37.5394889+00:00",
+      "phase": "GlobalRoundTrip",
+      "steps": [
+        {
+          "case": "09-global-projection",
+          "actual": "PASS"
+        },
+        {
+          "case": "09-global-save-restore",
+          "actual": "PASS"
+        }
+      ]
+    },
+    {
+      "file": "results-stage09-Inspect-20261201-131637-386(1).zip",
+      "sha256": "b24e06288a323f63448a89b734c9313db310be1e7be8009dc09c19bdfac28ff1",
+      "context": "StandardUser",
+      "account": "XboxTest",
+      "build": "26300.10075",
+      "volume": "ReFS",
+      "source": "a090cae9c8c3b8d0ac1260bfa2f67e0094d06871",
+      "utc": "2026-12-01T13:16:37.3999614+00:00",
+      "phase": "Inspect",
+      "steps": [
+        {
+          "case": "09-global-effective",
+          "actual": "PASS"
+        },
+        {
+          "case": "09-device-partition",
+          "actual": "PASS"
+        },
+        {
+          "case": "09-dry-run-confirmation",
+          "actual": "PASS"
+        }
+      ]
+    },
+    {
+      "file": "results-stage09-Inspect-20261201-131907-220(1).zip",
+      "sha256": "187e9c94ca9f8db4f56232b6a1fd3e8620db6c79a1c88c3bab52435bf343b134",
+      "context": "SYSTEM",
+      "account": "SYSTEM",
+      "build": "26300.10075",
+      "volume": "ReFS",
+      "source": "a090cae9c8c3b8d0ac1260bfa2f67e0094d06871",
+      "utc": "2026-12-01T13:19:07.2307273+00:00",
+      "phase": "Inspect",
+      "steps": [
+        {
+          "case": "09-global-effective",
+          "actual": "PASS"
+        },
+        {
+          "case": "09-device-partition",
+          "actual": "PASS"
+        },
+        {
+          "case": "09-dry-run-confirmation",
+          "actual": "PASS"
+        }
+      ]
+    },
+    {
+      "file": "results-stage09-Restore-20261201-132835-364(1).zip",
+      "sha256": "f013dd87fbf3379952172b46c1455105e40b156e79b6a0f474fa5bc8cd0a24a2",
+      "context": "SYSTEM",
+      "account": "SYSTEM",
+      "build": "26300.10075",
+      "volume": "ReFS",
+      "source": "a090cae9c8c3b8d0ac1260bfa2f67e0094d06871",
+      "utc": "2026-12-01T13:28:35.3665491+00:00",
+      "phase": "Restore",
+      "steps": [
+        {
+          "case": "09-restore-by-id",
+          "actual": "PASS"
+        }
+      ]
+    },
+    {
+      "file": "results-stage09-Restore-20261201-133834-561(1).zip",
+      "sha256": "9a33e124f1c0cd18e446139d6c671b39e8df12d15f519a151c6a4656111adedf",
+      "context": "ElevatedAdministrator",
+      "account": "administrator",
+      "build": "26300.10075",
+      "volume": "ReFS",
+      "source": "a090cae9c8c3b8d0ac1260bfa2f67e0094d06871",
+      "utc": "2026-12-01T13:38:34.5643517+00:00",
+      "phase": "Restore",
+      "steps": [
+        {
+          "case": "09-restore-by-id",
+          "actual": "PASS"
+        }
+      ]
+    },
+    {
+      "file": "results-stage09-RevisionRoundTrip-20261201-133623-964(1).zip",
+      "sha256": "d65b4d9d9deb3494aa4112d40e8ed527187e4a764c5fb3d38a8ef7267fb99651",
+      "context": "ElevatedAdministrator",
+      "account": "administrator",
+      "build": "26300.10075",
+      "volume": "ReFS",
+      "source": "a090cae9c8c3b8d0ac1260bfa2f67e0094d06871",
+      "utc": "2026-12-01T13:36:23.9748911+00:00",
+      "phase": "RevisionRoundTrip",
+      "steps": [
+        {
+          "case": "09-exact-revision-hide",
+          "actual": "PASS"
+        }
+      ]
+    }
+  ],
+  "extraEvidence": {
+    "archive": "WuMgr-Stage09-extra-evidence(1).zip",
+    "sha256": "4f877354ba2c2b858516fba5947be6a53796b16037dd5564402f6611ef0b7fb7",
+    "members": {
+      "01-AppXDeploymentServer-GamingServices.txt": "ea96db6a4a188751dbf9a8db601ae88e8bfe5fb7fd0b4d5b16013a400a065d44",
+      "02-WSUS-conflict-sharing-violation.txt": "66e02e3fc4ccc46286218d1f471bc2adc99bcb564255f5abea71ff7d48c7fc44",
+      "03-WindowsUpdateClient-events.txt": "3b4a4d9752bc5028b122ff41498c522f4223e7d4d497e07ae9614688a29dbe3f",
+      "04-SCM-apply-restore.txt": "472e7bfb75cd143e2cd84eeed0e5a0a778c536db10ff525c6ad0ad1aa97cddad",
+      "05-WSUS-final-restore-A.txt": "6cb9261aa5620d8a764ea8a1ff102aab5cfc11d9636992ab4d811934e3323f3f",
+      "README.txt": "ae9dbcef5d0295c2bd3cc8972b99610697c1fefe05dd0f1f21d2d2e89b153328",
+      "observations.csv": "29e8d1a02e3b4511f93366f6b701990979bfd1464fd0c3a8ea8f0401d4bfba9c"
+    }
+  },
+  "wuEvents": [
+    {
+      "record": 497,
+      "event": 41,
+      "utc": "2026-12-01T13:29:55.3996957Z",
+      "sid": "S-1-5-18",
+      "data": {
+        "updateTitle": "9MWPM2CQNLHN-Microsoft.GamingServices",
+        "updateGuid": "{efdbb48e-b3a1-4712-b4c3-9c4f07e6811c}",
+        "updateRevisionNumber": "1"
+      }
+    },
+    {
+      "record": 496,
+      "event": 41,
+      "utc": "2026-12-01T13:29:40.4218584Z",
+      "sid": "S-1-5-18",
+      "data": {
+        "updateTitle": "9P1SWVRL6FKD-Microsoft.NET.Native.Runtime.1.6",
+        "updateGuid": "{bf3c3eea-1548-4942-9880-c5764a8816ef}",
+        "updateRevisionNumber": "1"
+      }
+    },
+    {
+      "record": 495,
+      "event": 41,
+      "utc": "2026-12-01T13:29:35.1315890Z",
+      "sid": "S-1-5-18",
+      "data": {
+        "updateTitle": "9N38V762FHPD-Microsoft.NET.Native.Framework.1.6",
+        "updateGuid": "{a9d2ed58-8b65-4330-bd24-a5bbaba2c1b2}",
+        "updateRevisionNumber": "1"
+      }
+    },
+    {
+      "record": 494,
+      "event": 26,
+      "utc": "2026-12-01T13:29:35.1315811Z",
+      "sid": "S-1-5-18",
+      "data": {
+        "serviceGuid": "{855e8a7c-ecb4-4ca3-b045-1dfa50104289}"
+      }
+    },
+    {
+      "record": 493,
+      "event": 26,
+      "utc": "2026-12-01T13:29:11.6961447Z",
+      "sid": "S-1-5-18",
+      "data": {
+        "serviceGuid": "{855e8a7c-ecb4-4ca3-b045-1dfa50104289}"
+      }
+    },
+    {
+      "record": 492,
+      "event": 26,
+      "utc": "2026-12-01T13:29:02.1593502Z",
+      "sid": "S-1-5-18",
+      "data": {
+        "serviceGuid": "{855e8a7c-ecb4-4ca3-b045-1dfa50104289}"
+      }
+    },
+    {
+      "record": 491,
+      "event": 26,
+      "utc": "2026-12-01T13:28:51.1133096Z",
+      "sid": "S-1-5-18",
+      "data": {
+        "serviceGuid": "{855e8a7c-ecb4-4ca3-b045-1dfa50104289}"
+      }
+    },
+    {
+      "record": 490,
+      "event": 26,
+      "utc": "2026-12-01T13:28:39.1886907Z",
+      "sid": "S-1-5-18",
+      "data": {
+        "serviceGuid": "{855e8a7c-ecb4-4ca3-b045-1dfa50104289}"
+      }
+    }
+  ],
+  "remaining": "Full controlled A/B/A′: PENDING_MANUAL_VALIDATION"
+}

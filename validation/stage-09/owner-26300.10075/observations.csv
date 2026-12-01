@@ -1,0 +1,4 @@
+name,result,evidence
+"08-input-visible-focused-blurred-resized-WT","PASS","Text input, copying and pasting work correctly in Windows Terminal."
+"08-input-visible-focused-blurred-resized-conhost","PASS","Text input, copying and pasting work correctly in conhost."
+"09-TUI-policy-read-plan-cancel-history","PASS","Policy read, plan preview, cancellation and journal history work correctly. All four previous changes are visible with restored status."
