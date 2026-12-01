@@ -183,3 +183,13 @@ Następny odbiór obejmuje faktyczny transfer, zaufanie podpisu, odczyt po insta
 Polityki urządzenia są dostępne z sekcji Policies oraz przez `policies get|plan|apply|history|restore`. GPO obejmuje Store, AU, harmonogram, sterowniki, WSUS, zewnętrzne endpointy i widoczność strony ustawień. SCM zgłasza uprawnienia każdej usługi. WMI Bridge udostępnia skonfigurowany stan DoNotUpdate jednej rodziny AppStore pod SYSTEM. IsHidden dotyczy SID, źródła, zakresu, ID i rewizji. Dziennik zapisuje zamiar przed operacją i pozwala odtworzyć pierwotny stan po częściowym zapisie. Zmiany obce powodują jawny konflikt. Odczyt skuteczności aktualizacji wymaga pomiarów właściciela w cyklu automatycznym.
 
 W tym samym zestawie jest poprawiony wspólny dialog tekstowy i diagnostyka CopyFromCache z fazą, HRESULT, pierwotnym stanem cache i kontekstem. Po nadejściu logów przypisz wyniki poszczególnym próbom. Zachowaj wcześniejsze PASS i FAIL, w tym historyczną odmowę eksportu i nieudane odniesienie DISM administratora. Aktualny zakres prac kończy się na Stage 09.
+
+### Publikacja zestawu Stage 09
+
+| Element | Wynik |
+|---|---|
+| Źródła binariów | [a090cae9c8c3b8d0ac1260bfa2f67e0094d06871](https://github.com/iGom/wumgr/commit/a090cae9c8c3b8d0ac1260bfa2f67e0094d06871) |
+| GitHub Actions | [Pakiet win-x64](https://github.com/iGom/wumgr/actions/runs/46645121475/artifacts/15487491924) · [Mały raport CI](https://github.com/iGom/wumgr/actions/runs/46645121475/artifacts/15487866763) · [Przebieg](https://github.com/iGom/wumgr/actions/runs/46645121475) |
+| SHA-256 wewnętrznego WuMgr-Stage09-win-x64.zip | `db38a5c888bb5e3f3e09b8363fa7530091cbab9d6bd80f35569f039aac3082d1` |
+| Kompilacja i jednostkowe | .NET SDK 11.0.100, Release x64, 0 ostrzeżeń, 0 błędów i 82/82 lokalnie oraz w CI. CI skontrolowało CRC i SHA-256 wszystkich 238 wpisów oraz cztery obrazy PE. [Raport](validation/stage-09/results.json) · [Testy jednostkowe](validation/stage-09/ci-unit-tests.txt) |
+| Walidacja właściciela | `PENDING_MANUAL_VALIDATION` dla polityk, prób A/B/A′ oraz ukierunkowanych poprawek Stage 08. [Procedura](build/stage-09/MANUAL.md) |

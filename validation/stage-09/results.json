@@ -1,0 +1,110 @@
+{
+  "stage": 9,
+  "status": "IMPLEMENTED",
+  "ownerStatus": "PENDING_MANUAL_VALIDATION",
+  "source": "a090cae9c8c3b8d0ac1260bfa2f67e0094d06871",
+  "stage08PartialAcceptance": "b8315a7162f1f41e3078a147cd8d4fc286111fc3",
+  "ownerProcedure": "../../build/stage-09/MANUAL.md",
+  "stage08OwnerEvidence": "../stage-08/owner-26300.10075/summary.json",
+  "ci": {
+    "id": 46645121475,
+    "url": "https://github.com/iGom/wumgr/actions/runs/46645121475",
+    "head": "a090cae9c8c3b8d0ac1260bfa2f67e0094d06871",
+    "conclusion": "success",
+    "job": {
+      "id": 142634211517,
+      "url": "https://github.com/iGom/wumgr/actions/runs/46645121475/job/142634211517",
+      "runner": [
+        "windows-2025"
+      ],
+      "completedAt": "2026-12-01T12:21:27Z"
+    },
+    "release": [
+      "0 Warning(s)",
+      "0 Error(s)"
+    ],
+    "kit": {
+      "name": "WuMgr-Stage09-win-x64",
+      "id": 15487491924,
+      "bytes": 49316724,
+      "outerDigest": "sha256:79282b756e036dd12c680f7aa447061983463a75449dc4a367155a9b2d66846f",
+      "url": "https://github.com/iGom/wumgr/actions/runs/46645121475/artifacts/15487491924",
+      "createdAt": "2026-12-01T12:21:23Z",
+      "expiresAt": "2027-03-01T12:20:18Z"
+    },
+    "evidence": {
+      "name": "stage09-build-evidence",
+      "id": 15487866763,
+      "bytes": 17110,
+      "outerDigest": "sha256:651b7efb62124eebba787a3ceb3fe2572babc6cb7d90751feedb339afc130d9b",
+      "url": "https://github.com/iGom/wumgr/actions/runs/46645121475/artifacts/15487866763",
+      "createdAt": "2026-12-01T12:21:20Z",
+      "expiresAt": "2027-03-01T12:20:18Z"
+    }
+  },
+  "certification": {
+    "source": "a090cae9c8c3b8d0ac1260bfa2f67e0094d06871",
+    "package": "WuMgr-Stage09-win-x64.zip",
+    "packageSha256": "db38a5c888bb5e3f3e09b8363fa7530091cbab9d6bd80f35569f039aac3082d1",
+    "packageBytes": 49316347,
+    "payloadFiles": 237,
+    "zipEntriesVerified": 238,
+    "crc": "PASS",
+    "manifestComparison": "PASS",
+    "staticPE": [
+      "wumgr.exe",
+      "wumgr.dll",
+      "WuMgr.Core.dll",
+      "WuMgr.Tui.dll"
+    ],
+    "unitTests": "82/82 passed",
+    "sdk": "11.0.100",
+    "identityFilesSha256": {
+      "app/wumgr.exe": "60da9bfc7c6d7a0c4a8a628d4aa04dd79e658df0afbd119076aec859edd6b60e",
+      "app/wumgr.dll": "6f84797226173a9cac08db35844dbadb010c4aafc7bead4b82b3afeecac2f873",
+      "app/WuMgr.Core.dll": "14ff410957fc4b1d6b46fd5c2e0f91d7a31acd3d9c54652a22e306369a932190",
+      "app/WuMgr.Tui.dll": "111aae40c84cd514b5f272e2d4a920b431642865442a9f91f60c89a4528d2100"
+    },
+    "manual": "PENDING_MANUAL_VALIDATION"
+  },
+  "local": {
+    "sdk": "11.0.100",
+    "lockedRestore": "PASS",
+    "release": "win-x64, 0 warnings, 0 errors",
+    "portableUnitTests": "82/82 passed"
+  },
+  "ownerCases": [
+    {
+      "name": "store-local-GPO-and-applied-projection",
+      "status": "PENDING_MANUAL_VALIDATION"
+    },
+    {
+      "name": "WU-AU-drivers-WSUS-page-and-SCM",
+      "status": "PENDING_MANUAL_VALIDATION"
+    },
+    {
+      "name": "device-PFN-CSP-partition-and-configured-readback",
+      "status": "PENDING_MANUAL_VALIDATION"
+    },
+    {
+      "name": "automatic-update-target-control-A-B-A2",
+      "status": "PENDING_MANUAL_VALIDATION"
+    },
+    {
+      "name": "exact-revision-IsHidden-and-rollback",
+      "status": "PENDING_MANUAL_VALIDATION"
+    },
+    {
+      "name": "journal-conflict-recovery-and-interruption",
+      "status": "PENDING_MANUAL_VALIDATION"
+    },
+    {
+      "name": "shared-input-dialog-WT-conhost",
+      "status": "PENDING_MANUAL_VALIDATION"
+    },
+    {
+      "name": "selected-revision-unavailable-and-native-copy-phase",
+      "status": "PENDING_MANUAL_VALIDATION"
+    }
+  ]
+}

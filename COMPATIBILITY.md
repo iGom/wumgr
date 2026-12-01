@@ -72,7 +72,7 @@ Głównym środowiskiem projektu jest zmodyfikowany Windows 11 IoT Enterprise LT
 | SCM, dokładne IsHidden, konflikt WSUS i wznowienie | Prawa do wskazanej usługi, SID i rewizja WUA, historia, cofanie bez nadpisania cudzej zmiany | `PENDING_MANUAL_VALIDATION` |
 | Poprawki Stage 08 | Czytelne pole wejściowe w obu hostach, klasyfikacja niedostępności rewizji i diagnostyka natywnej odmowy eksportu | `PENDING_MANUAL_VALIDATION` |
 
-[Ręczna walidacja Stage 09](build/stage-09/MANUAL.md)
+Windows CI dla `a090cae` wykonało Release x64, 82/82 testów jednostkowych, kontrolę czterech PE oraz CRC i SHA-256 238 wpisów. [Raport kompilacji](validation/stage-09/results.json) · [Ręczna walidacja Stage 09](build/stage-09/MANUAL.md)
 
 ## Stage 08 · pobieranie, eksport i instalacja
 

@@ -17,7 +17,7 @@ This branch builds the x64 terminal edition for Windows 11 24H2 / LTSC 2024 and 
 
 [Stage 09 policies, rollback and A/B/A procedure](build/stage-09/MANUAL.md) · [Stage 08 commands, export and owner kit](build/stage-08/MANUAL.md) · [Commands and keyboard controls](build/stage-06/CLI.md) · [Stage 07 scopes, package states and owner procedure](build/stage-07/MANUAL.md) · [Build checkpoints and binaries](RESUME.md) · [Compatibility and measured results](COMPATIBILITY.md)
 
-GitHub Actions publishes the self-contained win-x64 kit and a small verification report. The report records the source commit, SHA-256 of the inner ZIP, file manifest, ZIP CRC checks and static PE inspection. [Stage 09 Windows CI](https://github.com/iGom/wumgr/actions/workflows/stage-09-windows.yml?query=branch%3Afeature%2Fstage-09) · [Stage 08 owner results](validation/stage-08/owner-26300.10075/README.md) · [Checkpoints and owner results](RESUME.md)
+GitHub Actions publishes the self-contained win-x64 kit and a small verification report. The report records the source commit, SHA-256 of the inner ZIP, file manifest, ZIP CRC checks and static PE inspection. [Stage 09 win-x64 kit](https://github.com/iGom/wumgr/actions/runs/46645121475/artifacts/15487491924) · [CI verification and inner ZIP SHA-256](validation/stage-09/results.json) · [Stage 08 owner results](validation/stage-08/owner-26300.10075/README.md) · [Checkpoints and owner results](RESUME.md)
 
 To build the same kit locally, run the following from the repository root with PowerShell 7, .NET SDK 11.0.100 and Python 3.11 or later on Windows x64.
 
