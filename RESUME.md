@@ -196,8 +196,14 @@ W tym samym zestawie jest poprawiony wspólny dialog tekstowy i diagnostyka Copy
 | GitHub Actions | [Pakiet win-x64](https://github.com/iGom/wumgr/actions/runs/46645121475/artifacts/15487491924) · [Mały raport CI](https://github.com/iGom/wumgr/actions/runs/46645121475/artifacts/15487866763) · [Przebieg](https://github.com/iGom/wumgr/actions/runs/46645121475) |
 | SHA-256 wewnętrznego WuMgr-Stage09-win-x64.zip | `db38a5c888bb5e3f3e09b8363fa7530091cbab9d6bd80f35569f039aac3082d1` |
 | Kompilacja i jednostkowe | .NET SDK 11.0.100, Release x64, 0 ostrzeżeń, 0 błędów i 82/82 lokalnie oraz w CI. CI skontrolowało CRC i SHA-256 wszystkich 238 wpisów oraz cztery obrazy PE. [Raport](validation/stage-09/results.json) · [Testy jednostkowe](validation/stage-09/ci-unit-tests.txt) |
-| Walidacja właściciela | `PENDING_MANUAL_VALIDATION` dla polityk, prób A/B/A′ oraz ukierunkowanych poprawek Stage 08. [Procedura](build/stage-09/MANUAL.md) |
+| Późniejsza walidacja właściciela tego pakietu | Częściowy odbiór zapisano poniżej. Skrypty polityk 12/12 PASS, skuteczność A/B/A′ otwarta, dwa eksporty FAIL. [Pomiary](validation/stage-09/owner-26300.10075/README.md) |
 
 ## Odbiór Stage 09
 
 Na 26300.10075 z systemowym ReFS właściciel potwierdził 12/12 prób skryptowych polityk (11 przypadków), read-back DoNotUpdate, odtworzenie dokładnej rewizji, globalne GPO, odzyskanie SCM, konflikt WSUS i końcowy rollback po 0x80070020 oraz dialogi i historię TUI. Po przywróceniu CSP zarejestrowano aktualizację Gaming Services pod SYSTEM. Pełny efekt A/B/A′ pozostaje `PENDING_MANUAL_VALIDATION`. Eksport obu dostępnych liści ma FAIL, diagnostyka fazy PASS. [Pomiary i granice odbioru](validation/stage-09/owner-26300.10075/README.md)
+
+## Checkpoint do odbioru Stage 10
+
+Źródła binariów to [aee06dd40579a7327262364909faaf4167614559](https://github.com/iGom/wumgr/commit/aee06dd40579a7327262364909faaf4167614559). [Windows CI](https://github.com/iGom/wumgr/actions/runs/46672539078) zakończyło kompilację Release bez ostrzeżeń i błędów oraz **100/100 testów jednostkowych**. CI sprawdziło 248 wpisów ZIP i sześć PE/AMD64. SHA-256 wewnętrznego `WuMgr-Stage10-win-x64.zip` wynosi `65f5dec816ee3cc090343ee6ec6d2e50da7e85fdd7b6434164b4bcd197420edf`. [Pakiet właściciela](https://github.com/iGom/wumgr/actions/runs/46672539078/artifacts/15501901089) · [Mały artefakt CI](https://github.com/iGom/wumgr/actions/runs/46672539078/artifacts/15502180432) · [Raport](validation/stage-10/results.json)
+
+Po otrzymaniu wyników uzupełnić [42 scenariusze](validation/stage-10/owner-matrix.csv) na podstawie `manual.json`, stdout/stderr i obserwacji właściciela. W pierwszej kolejności porównać dziennik po utracie procesu i celowane wyniki dla konkretnej rewizji DCAT. Bieżący stan integracji Windows to `PENDING_MANUAL_VALIDATION`.

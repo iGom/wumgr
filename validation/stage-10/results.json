@@ -1,0 +1,89 @@
+{
+  "stage": 10,
+  "branch": "feature/stage-10",
+  "stage09Acceptance": "bbf1fd738a1c837a0c57616189b9f2d4b9a6d736",
+  "source": "aee06dd40579a7327262364909faaf4167614559",
+  "ci": {
+    "run": "https://github.com/iGom/wumgr/actions/runs/46672539078",
+    "job": "https://github.com/iGom/wumgr/actions/runs/46672539078/job/142731400029",
+    "conclusion": "success",
+    "started": "2026-12-01T14:53:09Z",
+    "completed": "2026-12-01T14:54:24Z",
+    "runner": "windows-2025",
+    "release": {
+      "warnings": 0,
+      "errors": 0
+    },
+    "verification": {
+      "source": "aee06dd40579a7327262364909faaf4167614559",
+      "package": "WuMgr-Stage10-win-x64.zip",
+      "packageSha256": "65f5dec816ee3cc090343ee6ec6d2e50da7e85fdd7b6434164b4bcd197420edf",
+      "packageBytes": 49423605,
+      "payloadFiles": 247,
+      "zipEntriesVerified": 248,
+      "crc": "PASS",
+      "manifestComparison": "PASS",
+      "staticPE": [
+        "wumgr.exe",
+        "wumgr.dll",
+        "WuMgr.Core.dll",
+        "WuMgr.Tui.dll",
+        "WuMgr.Tests.exe",
+        "WuMgr.Tests.dll"
+      ],
+      "unitTests": "100/100 passed",
+      "sdk": "11.0.100",
+      "identityFilesSha256": {
+        "app/wumgr.exe": "69fd4631eac0d19af41574c0fac533fec3c9d9e476f2467a71d3c6e8f0f6e0f2",
+        "app/wumgr.dll": "c57488ec305508ebf1435f2a84539e885c189f8f626da7ba4e62b8091635e006",
+        "app/WuMgr.Core.dll": "5280ddca78e4091803fd5749e35eafb80543f32d624fdfc9eae48cab0a81548c",
+        "app/WuMgr.Tui.dll": "26c60471bde15f9d7c10f63815389c4b6e61f268ba4fa8cfcccbf1c2fc660eb9"
+      },
+      "manual": "PENDING_MANUAL_VALIDATION"
+    },
+    "artifacts": [
+      {
+        "id": 15502180432,
+        "name": "stage10-build-evidence",
+        "bytes": 18387,
+        "digest": "sha256:405a1da9bc40da14c86f6a05704c551bc6f29998911933440a47ad05676834b7",
+        "expired": false,
+        "expires_at": "2027-03-01T14:53:10Z",
+        "head_sha": "aee06dd40579a7327262364909faaf4167614559",
+        "link": "https://github.com/iGom/wumgr/actions/runs/46672539078/artifacts/15502180432"
+      },
+      {
+        "id": 15501901089,
+        "name": "WuMgr-Stage10-win-x64",
+        "bytes": 49423982,
+        "digest": "sha256:f647e1514c4d7872b7aad9226c79e865861b72c3e8a4860ff486bd2ec881e6c7",
+        "expired": false,
+        "expires_at": "2027-03-01T14:53:10Z",
+        "head_sha": "aee06dd40579a7327262364909faaf4167614559",
+        "link": "https://github.com/iGom/wumgr/actions/runs/46672539078/artifacts/15501901089"
+      }
+    ]
+  },
+  "staticChecks": [
+    "Five PowerShell scripts parsed without execution",
+    "42 unique scenario IDs with coverage of F01–F15 / N1–N6",
+    "Locked Windows x64 toolchain; CA1416 floor 10.0.26100.0",
+    "Six AMD64 PE headers/managed references and isolated owner probe",
+    "Every archived entry read to EOF in CI for CRC and rehashed against the manifest"
+  ],
+  "portableTests": {
+    "count": 100,
+    "passed": 100,
+    "realUnitWorkerTerminations": 6,
+    "providerForThoseSix": "Temporary files and a fake policy provider",
+    "report": "ci-unit-tests.txt"
+  },
+  "owner": {
+    "status": "PENDING_MANUAL_VALIDATION",
+    "target": "Windows 11 IoT Enterprise LTSC 2024 x64 26H2 eKB, build 26300.10075, system ReFS, without both Store apps",
+    "actualMeasurements": 0,
+    "scenarios": 42,
+    "ledger": "owner-matrix.csv",
+    "manual": "../../build/stage-10/MANUAL.md"
+  }
+}

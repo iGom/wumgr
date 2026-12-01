@@ -80,3 +80,5 @@ Na 26300.10075 z systemowym ReFS właściciel potwierdził 12/12 prób skryptowy
 ## Przekazanie Stage 10
 
 Z gałęzi `feature/stage-09` i checkpointu odbioru `bbf1fd7` pochodzi `feature/stage-10`. Core odzyskuje przerwane zapisy i zachowuje historię błędów. Oddzielny host właściciela pozwala sprawdzić utratę rzeczywistego procesu. Eksport mierzy dostęp do stagingu, bieżący kontekst, stan cache i tożsamość rewizji. Macierz wiąże regresje F01–F15 i N1–N6 z dostarczonymi wcześniej dowodami i otwartymi przypadkami. Próby integracyjne binariów Stage 10 mają status `PENDING_MANUAL_VALIDATION`. Odbiór wymaga pomiarów przypisanych do konkretnych scenariuszy. [Macierz](build/stage-10/MATRIX.md) · [Procedura](build/stage-10/MANUAL.md)
+
+Windows CI dla Stage 10 zakończone powodzeniem. 100/100 przenośnych testów jednostkowych i kontrola 248 wpisów ZIP oraz sześciu PE/AMD64. Etap przekazano do pomiarów właściciela. [Raport CI i artefakty](validation/stage-10/README.md) · [Rejestr odbioru](validation/stage-10/owner-matrix.csv)

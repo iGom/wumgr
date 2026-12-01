@@ -239,3 +239,5 @@ Na 26300.10075 z systemowym ReFS właściciel potwierdził 12/12 prób skryptowy
 ## Stage 10 · pomiary zgodności
 
 Punktem wejścia jest [macierz F01–F15/N1–N6](build/stage-10/MATRIX.md). Każdy zdefiniowany przypadek łączy się z commitem binariów, pomiarem buildu, SID i roli, systemowym woluminem, oczekiwaniem, faktycznym wynikiem i dowodem. Nowe integracje czekają na pomiar właściciela. Obserwacje 26300.10075 dotyczą głównego LTSC/ReFS. SDK 28000.87 i CA1416 z minimum 26100.0 pozostają przypięte. Dodatkowy wolumin ma zastosowanie wyłącznie jako kontrola celowana dla tego samego liścia i tokenu. [Procedura właściciela](build/stage-10/MANUAL.md)
+
+Binariów `aee06dd40579a7327262364909faaf4167614559` dotyczą [100 wyników jednostkowych CI](validation/stage-10/ci-unit-tests.txt) i [raport statyczny](validation/stage-10/results.json). [Rejestr odbioru właściciela](validation/stage-10/owner-matrix.csv) wskazuje docelowy build 26300.10075, a pole zmierzonego buildu jest uzupełniane po zwrocie logów.
