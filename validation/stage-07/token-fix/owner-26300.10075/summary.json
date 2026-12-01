@@ -1,0 +1,455 @@
+{
+  "source": "e59292217eeccc1bd221b77d3b886e4cc2502558",
+  "profile": "stage07-token-access",
+  "build": "26300.10075",
+  "edition": "IoTEnterpriseS",
+  "systemVolume": "ReFS",
+  "status": "ACCEPTED_IN_MEASURED_SCOPE",
+  "counts": {
+    "PASS": 23,
+    "PENDING_MANUAL_VALIDATION": 4,
+    "FAIL": 5
+  },
+  "interactiveFunctionalPass": 3,
+  "interactiveSha256": "11461a50107e4d257f6a434a101af4f13f4feccb3ff8c96630b949e1e374e677",
+  "screenshots": {
+    "WindowsTerminal_MeLxrsI573.png": "1b699d5032ed8d9870c34560dc8d44c1b22aea87d14b785da58f69f23b383720",
+    "wumgr_NSOjVFD1zr.png": "2e2007e4778c91210a022e8791d693eda420802e31e3812f571a2807b23f1f6b"
+  },
+  "binaryHashes": {
+    "app/wumgr.exe": "93da3ff9e3add176951e7109036d60a960cb5f0cb2105c1ab64d80bd1071cdcd",
+    "app/wumgr.dll": "e56273eccd47c02e11169c49c2b18a85bb0a3ea9207ae59ba738a9c8d84536ba",
+    "app/WuMgr.Core.dll": "17705ea6f4254eef60b0ebcf86e306906ee5ef876783f17db7677997829cc7af"
+  },
+  "runs": [
+    {
+      "archive": "results-context-20261201-072345-683(1).zip",
+      "archiveSha256": "4b7daeedccdc1212c78c1582d58424f2709826a29f99929efc5424a948bceb3e",
+      "utc": "2026-12-01T07:23:45.6938502+00:00",
+      "role": "StandardUser",
+      "sessionId": 4,
+      "elevationType": "Default",
+      "elevated": false,
+      "administrator": false,
+      "comparedBinaryHashes": true,
+      "counts": {
+        "PASS": 6,
+        "PENDING_MANUAL_VALIDATION": 2
+      },
+      "cases": [
+        {
+          "name": "token",
+          "result": "PASS",
+          "detail": "StandardUser, Default, session 4"
+        },
+        {
+          "name": "wua-native-scopes",
+          "result": "PASS",
+          "detail": "MachineOnly=15, CurrentUserOnly=0"
+        },
+        {
+          "name": "dcat-native-scopes",
+          "result": "PASS",
+          "detail": "MachineOnly=0, CurrentUserOnly=82"
+        },
+        {
+          "name": "expected-user-guard",
+          "result": "PASS",
+          "detail": "Actor guard refused the query."
+        },
+        {
+          "name": "explicit-other-registration",
+          "result": "PENDING_MANUAL_VALIDATION",
+          "detail": "Supply the SID of another existing account for this case."
+        },
+        {
+          "name": "package-user-states",
+          "result": "PASS",
+          "detail": "elevation_required"
+        },
+        {
+          "name": "staged-positive",
+          "result": "PENDING_MANUAL_VALIDATION",
+          "detail": "No positive staged row with this token."
+        },
+        {
+          "name": "machine-provisioning",
+          "result": "PASS",
+          "detail": "elevation_required"
+        }
+      ],
+      "scopes": {
+        "updates": {
+          "exitCode": 0,
+          "projectedRows": 12,
+          "searches": [
+            {
+              "scope": "MachineOnly",
+              "count": 15,
+              "exitCode": 0,
+              "code": "ok",
+              "hResult": null
+            },
+            {
+              "scope": "CurrentUserOnly",
+              "count": 0,
+              "exitCode": 0,
+              "code": "ok",
+              "hResult": null
+            }
+          ]
+        },
+        "apps": {
+          "exitCode": 0,
+          "projectedRows": 82,
+          "searches": [
+            {
+              "scope": "MachineOnly",
+              "count": 0,
+              "exitCode": 0,
+              "code": "ok",
+              "hResult": null
+            },
+            {
+              "scope": "CurrentUserOnly",
+              "count": 82,
+              "exitCode": 0,
+              "code": "ok",
+              "hResult": null
+            }
+          ]
+        }
+      },
+      "userStatesExit": 3,
+      "provisionedExit": 3
+    },
+    {
+      "archive": "results-context-20261201-072628-263(1).zip",
+      "archiveSha256": "02715e46176de5051db27bf1a9be1857da193d15d786df88afc324d5b192ab70",
+      "utc": "2026-12-01T07:26:28.2723761+00:00",
+      "role": "FilteredAdministrator",
+      "sessionId": 5,
+      "elevationType": "Limited",
+      "elevated": false,
+      "administrator": false,
+      "comparedBinaryHashes": true,
+      "counts": {
+        "PASS": 7,
+        "PENDING_MANUAL_VALIDATION": 1
+      },
+      "cases": [
+        {
+          "name": "token",
+          "result": "PASS",
+          "detail": "FilteredAdministrator, Limited, session 5"
+        },
+        {
+          "name": "wua-native-scopes",
+          "result": "PASS",
+          "detail": "MachineOnly=15, CurrentUserOnly=0"
+        },
+        {
+          "name": "dcat-native-scopes",
+          "result": "PASS",
+          "detail": "MachineOnly=0, CurrentUserOnly=65"
+        },
+        {
+          "name": "expected-user-guard",
+          "result": "PASS",
+          "detail": "Actor guard refused the query."
+        },
+        {
+          "name": "explicit-other-registration",
+          "result": "PASS",
+          "detail": "elevation_required"
+        },
+        {
+          "name": "package-user-states",
+          "result": "PASS",
+          "detail": "elevation_required"
+        },
+        {
+          "name": "staged-positive",
+          "result": "PENDING_MANUAL_VALIDATION",
+          "detail": "No positive staged row with this token."
+        },
+        {
+          "name": "machine-provisioning",
+          "result": "PASS",
+          "detail": "elevation_required"
+        }
+      ],
+      "scopes": {
+        "updates": {
+          "exitCode": 0,
+          "projectedRows": 12,
+          "searches": [
+            {
+              "scope": "MachineOnly",
+              "count": 15,
+              "exitCode": 0,
+              "code": "ok",
+              "hResult": null
+            },
+            {
+              "scope": "CurrentUserOnly",
+              "count": 0,
+              "exitCode": 0,
+              "code": "ok",
+              "hResult": null
+            }
+          ]
+        },
+        "apps": {
+          "exitCode": 0,
+          "projectedRows": 65,
+          "searches": [
+            {
+              "scope": "MachineOnly",
+              "count": 0,
+              "exitCode": 0,
+              "code": "ok",
+              "hResult": null
+            },
+            {
+              "scope": "CurrentUserOnly",
+              "count": 65,
+              "exitCode": 0,
+              "code": "ok",
+              "hResult": null
+            }
+          ]
+        }
+      },
+      "userStatesExit": 3,
+      "provisionedExit": 3
+    },
+    {
+      "archive": "results-context-20261201-072710-944(1).zip",
+      "archiveSha256": "8825293f29101c9801f2e8f5c3fa72bc2e3f6a58a13f3b006bf40fdc1e645169",
+      "utc": "2026-12-01T07:27:10.9526122+00:00",
+      "role": "ElevatedAdministrator",
+      "sessionId": 5,
+      "elevationType": "Full",
+      "elevated": true,
+      "administrator": true,
+      "comparedBinaryHashes": true,
+      "counts": {
+        "PASS": 6,
+        "FAIL": 2
+      },
+      "cases": [
+        {
+          "name": "token",
+          "result": "PASS",
+          "detail": "ElevatedAdministrator, Full, session 5"
+        },
+        {
+          "name": "wua-native-scopes",
+          "result": "PASS",
+          "detail": "MachineOnly=15, CurrentUserOnly=0"
+        },
+        {
+          "name": "dcat-native-scopes",
+          "result": "PASS",
+          "detail": "MachineOnly=0, CurrentUserOnly=65"
+        },
+        {
+          "name": "expected-user-guard",
+          "result": "PASS",
+          "detail": "Actor guard refused the query."
+        },
+        {
+          "name": "explicit-other-registration",
+          "result": "PASS",
+          "detail": "107 registrations for requested SID, zero differences."
+        },
+        {
+          "name": "package-user-states",
+          "result": "PASS",
+          "detail": "374 native per-SID state rows."
+        },
+        {
+          "name": "staged-positive",
+          "result": "FAIL",
+          "detail": "No matching staged SID and full name in the independent reference."
+        },
+        {
+          "name": "machine-provisioning",
+          "result": "FAIL",
+          "detail": "Class not registered\r\n"
+        }
+      ],
+      "scopes": {
+        "updates": {
+          "exitCode": 0,
+          "projectedRows": 12,
+          "searches": [
+            {
+              "scope": "MachineOnly",
+              "count": 15,
+              "exitCode": 0,
+              "code": "ok",
+              "hResult": null
+            },
+            {
+              "scope": "CurrentUserOnly",
+              "count": 0,
+              "exitCode": 0,
+              "code": "ok",
+              "hResult": null
+            }
+          ]
+        },
+        "apps": {
+          "exitCode": 0,
+          "projectedRows": 65,
+          "searches": [
+            {
+              "scope": "MachineOnly",
+              "count": 0,
+              "exitCode": 0,
+              "code": "ok",
+              "hResult": null
+            },
+            {
+              "scope": "CurrentUserOnly",
+              "count": 65,
+              "exitCode": 0,
+              "code": "ok",
+              "hResult": null
+            }
+          ]
+        }
+      },
+      "userStatesExit": 0,
+      "provisionedExit": 0,
+      "userStateRows": 374,
+      "provisionedFamilies": 11
+    },
+    {
+      "archive": "results-context-20261201-073226-129(1).zip",
+      "archiveSha256": "9633c462a5222b3dd01f88f5f037bdbe1bbaf4579d509f53d761dbc9e398f7bc",
+      "utc": "2026-12-01T07:32:26.1368314+00:00",
+      "role": "SYSTEM",
+      "sessionId": 5,
+      "elevationType": "Default",
+      "elevated": true,
+      "administrator": true,
+      "comparedBinaryHashes": true,
+      "counts": {
+        "PASS": 4,
+        "FAIL": 3,
+        "PENDING_MANUAL_VALIDATION": 1
+      },
+      "cases": [
+        {
+          "name": "token",
+          "result": "PASS",
+          "detail": "SYSTEM, Default, session 5"
+        },
+        {
+          "name": "wua-native-scopes",
+          "result": "FAIL",
+          "detail": "Expected 0, got 5 (partial): 0x80240045 (0x80240045, A search was attempted with a scope that is not currently supported for this type of search.)"
+        },
+        {
+          "name": "dcat-native-scopes",
+          "result": "FAIL",
+          "detail": "Expected 0, got 5 (partial): MachineOnly: ok (0) · CurrentUserOnly: error (—)"
+        },
+        {
+          "name": "expected-user-guard",
+          "result": "PASS",
+          "detail": "Actor guard refused the query."
+        },
+        {
+          "name": "explicit-other-registration",
+          "result": "PENDING_MANUAL_VALIDATION",
+          "detail": "Supply the SID of another existing account for this case."
+        },
+        {
+          "name": "package-user-states",
+          "result": "PASS",
+          "detail": "374 native per-SID state rows."
+        },
+        {
+          "name": "staged-positive",
+          "result": "FAIL",
+          "detail": "No matching staged SID and full name in the independent reference."
+        },
+        {
+          "name": "machine-provisioning",
+          "result": "PASS",
+          "detail": "11 families, zero differences against online-image DISM inventory."
+        }
+      ],
+      "scopes": {
+        "updates": {
+          "exitCode": 5,
+          "projectedRows": 12,
+          "searches": [
+            {
+              "scope": "MachineOnly",
+              "count": 15,
+              "exitCode": 0,
+              "code": "ok",
+              "hResult": null
+            },
+            {
+              "scope": "CurrentUserOnly",
+              "count": null,
+              "exitCode": 1,
+              "code": "operation_failed",
+              "hResult": -2145124283
+            }
+          ]
+        },
+        "apps": {
+          "exitCode": 5,
+          "projectedRows": 0,
+          "searches": [
+            {
+              "scope": "MachineOnly",
+              "count": 0,
+              "exitCode": 0,
+              "code": "ok",
+              "hResult": null
+            },
+            {
+              "scope": "CurrentUserOnly",
+              "count": null,
+              "exitCode": 1,
+              "code": "error",
+              "hResult": -2145124283
+            }
+          ]
+        }
+      },
+      "userStatesExit": 0,
+      "provisionedExit": 0,
+      "userStateRows": 374,
+      "provisionedFamilies": 11
+    }
+  ],
+  "nativeStagedInBothPrivilegedRuns": [
+    "state/S-1-5-18/Microsoft.GamingApp_2701.1001.26.0_neutral_split.scale-100_8wekyb3d8bbwe",
+    "state/S-1-5-18/Microsoft.GamingApp_2701.1001.26.0_neutral_split.scale-150_8wekyb3d8bbwe",
+    "state/S-1-5-18/Microsoft.NET.Native.Framework.1.6_1.6.27413.0_x86__8wekyb3d8bbwe",
+    "state/S-1-5-18/Microsoft.NET.Native.Runtime.1.6_1.6.24903.0_x86__8wekyb3d8bbwe",
+    "state/S-1-5-18/Microsoft.OutlookForWindows_1.2026.1026.100_x64__8wekyb3d8bbwe"
+  ],
+  "nativeProvisionedFamiliesInBothPrivilegedRuns": [
+    "B9ECED6F.ScreenPadMaster_qmba6cd70vzyy",
+    "DolbyLaboratories.DolbyAccess_rz1tebttyb220",
+    "Microsoft.DesktopAppInstaller_8wekyb3d8bbwe",
+    "Microsoft.PowerShell_8wekyb3d8bbwe",
+    "Microsoft.SecHealthUI_8wekyb3d8bbwe",
+    "Microsoft.WinAppRuntime.DDLM.8000.921.1539.0-x6_8wekyb3d8bbwe",
+    "Microsoft.WinAppRuntime.DDLM.8000.921.1539.0-x8_8wekyb3d8bbwe",
+    "Microsoft.WindowsTerminal_8wekyb3d8bbwe",
+    "MicrosoftCorporationII.WinAppRuntime.Main.1.8_8wekyb3d8bbwe",
+    "MicrosoftCorporationII.WinAppRuntime.Singleton_8wekyb3d8bbwe",
+    "RealtekSemiconductorCorp.RealtekAudioControl_dt26b99r8h8gj"
+  ]
+}

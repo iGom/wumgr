@@ -1,6 +1,6 @@
 # WuMgr · punkt wznowienia
 
-**Stage 07 · poprawka tokenu opublikowana z `e592922`. Release ma 0 ostrzeżeń i błędów, 61/61 jednostkowych PASS w Actions.** Dla zestawu `4f4f001` właściciel uzyskał 0 PASS, 20 FAIL i 4 `PENDING_MANUAL_VALIDATION`. Poprawiony zestaw i TUI czekają na rzeczywisty pomiar. [Pakiet poprawki](https://github.com/iGom/wumgr/actions/runs/46539215078/artifacts/15435795912) · [Raport CI i SHA-256](validation/stage-07/token-fix/results.json). Odbiór Stage 06 zapisano w [09ea0fa](https://github.com/iGom/wumgr/commit/09ea0fa12f1da9e5ddb1653a187eb95021027723).
+**Stage 07 odebrany w zmierzonym zakresie na głównym LTSC/ReFS.** 23 PASS, 5 FAIL i 4 `PENDING_MANUAL_VALIDATION`, dodatkowo 3/3 funkcjonalne PASS TUI. [Odbiór Stage 07](validation/stage-07/token-fix/owner-26300.10075/README.md). Następny etap obejmuje pobieranie, eksport, weryfikację i instalację.
 
 **Stage 06 · poprawka po walidacji na 26300.10075, systemowy ReFS. Właściciel potwierdził 13/15 prób i 4/4 TUI dla pierwotnych binariów. Właściciel odebrał trzy poprawione mechanizmy (3/3 PASS na 26300.10075 bez elewacji).**
 
@@ -155,3 +155,7 @@ Właściciel przekazał trzy zbiory logów dla buildu 26300.10075 z systemowym R
 | Odbiór Windows | `PENDING_MANUAL_VALIDATION` dla poprawionych binariów i TUI/UAC. [Zbiorcza procedura](build/stage-07/MANUAL.md) |
 
 Checkpoint kończy prace nad poprawką Stage 07. Obserwacja 13-r1-resource-metadata pozostaje w planie Stage 08.
+
+## Odbiór poprawki tokenu
+
+[Odbiór Stage 07](validation/stage-07/token-fix/owner-26300.10075/README.md). Zachowano pierwotne 20 FAIL, dane obu pomiarów i osobny defekt renderowania. Otwarte próby trafią do wspólnego zestawu Stage 08.

@@ -1,0 +1,4 @@
+"name","result","observed"
+"TUI-token-and-scope","PASS","StandardUser token and session correctly identified. Both WUA scopes succeeded (15/0), both DCAT scopes succeeded (0/82). Catalog details confirmed SID, scope, revision and three registered Gaming Services dependencies."
+"UAC-same-account","PASS","Elevation succeeded. Actor and initiating SIDs match. Full elevated administrator token confirmed. Rendering defect in elevated console: white background and unreadable main interface. Maximizing does not resolve the issue. Dialogs remain readable."
+"UAC-different-account","PASS","Different actor and initiating SIDs correctly identified. CurrentUserOnly search refused with context_mismatch (exit 3). MachineOnly DCAT search succeeded (exit 0, 0 records). Elevated console rendering defect reproduced."
