@@ -66,6 +66,7 @@ Głównym środowiskiem projektu jest zmodyfikowany Windows 11 IoT Enterprise LT
 
 | Zakres | Dowód i status |
 |---|---|
+| Kompilacja i testy domenowe `506a049` | **PASS w CI**. Release x64, 0 ostrzeżeń i błędów, 73/73 testów jednostkowych. Kontrola statyczna czterech obrazów PE oraz CRC i SHA-256 239 wpisów ZIP. [Pomiar CI](validation/stage-08/results.json) |
 | R1 z wcześniejszego raportu właściciela | Pomiar zewnętrzny. Wymuszony download zainstalowanego liścia, nowe P1, CopyFromCache, 205431552 B, SHA-256 i 6270 zgodnych bloków. Raport odnotował obecność podpisu. |
 | Program Stage 08 na LTSC/ReFS | `PENDING_MANUAL_VALIDATION`. Zwykły i wymuszony transfer, odnowienie, 13-r1-resource-metadata, eksporter, weryfikacja podpisu i oba mechanizmy instalacji. Oddzielny wynik dla faktycznie zwróconych APPX, MSIX i obu typów bundle. |
 | Przerwanie, brak miejsca, konflikt i zależności | `PENDING_MANUAL_VALIDATION`. Wynik częściowy per rewizja, ponowienie oraz stan po wdrożeniu wymagają pomiaru Windows. |

@@ -42,7 +42,7 @@
 | 05 | **Odebrano w wykonanym zakresie.** 15/15 CLI i 6/6 TUI, 12 zgodnych hashy. [Dowody](validation/stage-05/owner-26300.10075/summary.json). [Jedna procedura odbioru](build/stage-05/MANUAL.md) |
 | 06 | Odebrano 13 pierwotnych PASS, 4/4 TUI i 3/3 prób poprawki. Poprawione trzy obszary odbioru to powiązania frameworków z rejestracją rodzica, projekcja PFN/produktu i izolacja dokładnej rewizji z zachowaniem całej odpowiedzi WUA. [Pakiet poprawki](build/stage-06/correction/MANUAL.md) |
 | 07 | Cztery raporty poprawki tokenu. 23 PASS, 5 FAIL, 4 oczekujące i 3/3 funkcjonalne PASS TUI. Otwarte porównania i renderowanie przechodzą do zestawu Stage 08. [Odbiór Stage 07](validation/stage-07/token-fix/owner-26300.10075/README.md) |
-| 08 | N2–N3, 13-r1-resource-metadata, czytelność po UAC, projekcje staged, referencja provisioningu i diagnostyka odrzuconego zakresu SYSTEM. Pomiary nowych binariów mają status `PENDING_MANUAL_VALIDATION`. [Jedna procedura](build/stage-08/MANUAL.md) |
+| 08 | N2–N3, 13-r1-resource-metadata, czytelność po UAC, projekcje staged, referencja provisioningu i diagnostyka odrzuconego zakresu SYSTEM. Pomiary nowych binariów mają status `PENDING_MANUAL_VALIDATION`. [Wynik CI i pakiet](validation/stage-08/results.json) · [Jedna procedura](build/stage-08/MANUAL.md) |
 | 09 | Zapis i odtworzenie polityk, usług, ukrycia i efekty CSP/GPO (N4, N6). |
 | 10 | Próby niezweryfikowanych mechanizmów na głównym LTSC/ReFS i w potrzebnych kontekstach kont. Inne woluminy według pytania technicznego. |
 | 11 | Uruchomienie opublikowanego pakietu, odbiór nowego wydania na głównym wspieranym kliencie. |

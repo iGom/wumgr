@@ -1,6 +1,6 @@
 # WuMgr · punkt wznowienia
 
-**Stage 08 · zaimplementowany na gałęzi `feature/stage-08`. Integracja Windows ma status `PENDING_MANUAL_VALIDATION`.** Stage 07 odebrany w zmierzonym zakresie. [Odbiór Stage 07](validation/stage-07/token-fix/owner-26300.10075/README.md) · [Procedura Stage 08](build/stage-08/MANUAL.md)
+**Stage 08 · opublikowano jeden pakiet win-x64 z `506a049`.** Release i 73/73 testów jednostkowych przeszły w Actions. Integracja Windows ma status `PENDING_MANUAL_VALIDATION`. [Pakiet właściciela](https://github.com/iGom/wumgr/actions/runs/46622288927/artifacts/15471814728) · [SHA-256 i raport CI](validation/stage-08/results.json). Stage 07 odebrany w zmierzonym zakresie. [Odbiór Stage 07](validation/stage-07/token-fix/owner-26300.10075/README.md) · [Procedura Stage 08](build/stage-08/MANUAL.md)
 
 **Stage 06 · poprawka po walidacji na 26300.10075, systemowy ReFS. Właściciel potwierdził 13/15 prób i 4/4 TUI dla pierwotnych binariów. Właściciel odebrał trzy poprawione mechanizmy (3/3 PASS na 26300.10075 bez elewacji).**
 
@@ -165,3 +165,13 @@ Checkpoint kończy prace nad poprawką Stage 07. Obserwacja 13-r1-resource-metad
 Wejściem jest [odbiór Stage 07](https://github.com/iGom/wumgr/commit/c30f60e37428be50f5ee7acc343845d0443bbe2d). Oba interfejsy wywołują Core. Transfer WUA, odczyt zasobów, odnowienie, eksport z cache, weryfikacja lokalna, instalacja WUA oraz wdrożenie z zależnościami mają oddzielne żądania. Zestaw łączy pozostałe obserwacje Stage 07 z N2–N3, w tym 13-r1-resource-metadata. Pomiary właściciela dla wcześniejszych binariów zachowują własne identyfikatory.
 
 Następny odbiór obejmuje faktyczny transfer, zaufanie podpisu, odczyt po instalacji, odnowienie adresu dla tej samej rewizji oraz czytelność obu hostów. [Polecenia, oczekiwane wyniki i zakres logów](build/stage-08/MANUAL.md)
+
+### Checkpoint dystrybucji Stage 08
+
+| Pozycja | Wynik |
+|---|---|
+| Źródła binariów | [`506a0492dfe051e2fdb18898f2a5437ee10497b1`](https://github.com/iGom/wumgr/commit/506a0492dfe051e2fdb18898f2a5437ee10497b1) |
+| Pakiet właściciela | [WuMgr-Stage08-win-x64.zip](https://github.com/iGom/wumgr/actions/runs/46622288927/artifacts/15471814728) |
+| SHA-256 wewnętrznego ZIP | `774010b957ed8d5ce123bd108faebe9de00cbf5dc9362f9e19245231cec1bc4c` |
+| CI Windows x64 | [Przebieg](https://github.com/iGom/wumgr/actions/runs/46622288927) · [Mały raport](https://github.com/iGom/wumgr/actions/runs/46622288927/artifacts/15472728928) · [Zapisany wynik](validation/stage-08/results.json) |
+| Odbiór właściciela | `PENDING_MANUAL_VALIDATION`. Jeden pakiet obejmuje N2–N3 i pozostałe ukierunkowane obserwacje Stage 07. |

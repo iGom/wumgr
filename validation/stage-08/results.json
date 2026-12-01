@@ -1,0 +1,76 @@
+{
+  "stage": 8,
+  "status": "IMPLEMENTED_PENDING_OWNER",
+  "source": "506a0492dfe051e2fdb18898f2a5437ee10497b1",
+  "stage07Accepted": "c30f60e37428be50f5ee7acc343845d0443bbe2d",
+  "ci": {
+    "id": 46622288927,
+    "url": "https://github.com/iGom/wumgr/actions/runs/46622288927",
+    "head": "506a0492dfe051e2fdb18898f2a5437ee10497b1",
+    "conclusion": "success",
+    "job": {
+      "id": 142554870014,
+      "url": "https://github.com/iGom/wumgr/actions/runs/46622288927/job/142554870014",
+      "runner": [
+        "windows-2025"
+      ],
+      "completedAt": "2026-12-01T10:02:03Z"
+    },
+    "release": [
+      "0 Warning(s)",
+      "0 Error(s)"
+    ],
+    "kit": {
+      "name": "WuMgr-Stage08-win-x64",
+      "id": 15471814728,
+      "bytes": 49286413,
+      "outerDigest": "sha256:662947d6549deff8b032f5bb8e9fb3583167f54497ca1e698568b8c0dc77ea80",
+      "url": "https://github.com/iGom/wumgr/actions/runs/46622288927/artifacts/15471814728",
+      "createdAt": "2026-12-01T10:01:58Z",
+      "expiresAt": "2027-03-01T10:00:51Z"
+    },
+    "evidence": {
+      "name": "stage08-build-evidence",
+      "id": 15472728928,
+      "bytes": 16881,
+      "outerDigest": "sha256:69f199ab67a9ff7ee010dbefc0bc8eb067599e9446f7a4f1e5f4f04cf833a3dc",
+      "url": "https://github.com/iGom/wumgr/actions/runs/46622288927/artifacts/15472728928",
+      "createdAt": "2026-12-01T10:01:55Z",
+      "expiresAt": "2027-03-01T10:00:51Z"
+    }
+  },
+  "certification": {
+    "source": "506a0492dfe051e2fdb18898f2a5437ee10497b1",
+    "package": "WuMgr-Stage08-win-x64.zip",
+    "packageSha256": "774010b957ed8d5ce123bd108faebe9de00cbf5dc9362f9e19245231cec1bc4c",
+    "packageBytes": 49286036,
+    "payloadFiles": 238,
+    "zipEntriesVerified": 239,
+    "crc": "PASS",
+    "manifestComparison": "PASS",
+    "staticPE": [
+      "wumgr.exe",
+      "wumgr.dll",
+      "WuMgr.Core.dll",
+      "WuMgr.Tui.dll"
+    ],
+    "unitTests": "73/73 passed",
+    "sdk": "11.0.100",
+    "identityFilesSha256": {
+      "app/wumgr.exe": "6a63cb66df6c97d6d1cfc1a57c81edd8f2f0fe73383eee1609d7c9b8ef18cc24",
+      "app/wumgr.dll": "0e4a67eba91717a2772a850dc490616d74e7eb4b13e3a77687811b0c17457fb2",
+      "app/WuMgr.Core.dll": "e6aac91b3b6e3c7cbfce52ecc198f7ef150bc2e4cfbe96ba3c9dbf8cf0de1a85",
+      "app/WuMgr.Tui.dll": "843e3bbc2e0d4fce900f3dd3d45c79770808e87edaeee8fc3f7dce725219f67d"
+    },
+    "manual": "PENDING_MANUAL_VALIDATION"
+  },
+  "local": {
+    "sdk": "11.0.100",
+    "lockedRestore": "PASS",
+    "release": "win-x64, 0 warnings, 0 errors",
+    "portableUnitTests": "73/73 passed"
+  },
+  "ownerStatus": "PENDING_MANUAL_VALIDATION",
+  "ownerProcedure": "../../build/stage-08/MANUAL.md",
+  "stage07OwnerReport": "../stage-07/token-fix/owner-26300.10075/summary.json"
+}
