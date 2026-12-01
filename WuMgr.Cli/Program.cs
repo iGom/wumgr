@@ -16,10 +16,11 @@ internal static class Program
         {
             Console.OutputEncoding = new UTF8Encoding(false);
             bool interactive = !Console.IsInputRedirected && !Console.IsOutputRedirected && Environment.UserInteractive;
-            if (args.Length == 2 && args[0] == "--elevated-from")
+            if (args.Length == 2 && args[0] is ("--elevated-from" or "--elevated-tui"))
             {
                 if (!SessionIdentity.ValidSid(args[1])) return Write(Reply.Invalid("Invalid initiating SID."), json);
                 if (!interactive) return Write(Reply.Invalid("A separate elevated session requires a terminal."), json);
+                if (args[0] == "--elevated-from" && ElevatedTerminal.TryOpen(args[1])) return 0;
                 return TerminalUi.Run(args[1]);
             }
             var mode = Arguments.Route(args.Length, interactive);

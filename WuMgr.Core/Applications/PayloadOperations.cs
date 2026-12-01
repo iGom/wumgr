@@ -1,0 +1,214 @@
+using System.Runtime.InteropServices;
+using WUApiLib;
+using WuMgr.Core.Management;
+
+namespace WuMgr.Core.Applications;
+
+internal sealed record NativeOutcome(string Overall, int OverallHResult, string Item, int ItemHResult, bool Reboot);
+internal sealed record ResourceReading(ContentResource Resource, string? Url);
+internal sealed record PayloadItem(UpdateIdentity Identity, Reply Result);
+
+internal static class PayloadOperations
+{
+    internal static async Task<Reply> Execute(Request r, string workspace, SessionIdentity context,
+        IProgress<UpdateProgress>? progress, CancellationToken token)
+    {
+        if (r.Action is ActionId.DeployPackage or ActionId.VerifyPackage)
+            return await LocalDeployment.Execute(r,progress,token).ConfigureAwait(false);
+        var items = new List<PayloadItem>();
+        foreach (string raw in r.Ids.Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            if (!OfferKey.TryRead(raw,out var key) || key.UserSid != context.ActorSid)
+                return new(3,"context_mismatch","Use the actor SID of the selected revision.");
+            Reply result;
+            try
+            {
+                token.ThrowIfCancellationRequested();
+                result = One(r,key,workspace,progress,token);
+            }
+            catch (DcatUnavailableException e) { result = Reply.Unavailable("dcat_unavailable",e.Message); }
+            catch (Exception e) { result = Reply.Error(e); }
+            items.Add(new(key,result));
+            if (result.ExitCode == 130 || token.IsCancellationRequested) break;
+        }
+        if (items.Count == 0) return Reply.Invalid("Select at least one DCAT revision.");
+        bool canceled = token.IsCancellationRequested || items.Any(i => i.Result.ExitCode == 130);
+        var first = items[0].Result;
+        var statuses = items.Select(i => (i.Result.ExitCode,i.Result.Code)).Distinct().Count();
+        return new(canceled ? 130 : statuses == 1 ? first.ExitCode : 5,
+            canceled ? "canceled" : statuses == 1 ? first.Code : "partial",
+            canceled ? "Operation canceled. Completed item results are retained." : items.Count == 1 ? first.Message : "Results for selected DCAT revisions.",
+            items,items.Any(i => i.Result.RebootRequired));
+    }
+
+    internal static IEnumerable<DcatPlan> Plans(UpdateIdentity key, DcatGraph? snapshot)
+    {
+        var revision = new RevisionId(key.UpdateId,key.Revision);
+        var selectors = new List<DcatOptions>();
+        if (snapshot != null && snapshot.Sid == key.UserSid && snapshot.Plan.Scope == key.Scope &&
+            ApplicationCatalog.Equal(snapshot.Plan.Service,ApplicationCatalog.Service) && snapshot.Nodes.Any(n => n.Id == revision))
+            selectors.Add(snapshot.Plan.Selector);
+        if (ApplicationCatalog.ReferenceRole(revision) != null) selectors.Add(new([ApplicationCatalog.Category]));
+        selectors.Add(new([],key.UpdateId,key.Revision));
+        selectors.Add(DcatOptions.All);
+        return selectors.Select(selector => ApplicationCatalog.Plan(selector,true,true) with { Scope = key.Scope })
+            .DistinctBy(p => p.Criteria);
+    }
+
+    internal static T? FindExact<T>(IEnumerable<T> roots, RevisionId target, Func<T,RevisionId> identity,
+        Func<T,IEnumerable<T>> children, CancellationToken token) where T : class
+    {
+        var stack = new Stack<T>(roots.Reverse());
+        var expanded = new HashSet<RevisionId>();
+        while (stack.TryPop(out var node))
+        {
+            token.ThrowIfCancellationRequested();
+            var key = identity(node);
+            if (key == target) return node;
+            if (expanded.Add(key)) foreach (var child in children(node).Reverse()) stack.Push(child);
+        }
+        return null;
+    }
+
+    private static IUpdate? Resolve(DcatPlan plan, RevisionId id, List<AppIssue> issues, CancellationToken token)
+    {
+        var result = NativeCatalog.Query(plan,token,issues);
+        return FindExact(result.Updates.Cast<IUpdate>(),id,NativeCatalog.Identity,
+            u => u.BundledUpdates?.Cast<IUpdate>() ?? [],token);
+    }
+
+    private static ResourceReading[] ReadResources(IUpdate update, RevisionId id, bool expose, List<AppIssue> issues)
+    {
+        var readings = new List<ResourceReading>();
+        try
+        {
+            foreach (IUpdateDownloadContent resource in update.DownloadContents)
+            {
+                string url = resource.DownloadUrl;
+                bool? delta = resource is IUpdateDownloadContent2 v ? v.IsDeltaCompressedContent : null;
+                if (ApplicationCatalog.DescribeUrl(id,url,delta) is {} item) readings.Add(new(item,expose ? url : null));
+                else issues.Add(new("DownloadContents","Missing or unrecognized URI.",Update:id));
+            }
+        }
+        catch (Exception e) when (e is COMException or UnauthorizedAccessException)
+        { issues.Add(new("DownloadContents","Unable to read native resource metadata.",e.HResult,id)); }
+        return [..readings];
+    }
+
+    internal static string Renewal(IEnumerable<ResourceReading> before, IEnumerable<ResourceReading> after, DateTimeOffset now)
+    {
+        var previous = before.ToLookup(b => (b.Resource.Host,b.Resource.Resource), b => b.Resource.Expires);
+        bool fresh = false, same = false, shorter = false;
+        foreach (var reading in after)
+        {
+            var resource = reading.Resource;
+            if (resource.Expires is not {} expiry || expiry <= now || resource.Delta == true ||
+                resource.Kind is not ("AppxBundle" or "PackageCandidate" or "BundleCandidate" or "Unknown")) continue;
+            var old = previous[(resource.Host,resource.Resource)].Max();
+            if (old == null) fresh = true;
+            else if (expiry > old) return "extended_expiry";
+            else if (expiry == old) same = true;
+            else shorter = true;
+        }
+        return fresh ? "new_signed_resource" : same ? "still_valid_same_expiry" : shorter ? "valid_shorter_expiry" : "unconfirmed";
+    }
+
+    private static Reply One(Request r, UpdateIdentity key, string workspace, IProgress<UpdateProgress>? progress, CancellationToken token)
+    {
+        var id = new RevisionId(key.UpdateId,key.Revision);
+        string folder = Path.Combine(workspace,"Applications",key.UserSid);
+        string file = key.Scope == "MachineOnly" ? "dcat.machine.v1.json" : "dcat.v1.json";
+        var snapshot = new AppSnapshotStore<DcatGraph>(folder,file,key.UserSid).Read().Value;
+        var issues = new List<AppIssue>();
+        IUpdate? update = null;
+        DcatPlan? matched = null;
+        foreach (var plan in Plans(key,snapshot))
+        {
+            progress?.Report(new(1,-1,1,-1,"Resolving " + id.UpdateId));
+            if ((update = Resolve(plan,id,issues,token)) != null) { matched = plan; break; }
+        }
+        if (update == null || matched == null)
+            return Reply.Unavailable("identity_missing","Exact revision absent from this account's local WUA metadata.") with { Data = issues };
+        var before = ReadResources(update,id,r.Action == ActionId.ResourceUrls && r.Payload.ShowUrls,issues);
+        bool installed = update.IsInstalled, cached = update.IsDownloaded;
+        if (r.Action == ActionId.ResourceUrls)
+            return new(issues.Count == 0 ? 0 : 5,issues.Count == 0 ? "ok" : "partial","Current local WUA resource metadata.",
+                new { installed, cached, resources = before, issues });
+        var expected = ApplicationCatalog.FullNameIn(update.Title);
+        var role = ApplicationCatalog.ReferenceRole(id);
+        if (snapshot != null && snapshot.Sid == key.UserSid && snapshot.Plan.Scope == key.Scope)
+            role ??= new ApplicationView(key.UserSid,null,snapshot,audience:SearchAudiences.Parse(key.Scope)).RawCatalog?.Nodes.FirstOrDefault(n => n.Revision == id)?.Role;
+        if (r.Action == ActionId.Install && (role is "Bundle" or "Content" ||
+            role != "Install" && update.DeploymentAction.ToString() is not ("daInstallation" or "daOptionalInstallation")))
+            return Reply.Invalid("Select an installation offer. Content and bundle nodes are for transfer and export.");
+        if (r.Action != ActionId.Install && (role is "Install" or "Bundle" || update.BundledUpdates is { Count: >0 }))
+            return Reply.Invalid("Select the exact content leaf. Browse the graph to select each dependency explicitly.");
+        if (r.Action == ActionId.Export)
+        {
+            token.ThrowIfCancellationRequested();
+            var archive = PackageArchive.Export(key,r.Payload,expected,[..before.Select(x => x.Resource)],
+                directory => update.CopyFromCache(directory,false),token);
+            return new(issues.Count == 0 ? 0 : 5,issues.Count == 0 ? "ok" : "partial","Verified original cache export.",
+                new { archive, issues, installedBefore = installed, cachedBefore = cached });
+        }
+        if (r.Action == ActionId.Install && !cached)
+            return Reply.Unavailable("download_required","Download the selected install offer's required content first.");
+        if (!update.EulaAccepted)
+        {
+            if (!r.AcceptEula) return new(2,"eula_required","The selected revision requires explicit EULA acceptance.");
+            update.AcceptEula();
+        }
+        var session = new UpdateSession { ClientApplicationID = "WuMgr.DCAT" };
+        var selected = new UpdateCollection(); selected.Add(update);
+        bool forced = r.Payload.Force || r.Action == ActionId.Renew;
+        NativeOutcome native;
+        using (var callback = new WuaCallbacks(progress))
+        {
+            token.ThrowIfCancellationRequested();
+            if (r.Action == ActionId.Install)
+            {
+                var installer = session.CreateUpdateInstaller();
+                installer.AllowSourcePrompts = false;
+                ((IUpdateInstaller2)installer).ForceQuiet = true;
+                installer.Updates = selected;
+                var job = installer.BeginInstall(callback,callback,null);
+                var result = callback.End(token,job.RequestAbort,() => installer.EndInstall(job),job.CleanUp);
+                var item = result.GetUpdateResult(0);
+                native = new(result.ResultCode.ToString(),result.HResult,item.ResultCode.ToString(),item.HResult,result.RebootRequired || item.RebootRequired);
+            }
+            else
+            {
+                var downloader = session.CreateUpdateDownloader();
+                downloader.Updates = selected;
+                downloader.IsForced = forced;
+                var job = downloader.BeginDownload(callback,callback,null);
+                var result = callback.End(token,job.RequestAbort,() => downloader.EndDownload(job),job.CleanUp);
+                var item = result.GetUpdateResult(0);
+                native = new(result.ResultCode.ToString(),result.HResult,item.ResultCode.ToString(),item.HResult,false);
+            }
+        }
+        if (native.Item != "orcSucceeded" || native.Overall != "orcSucceeded" || native.ItemHResult < 0 || native.OverallHResult < 0)
+        {
+            bool abort = native.Item == "orcAborted" || native.Overall == "orcAborted";
+            bool partial = native.Item is "orcSucceeded" or "orcSucceededWithErrors";
+            return new(abort ? 130 : partial ? 5 : 1,abort ? "canceled" : partial ? "partial" : "wua_failed",
+                "Native WUA completion for the selected revision.",new { native, forced, installed, cached, before, issues },native.Reboot);
+        }
+        // Obtain a fresh COM object from the same local query. Dynamic contents can change after Download.
+        IUpdate? fresh;
+        try { fresh = Resolve(matched,id,issues,token); }
+        catch (OperationCanceledException)
+        { return new(130,"canceled","Native operation completed before its metadata reread was canceled.",new { native, forced, before, issues },native.Reboot); }
+        catch (Exception e)
+        { fresh = null; issues.Add(new("WUA reread",e.Message,e.HResult,id)); }
+        if (fresh == null) issues.Add(new("WUA reread","Exact revision unavailable after native completion.",Update:id));
+        var after = fresh == null ? [] : ReadResources(fresh,id,r.Payload.ShowUrls,issues);
+        var renewal = r.Action == ActionId.Renew ? Renewal(before, after, DateTimeOffset.UtcNow) : null;
+        if (renewal == "unconfirmed") issues.Add(new("CDN renewal","No currently valid candidate URL with measurable expiry.",Update:id));
+        bool? installedAfter = fresh?.IsInstalled, cachedAfter = fresh?.IsDownloaded;
+        if (r.Action == ActionId.Install && installedAfter != true && !native.Reboot)
+            issues.Add(new("WUA installation","Post-installation state is unconfirmed.",Update:id));
+        return new(issues.Count == 0 ? 0 : 5,issues.Count == 0 ? "ok" : "partial","Native completion and exact revision reread.",
+            new { native, forced, installedBefore = installed, cachedBefore = cached, installedAfter, cachedAfter, before, after, renewal, issues },native.Reboot);
+    }
+}

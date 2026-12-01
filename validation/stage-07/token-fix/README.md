@@ -1,6 +1,8 @@
 # Stage 07 · odczyt tokenu
 
-## Pomiar właściciela
+**Odbiór poprawki na głównym LTSC/ReFS.** Cztery raporty dla e592922 dały 23 PASS, 5 FAIL i 4 oczekujące. Trzy obserwacje TUI/UAC zakończyły się funkcjonalnym PASS. [Pomiary i klasyfikacja ograniczeń](owner-26300.10075/README.md)
+
+## Pierwszy pomiar właściciela
 
 Źródła pierwszego zestawu to `4f4f00150e78cefcedb2b1a75f910665dad77269`. Trzy raporty z buildu 26300.10075, z systemowym ReFS, wskazują ten sam commit i SHA-256 apphosta zgodne z manifestem CI. Właściciel wykonał 20 poleceń w dwóch sesjach i na dwóch kontach. Wszystkie odpowiedzi stdout są identyczne bajtowo. Każda zwraca exit 1, `code=error`, komunikat `Access is denied.` i HRESULT `0x8013150A`, bez pola context. W raportach zachowano cztery przypadki `PENDING_MANUAL_VALIDATION`. Osobne arkusze TUI/UAC zawierają trzy niewykonane obserwacje każdy. [Wyniki i sumy oryginalnych raportów](../owner-26300.10075/summary.json)
 

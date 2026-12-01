@@ -1,0 +1,64 @@
+using Windows.Management.Deployment;
+using WuMgr.Core.Management;
+
+namespace WuMgr.Core.Applications;
+
+internal static class LocalDeployment
+{
+    internal static async Task<Reply> Execute(Request r, IProgress<UpdateProgress>? progress, CancellationToken token)
+    {
+        var paths = new[] { r.Payload.File! }.Concat(r.Payload.Dependencies).Select(Path.GetFullPath).ToArray();
+        if (paths.Distinct(StringComparer.OrdinalIgnoreCase).Count() != paths.Length)
+            return Reply.Invalid("Supply each local file exactly once.");
+        var handles = new List<FileStream>();
+        var checks = new List<PackageCheck>();
+        try
+        {
+            foreach (string path in paths)
+            {
+                token.ThrowIfCancellationRequested();
+                var stream = PackageInspection.Open(path);
+                handles.Add(stream); // Hold read leases until deployment and registration observation finish.
+                checks.Add(PackageInspection.Verify(stream,checks.Count == 0 ? r.Payload : new(),null,null,token));
+            }
+            if (checks.Any(c => !c.Verified)) return new(1,"verification_failed","Package integrity or trust failed.",checks);
+            if (r.Action == ActionId.VerifyPackage) return Reply.Ok(checks[0],"Package verified");
+            var manager = new PackageManager();
+            var op = manager.AddPackageAsync(new Uri(paths[0]),paths.Skip(1).Select(p => new Uri(p)),DeploymentOptions.None);
+            DeploymentResult? result = null;
+            Exception? failure = null;
+            try
+            {
+                result = await op.AsTask(token,new Progress<DeploymentProgress>(p => progress?.Report(new(paths.Length,(int)p.percentage,1,
+                    (int)p.percentage,p.state.ToString())))).ConfigureAwait(false);
+            }
+            catch (Exception e)
+            {
+                failure = e;
+                try { result = op.GetResults(); }
+                catch (Exception) { /* WinRT may expose only the HRESULT on error. */ }
+            }
+            var identity = checks[0].Structure.Identity!;
+            var registered = new List<PackageIdentityInfo>();
+            string? readError = null;
+            try
+            {
+                foreach (var package in manager.FindPackagesForUser("", identity.Family))
+                    registered.Add(NativeCatalog.PackageId(package.Id));
+            }
+            catch (Exception e) { readError = e.Message; }
+            int? hr = result?.ExtendedErrorCode?.HResult;
+            bool success = failure == null && result != null && hr is (null or 0);
+            bool observed = registered.Any(p => ApplicationCatalog.Equal(p.Family,identity.Family) && p.Version == identity.Version &&
+                (checks[0].Structure.Kind == "Bundle" || ApplicationCatalog.Equal(p.Architecture,identity.Architecture ?? "neutral") &&
+                 ApplicationCatalog.Equal(p.ResourceId,identity.ResourceId ?? "")));
+            var data = new { checks, activityId = result?.ActivityId, extendedError = hr, errorText = result?.ErrorText,
+                operationHResult = failure?.HResult, operationError = failure?.Message, registered, registrationReadError = readError, observed };
+            return failure is OperationCanceledException ? new(130,"canceled","Deployment canceled.",data) :
+                !success ? new(1,"deployment_failed","PackageManager deployment failed.",data) :
+                observed ? Reply.Ok(data,"Deployment and registration confirmed") :
+                new(5,"partial","Deployment completed. Exact registration could not be confirmed.",data);
+        }
+        finally { foreach (var handle in handles) handle.Dispose(); }
+    }
+}

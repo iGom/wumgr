@@ -50,7 +50,10 @@ public enum ActionId
     RestorePolicy,
     AppGraph,
     Context,
-    PackageStates
+    PackageStates,
+    VerifyPackage,
+    DeployPackage,
+    ResourceUrls
 }
 
 public sealed record Request(ActionId Action, Section Section = Section.Overview)
@@ -59,6 +62,7 @@ public sealed record Request(ActionId Action, Section Section = Section.Overview
     public string? ExpectedUser { get; init; }
     public string? TargetUser { get; init; }
     public PackageView PackageView { get; init; }
+    public PayloadOptions Payload { get; init; } = new();
     public DcatOptions Apps { get; init; } = DcatOptions.All;
     public string[] Ids { get; init; } = [];
     public string? Name { get; init; }
@@ -105,6 +109,8 @@ public sealed record Reply(int ExitCode, string Code, string Message, object? Da
             return new(130, "canceled", "Operation canceled.");
         if (error is UnauthorizedAccessException || hr == unchecked((int)0x80070005))
             return new(3, "access_denied", error.Message, new { hResult = $"0x{hr:X8}" });
+        if (hr == UnsupportedScope)
+            return new(4, "unsupported_search_scope", error.Message, new { hResult = $"0x{hr:X8}" });
         if (ServiceUnavailable(hr))
             return Unavailable("service_unavailable", error.Message)with
             {
@@ -118,6 +124,7 @@ public sealed record Reply(int ExitCode, string Code, string Message, object? Da
         return new(1, "error", error.Message, new { hResult = $"0x{hr:X8}" });
     }
 
+    private const int UnsupportedScope = unchecked((int)0x80240045);
     private static bool ServiceUnavailable(int? hr) => hr is unchecked((int)0x80070422) or unchecked((int)0x80040154) or unchecked((int)0x80070424);
     public static Reply From(OperationResult result, object? data = null)
     {
@@ -130,6 +137,7 @@ public sealed record Reply(int ExitCode, string Code, string Message, object? Da
             Outcome.Skipped when result.Items.Any(i => i.Detail == "EULA acceptance is required.") => (2, "eula_required"),
             Outcome.Skipped => (4, "unavailable"),
             _ when result.HResult == unchecked((int)0x80070005) || (result.Items.Length > 0 && result.Items.All(r => r.HResult == unchecked((int)0x80070005))) => (3, "access_denied"),
+            _ when result.HResult == UnsupportedScope => (4, "unsupported_search_scope"),
             _ when ServiceUnavailable(result.HResult) => (4, "service_unavailable"),
             _ => (1, "operation_failed")};
         return new Reply(exit, code, result.Detail ?? result.Status.ToString(), data ?? result, result.Reboot)

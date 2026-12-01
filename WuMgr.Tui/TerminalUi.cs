@@ -17,10 +17,26 @@ public static class TerminalUi
     {
         using var app = Application.Create();
         app.Init(DriverRegistry.Names.WINDOWS);
+        if (app.Driver is {} driver && (driver.IsLegacyConsole || string.IsNullOrEmpty(Environment.GetEnvironmentVariable("WT_SESSION"))))
+            driver.Force16Colors = true;
         using var window = new Window
         {
             Title = "WuMgr"
         };
+        var palette = new Scheme
+        {
+            Normal = new(ColorName16.White, ColorName16.Black),
+            Focus = new(ColorName16.Black, ColorName16.BrightCyan),
+            HotNormal = new(ColorName16.BrightCyan, ColorName16.Black),
+            HotFocus = new(ColorName16.Black, ColorName16.White),
+            Active = new(ColorName16.Black, ColorName16.White),
+            HotActive = new(ColorName16.Black, ColorName16.BrightCyan),
+            Highlight = new(ColorName16.Black, ColorName16.BrightCyan),
+            Editable = new(ColorName16.White, ColorName16.Blue),
+            ReadOnly = new(ColorName16.Gray, ColorName16.Black),
+            Disabled = new(ColorName16.Gray, ColorName16.Black)
+        };
+        window.SetScheme(palette);
         var backend = new ManagementSession(initiatingSid == null ? null : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WuMgr"), initiatingSid);
         window.Title = $"WuMgr · {backend.Context.Role} · {backend.Context.ActorSid}" + (backend.Context.DifferentAccount ? $" · initiated by {initiatingSid}" : "");
         try
@@ -76,6 +92,8 @@ internal sealed partial class ManagerScreen : IDisposable
         this.window = window;
         this.backend = backend;
         grouped = backend.Workspace.Get("group") == "1";
+        foreach (View view in new View[] { navigation, filter, table, heading, status, keys, searchLabel, badge, total, item })
+            view.SetScheme(window.GetScheme());
         navigation.Title = "Sections";
         navigation.X = 0;
         navigation.Y = 0;
@@ -614,7 +632,7 @@ internal sealed partial class ManagerScreen : IDisposable
 
         if (ManagementSession.IsChange(r))
         {
-            string names = string.Join('\n', r.Ids.Select(id => selected.Title(id)));
+            string names = string.Join('\n', r.Ids.Select(id => ActiveSelection.Title(id)));
             if (!Confirm("Confirm " + r.Action, names + "\n" + JsonSerializer.Serialize(plan.Data, OutputFormat.Pretty)))
                 return;
         }
@@ -660,6 +678,11 @@ internal sealed partial class ManagerScreen : IDisposable
 
             )
                 Add(op.ToString(), () => Selected(op));
+            Add("Force WUA download", () => {
+                string[] ids = selected.Count > 0 ? [..selected.Ids] : Current == null ? [] : [Current.Id];
+                Apply(new(ActionId.Download, section) { Ids = ids, Payload = new() { Force = true },
+                    AcceptEula = MessageBox.Query(app,"EULA","Allow WUA to accept required terms?", "No","Yes") == 1 });
+            });
             Add("Manual download", () => Selected(ActionId.Download, true));
             Add("Manual install", () => Selected(ActionId.Install, true));
             Add("Copy package URLs", () =>
@@ -681,6 +704,14 @@ internal sealed partial class ManagerScreen : IDisposable
             Add("Browse selected DCAT graph", () => BrowseCatalog());
             Add("Browse all WUA roots (raw graph)", () => BrowseCatalog(true));
             Add("Saved package inventory", () => SetAppPage(new Request(ActionId.List, section) { Cached = true }));
+            Add("Download selected content", () => CatalogAction(ActionId.Download));
+            Add("Force download selected content", () => CatalogAction(ActionId.Download, true));
+            Add("Read current CDN resources", () => CatalogAction(ActionId.ResourceUrls));
+            Add("Renew CDN resources", () => CatalogAction(ActionId.Renew));
+            Add("Export original packages from cache", () => CatalogAction(ActionId.Export));
+            Add("Install selected cached WUA offers", () => CatalogAction(ActionId.Install));
+            Add("Verify a local package", () => LocalPackage(ActionId.VerifyPackage));
+            Add("Deploy a verified local package", () => LocalPackage(ActionId.DeployPackage));
             Add("Selected application records", () => Note("Selection",
                 string.Join(Environment.NewLine, appSelection.Ids.Select(id => appSelection.Title(id) + "  " + id))));
         }

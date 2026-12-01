@@ -62,6 +62,17 @@ Głównym środowiskiem projektu jest zmodyfikowany Windows 11 IoT Enterprise LT
 
 [Pomiar właściciela](validation/stage-03/owner-26300.10075/manual.json) · [20 kroków](validation/stage-03/owner-26300.10075/probe.json) · [Log aplikacji](validation/stage-03/owner-26300.10075/application.txt) · [Weryfikacja i sumy](validation/stage-03/results.json)
 
+## Stage 08 · pobieranie, eksport i instalacja
+
+| Zakres | Dowód i status |
+|---|---|
+| R1 z wcześniejszego raportu właściciela | Pomiar zewnętrzny. Wymuszony download zainstalowanego liścia, nowe P1, CopyFromCache, 205431552 B, SHA-256 i 6270 zgodnych bloków. Raport odnotował obecność podpisu. |
+| Program Stage 08 na LTSC/ReFS | `PENDING_MANUAL_VALIDATION`. Zwykły i wymuszony transfer, odnowienie, 13-r1-resource-metadata, eksporter, weryfikacja podpisu i oba mechanizmy instalacji. Oddzielny wynik dla faktycznie zwróconych APPX, MSIX i obu typów bundle. |
+| Przerwanie, brak miejsca, konflikt i zależności | `PENDING_MANUAL_VALIDATION`. Wynik częściowy per rewizja, ponowienie oraz stan po wdrożeniu wymagają pomiaru Windows. |
+| Ukierunkowane poprawki Stage 07 | `PENDING_MANUAL_VALIDATION`. Nowa nazwa błędu nieobsługiwanego zakresu SYSTEM, surowe typy PackageUserInformation, działanie referencji DISM administratora, czytelność Windows Terminal i klasycznej konsoli. |
+
+[Zbiorcza procedura i oczekiwane pomiary](build/stage-08/MANUAL.md)
+
 ## Stage 07 · konteksty na głównym LTSC/ReFS
 
 | Nowa funkcja | Kryterium na rzeczywistym kliencie | Status |

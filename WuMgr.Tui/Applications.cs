@@ -33,6 +33,63 @@ internal sealed partial class ManagerScreen
             PackageView = mode switch { 0 => PackageView.Registered, 1 => PackageView.UserStates, _ => PackageView.Provisioned } });
     }
 
+    private PayloadOptions? VerificationOptions(PayloadOptions options)
+    {
+        int mode = Choose("Verification references", ["Use manifest, Windows trust and known revision evidence", "Supply independent measurements"]);
+        if (mode < 0) return null;
+        if (mode == 0) return options;
+        string? sha = Input("Expected SHA-256 · blank if unavailable");
+        if (sha == null) return null;
+        string? bytes = Input("Expected bytes · blank if unavailable");
+        if (bytes == null) return null;
+        long? length = null;
+        if (bytes.Length != 0)
+        {
+            if (!long.TryParse(bytes, NumberStyles.None,CultureInfo.InvariantCulture,out long size))
+            { Note("Verification","Expected a nonnegative byte length."); return null; }
+            length = size;
+        }
+        string? map = Input("External WU BlockMap.xml or ZIP · blank if unavailable");
+        return map == null ? null : options with { Sha256 = sha.Length == 0 ? null : sha, Size = length, BlockMap = map.Length == 0 ? null : map };
+    }
+
+    private void CatalogAction(ActionId action, bool force = false)
+    {
+        string[] ids = appSelection.Count > 0 ? [..appSelection.Ids] : Current == null ? [] : [Current.Id];
+        var options = new PayloadOptions { Force = force };
+        if (action == ActionId.Export)
+        {
+            if (Input("Archive directory") is not { Length: >0 } directory) return;
+            if (VerificationOptions(options with { Directory = directory, NoNetwork = true }) is not {} export) return;
+            options = export;
+        }
+        if (action is ActionId.Renew or ActionId.ResourceUrls)
+        {
+            int mode = Choose("CDN resources", ["Show resource IDs and expiry", "Also reveal signed URLs for this request"]);
+            if (mode < 0) return;
+            options = options with { ShowUrls = mode == 1 };
+        }
+        bool eula = action is ActionId.Download or ActionId.Renew or ActionId.Install &&
+            Choose("Required WUA licence terms", ["Do not accept new terms", "Accept terms for these revisions"]) == 1;
+        Apply(new(action,Section.Applications) { Ids = ids, Payload = options, AcceptEula = eula });
+    }
+
+    private void LocalPackage(ActionId action)
+    {
+        if (Input("Path to the original APPX/MSIX package or bundle") is not { Length: >0 } file) return;
+        var dependencies = new List<string>();
+        if (action == ActionId.DeployPackage)
+            while (true)
+            {
+                string? path = Input("Selected dependency path · blank to finish");
+                if (path == null) return;
+                if (path.Length == 0) break;
+                dependencies.Add(path);
+            }
+        if (VerificationOptions(new() { File = file, Dependencies = [..dependencies] }) is not {} options) return;
+        Apply(new(action,Section.Applications) { Payload = options });
+    }
+
     private void ChooseCatalogSearch()
     {
         if (work != null) { Note("Applications", "Wait for the current operation or cancel it with F9."); return; }
@@ -108,14 +165,20 @@ internal sealed partial class ManagerScreen
             while (path.TryPeek(out var current))
             {
                 var links = edges[current].Where(e => byId.ContainsKey(e.Child)).ToArray();
-                int choice = Choose(Label(current), ["Node details", .. links.Select(e => e.Relation + " · " + Label(e.Child))]);
+                int choice = Choose(Label(current), ["Node details", appSelection.Contains(current) ? "Unselect this revision" : "Select this revision for operations", .. links.Select(e => e.Relation + " · " + Label(e.Child))]);
                 if (choice < 0) { path.Pop(); continue; }
                 if (choice == 0)
                 {
                     Note(byId[current].Metadata.Title, JsonSerializer.Serialize(new { node = byId[current], incoming = graph.Edges.Where(e => e.Child == current), outgoing = edges[current] }, OutputFormat.Pretty));
                     continue;
                 }
-                string child = links[choice - 1].Child;
+                if (choice == 1)
+                {
+                    appSelection.Toggle(new ViewRow(current,byId[current].Metadata.Title,"Offer") { AppDetail = byId[current] });
+                    Render();
+                    continue;
+                }
+                string child = links[choice - 2].Child;
                 if (path.Contains(child)) { Note("DCAT", "This edge returns to a node already on this path."); continue; }
                 path.Push(child);
             }

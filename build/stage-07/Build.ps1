@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param([string]$OutputDirectory = 'artifacts/stage-07')
+param([string]$OutputDirectory = 'artifacts/stage-07', [ValidateSet(7,8)][int]$Stage = 7)
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 Push-Location $root
@@ -16,11 +16,14 @@ try {
             throw "dotnet failed with exit $LASTEXITCODE ($Log)"
         }
     }
-    $tokens = $null
-    $syntax = $null
-    [void][Management.Automation.Language.Parser]::ParseFile(
-        (Join-Path $PSScriptRoot 'Invoke-ContextValidation.ps1'), [ref]$tokens, [ref]$syntax)
-    if ($syntax.Count) { throw ($syntax.Message -join [Environment]::NewLine) }
+    $stageFolder = Join-Path $root ('build/stage-{0:d2}' -f $Stage)
+    $ownerScripts = if ($Stage -eq 8) { @('Invoke-Validation.ps1','Read-PackageReference.ps1') } else { @('Invoke-ContextValidation.ps1') }
+    foreach ($name in $ownerScripts) {
+        $tokens = $null
+        $syntax = $null
+        [void][Management.Automation.Language.Parser]::ParseFile((Join-Path $stageFolder $name), [ref]$tokens, [ref]$syntax)
+        if ($syntax.Count) { throw ($syntax.Message -join [Environment]::NewLine) }
+    }
     Invoke-DotNet 'restore.txt' @('restore','wumgr.sln','--locked-mode','-r','win-x64')
     Invoke-DotNet 'build-release.txt' @('build','wumgr.sln','-c','Release','--no-restore','-p:Platform=x64')
     Get-Content (Join-Path $logs 'build-release.txt') -Tail 5 | Write-Host
@@ -31,7 +34,7 @@ try {
     $app = Join-Path $kit 'app'
     Invoke-DotNet 'publish-cli.txt' @('publish','WuMgr.Cli/WuMgr.Cli.csproj','--no-restore','-c','Release',
         '-r','win-x64','--self-contained','true','-p:Platform=x64','-o',$app)
-    Copy-Item build/stage-07/MANUAL.md,build/stage-07/Invoke-ContextValidation.ps1 $kit
+    foreach ($name in (@($ownerScripts) + @('MANUAL.md'))) { Copy-Item -LiteralPath (Join-Path $stageFolder $name) -Destination $kit }
     Copy-Item LICENSE $kit
     $source = (& git rev-parse HEAD).Trim()
     if ($LASTEXITCODE) { throw 'Cannot identify the source commit.' }
@@ -41,6 +44,6 @@ try {
         if (Test-Path (Join-Path $app $file)) { throw "Unexpected payload: $file" }
     }
     & (Join-Path $PSScriptRoot 'Inspect-PE.ps1') -App $app -Report (Join-Path $logs 'pe.json')
-    & python (Join-Path $PSScriptRoot 'package.py') $dest $source (& dotnet --version).Trim()
+    & python (Join-Path $PSScriptRoot 'package.py') $dest $source (& dotnet --version).Trim() --stage $Stage
     if ($LASTEXITCODE) { throw 'Package certification failed.' }
 } finally { Pop-Location }

@@ -47,7 +47,7 @@ internal static class NativeCatalog
     private static bool MetadataError(Exception e) => e is COMException or UnauthorizedAccessException or
         InvalidOperationException or IOException or ArgumentException;
 
-    internal static DcatGraph Search(string sid, DcatPlan plan, CancellationToken token, IProgress<UpdateProgress>? progress)
+    internal static ISearchResult Query(DcatPlan plan, CancellationToken token, List<AppIssue> issues)
     {
         token.ThrowIfCancellationRequested();
         var services = new UpdateServiceManager().Services;
@@ -65,7 +65,6 @@ internal static class NativeCatalog
         var job = searcher.BeginSearch(plan.Criteria, callback, null);
         var result = callback.End(token, job.RequestAbort, () => searcher.EndSearch(job), job.CleanUp);
         token.ThrowIfCancellationRequested();
-        var issues = new List<AppIssue>();
         foreach (IUpdateException warning in result.Warnings)
             issues.Add(new("WUA search", warning.Message, warning.HResult));
         if (result.ResultCode == OperationResultCode.orcAborted) throw new OperationCanceledException("DCAT search aborted.");
@@ -74,11 +73,19 @@ internal static class NativeCatalog
         if (result.ResultCode == OperationResultCode.orcSucceededWithErrors && issues.Count == 0)
             issues.Add(new("WUA search", "WUA returned SucceededWithErrors."));
 
-        RevisionId Identity(IUpdate u)
-        {
-            var key = u.Identity;
-            return new(Guid.Parse(key.UpdateID), key.RevisionNumber);
-        }
+        return result;
+    }
+
+    internal static RevisionId Identity(IUpdate u)
+    {
+        var key = u.Identity;
+        return new(Guid.Parse(key.UpdateID), key.RevisionNumber);
+    }
+
+    internal static DcatGraph Search(string sid, DcatPlan plan, CancellationToken token, IProgress<UpdateProgress>? progress)
+    {
+        var issues = new List<AppIssue>();
+        var result = Query(plan, token, issues);
         OfferMetadata Inspect(IUpdate u, RevisionId id)
         {
             T Read<T>(string field, Func<T> get, T fallback)

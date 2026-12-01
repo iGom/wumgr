@@ -1,6 +1,6 @@
 # WuMgr · punkt wznowienia
 
-**Stage 07 odebrany w zmierzonym zakresie na głównym LTSC/ReFS.** 23 PASS, 5 FAIL i 4 `PENDING_MANUAL_VALIDATION`, dodatkowo 3/3 funkcjonalne PASS TUI. [Odbiór Stage 07](validation/stage-07/token-fix/owner-26300.10075/README.md). Następny etap obejmuje pobieranie, eksport, weryfikację i instalację.
+**Stage 08 · zaimplementowany na gałęzi `feature/stage-08`. Integracja Windows ma status `PENDING_MANUAL_VALIDATION`.** Stage 07 odebrany w zmierzonym zakresie. [Odbiór Stage 07](validation/stage-07/token-fix/owner-26300.10075/README.md) · [Procedura Stage 08](build/stage-08/MANUAL.md)
 
 **Stage 06 · poprawka po walidacji na 26300.10075, systemowy ReFS. Właściciel potwierdził 13/15 prób i 4/4 TUI dla pierwotnych binariów. Właściciel odebrał trzy poprawione mechanizmy (3/3 PASS na 26300.10075 bez elewacji).**
 
@@ -152,10 +152,16 @@ Właściciel przekazał trzy zbiory logów dla buildu 26300.10075 z systemowym R
 | GitHub Actions | [Run 46539215078](https://github.com/iGom/wumgr/actions/runs/46539215078) · [Zestaw właściciela](https://github.com/iGom/wumgr/actions/runs/46539215078/artifacts/15435795912) · [Mały raport CI](https://github.com/iGom/wumgr/actions/runs/46539215078/artifacts/15436285278) |
 | SHA-256 wewnętrznego ZIP | `0b83c46caf6c8a4dac69f1f091d3dc697872c62f3acc67d054b85488b008647d` |
 | CI | Release 0 ostrzeżeń i błędów, 61/61 jednostkowych, statyczna kontrola czterech PE, kontrola SHA-256 i CRC 238 wpisów ZIP. [Wynik i metadane](validation/stage-07/token-fix/results.json) |
-| Odbiór Windows | `PENDING_MANUAL_VALIDATION` dla poprawionych binariów i TUI/UAC. [Zbiorcza procedura](build/stage-07/MANUAL.md) |
+| Odbiór Windows | 23 PASS, 5 FAIL, 4 oczekujące i 3/3 funkcjonalne PASS TUI. [Pomiary](validation/stage-07/token-fix/owner-26300.10075/summary.json) |
 
 Checkpoint kończy prace nad poprawką Stage 07. Obserwacja 13-r1-resource-metadata pozostaje w planie Stage 08.
 
 ## Odbiór poprawki tokenu
 
 [Odbiór Stage 07](validation/stage-07/token-fix/owner-26300.10075/README.md). Zachowano pierwotne 20 FAIL, dane obu pomiarów i osobny defekt renderowania. Otwarte próby trafią do wspólnego zestawu Stage 08.
+
+## Stage 08 · Download, Export and Installation
+
+Wejściem jest [odbiór Stage 07](https://github.com/iGom/wumgr/commit/c30f60e37428be50f5ee7acc343845d0443bbe2d). Oba interfejsy wywołują Core. Transfer WUA, odczyt zasobów, odnowienie, eksport z cache, weryfikacja lokalna, instalacja WUA oraz wdrożenie z zależnościami mają oddzielne żądania. Zestaw łączy pozostałe obserwacje Stage 07 z N2–N3, w tym 13-r1-resource-metadata. Pomiary właściciela dla wcześniejszych binariów zachowują własne identyfikatory.
+
+Następny odbiór obejmuje faktyczny transfer, zaufanie podpisu, odczyt po instalacji, odnowienie adresu dla tej samej rewizji oraz czytelność obu hostów. [Polecenia, oczekiwane wyniki i zakres logów](build/stage-08/MANUAL.md)

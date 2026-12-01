@@ -99,6 +99,21 @@ internal static partial class ApplicationCatalog
             if (Equal(resource,"b2b26bce-e375-489a-81dd-76bfd58c0357")) { kind = "AppxBundle"; evidence = "R1 verified archive"; }
             if (Equal(resource,"98a10cef-19fe-4791-b9d0-55a7b3937903")) { kind = "WUBlockMap"; evidence = "R1 verified external block map"; }
         }
+        if (kind == "Unknown")
+        {
+            string extension = Path.GetExtension(resource).ToLowerInvariant();
+            kind = delta == true ? "Delta" : extension switch
+            {
+                ".appx" or ".msix" => "PackageCandidate",
+                ".appxbundle" or ".msixbundle" => "BundleCandidate",
+                ".phf" or ".pieceshash" => "PiecesHash",
+                ".psf" or ".delta" => "Delta",
+                _ when Equal(resource,"BlockMap.xml") => "BlockMapCandidate",
+                _ when Equal(resource,"AppxBlockMap.xml") => "InternalBlockMap",
+                _ => "Unknown"
+            };
+            if (kind != "Unknown") evidence = delta == true ? "WUA delta flag" : "Resource name; bytes not inspected";
+        }
         DateTimeOffset? expiry = null;
         foreach (var q in url.Query.TrimStart('?').Split('&'))
         {

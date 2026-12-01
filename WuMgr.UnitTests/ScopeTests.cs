@@ -129,7 +129,7 @@ internal static class ScopeTests
                     var otherReader = new ApplicationReader(directory.FullName,Other,scope);
                     Check(otherReader.Execute(new(ActionId.AppGraph,Section.Applications),null,default).Code == "snapshot_missing");
                 }
-                Check(keys.Distinct().Count() == 2 && ManagementSession.Check(Parse("download",keys[1]))?.Code == "stage08");
+                Check(keys.Distinct().Count() == 2 && ManagementSession.Check(Parse("download",keys[1])) == null);
             }
             finally { directory.Delete(true); }
         });

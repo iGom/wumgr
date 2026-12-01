@@ -28,13 +28,15 @@ public sealed class ManagementSession : IAsyncDisposable
     }
 
     public static bool IsUpdateAction(ActionId action) => action is ActionId.Download or ActionId.Install or ActionId.Uninstall or ActionId.Hide or ActionId.Unhide;
-    public static bool IsChange(Request r) => IsUpdateAction(r.Action) || r.RefreshCab || r.Action is ActionId.SetPolicy or ActionId.SetSetting or ActionId.ImportSettings or ActionId.RegisterSource or ActionId.RemoveSource or ActionId.EnableService or ActionId.DisableService or ActionId.Schedule or ActionId.CancelSchedule or ActionId.RunTool or ActionId.RunHook or ActionId.Elevate;
-    private static bool NeedsAdmin(Request r) => r.Action is ActionId.Install or ActionId.Uninstall or ActionId.Hide or ActionId.Unhide or ActionId.RegisterSource or ActionId.RemoveSource or ActionId.SetPolicy or ActionId.EnableService or ActionId.DisableService || (r.Action == ActionId.Download && !r.Manual);
+    public static bool IsChange(Request r) => IsUpdateAction(r.Action) || r.Action is ActionId.Export or ActionId.Renew or ActionId.DeployPackage || r.RefreshCab || r.Action is ActionId.SetPolicy or ActionId.SetSetting or ActionId.ImportSettings or ActionId.RegisterSource or ActionId.RemoveSource or ActionId.EnableService or ActionId.DisableService or ActionId.Schedule or ActionId.CancelSchedule or ActionId.RunTool or ActionId.RunHook or ActionId.Elevate;
+    private static bool NeedsAdmin(Request r) => !PayloadCommands.Handles(r) && (r.Action is ActionId.Install or ActionId.Uninstall or ActionId.Hide or ActionId.Unhide or ActionId.RegisterSource or ActionId.RemoveSource or ActionId.SetPolicy or ActionId.EnableService or ActionId.DisableService || (r.Action == ActionId.Download && !r.Manual));
     public static Reply? Check(Request r)
     {
         if (r.ExpectedUser != null && !SessionIdentity.ValidSid(r.ExpectedUser) ||
             r.TargetUser != null && (r.Action != ActionId.PackageStates || !SessionIdentity.ValidSid(r.TargetUser)))
             return Reply.Invalid("Expected a canonical user SID on a supported command.");
+        if (PayloadCommands.Handles(r)) return PayloadCommands.Check(r);
+        if (r.Payload.HasOptions && !(r.Action == ActionId.Download && !r.Manual && r.Payload.Force && !(r.Payload with { Force = false }).HasOptions)) return Reply.Invalid("Payload options require a supported transfer or local package operation.");
         if (r.Audience.HasValue && r.Action is not (ActionId.Search or ActionId.AppGraph))
             return Reply.Invalid("--scope applies to search and apps graph.");
         if (r.Action == ActionId.AppGraph && r.Audience == SearchAudience.Both)
@@ -44,8 +46,6 @@ public sealed class ManagementSession : IAsyncDisposable
             return Reply.Invalid("Choose registered [--user SID], users [--user SID] or provisioned.");
         if (r.Raw && (r.Section != Section.Applications || r.Action is not (ActionId.AppGraph or ActionId.Show)))
             return Reply.Invalid("--raw applies to apps graph and apps show.");
-        if (r.Action is ActionId.Export or ActionId.Renew)
-            return Reply.Unavailable("stage08", "Native package export and CDN renewal are scheduled for Stage 08.");
         if (r.Action == ActionId.RestorePolicy)
             return Reply.Unavailable("stage09", "Exact restoration of previous managed policy values is scheduled for Stage 09. Existing controls support their documented defaults.");
         if (r.Section == Section.Applications)
@@ -82,7 +82,7 @@ public sealed class ManagementSession : IAsyncDisposable
             if (keys.Any(k => ApplicationCatalog.Equal(k.Service, ApplicationCatalog.Service)))
                 return r.Action is ActionId.Hide or ActionId.Unhide
                     ? Reply.Unavailable("stage09", "Per-offer application controls are scheduled for Stage 09.")
-                    : Reply.Unavailable("stage08", "Transfer and installation of DCAT offers are scheduled for Stage 08.");
+                    : Reply.Invalid("Unsupported application operation.");
             if (keys.Select(x => x.Service).Distinct().Count() != 1 || keys.Select(x => x.UserSid).Distinct().Count() != 1 || keys.Select(x => x.Scope).Distinct().Count() != 1)
                 return Reply.Invalid("All selected revisions must use one source and user scope.");
         }
@@ -123,6 +123,7 @@ public sealed class ManagementSession : IAsyncDisposable
         var problem = Check(r);
         if (problem != null)
             return problem;
+        if (PayloadCommands.Handles(r)) return PayloadCommands.Plan(r);
         if (r.Section == Section.Applications)
         {
             if (r.Action == ActionId.PackageStates) return Reply.Ok(new { view = r.PackageView, targetUser = r.TargetUser, readsPackageManager = true }, "Plan");
@@ -134,7 +135,7 @@ public sealed class ManagementSession : IAsyncDisposable
         }
         string[] steps = r.Action switch
         {
-            ActionId.Install => ["Resolve the exact revisions in the caller's context", r.Manual ? "Download all manual payloads" : "Download required WUA payloads", r.Manual ? "Run the original package installers" : "Install selected revisions"],
+            ActionId.Install => ["Resolve the exact revisions in the caller's context", r.Manual ? "Download all manual payloads" : "Require selected WUA payloads in cache", r.Manual ? "Run the original package installers" : "Install selected revisions"],
             ActionId.Download => ["Resolve the exact revisions", r.Manual ? "Download manual payloads only" : "Download through WUA only"],
             ActionId.Hide or ActionId.Unhide or ActionId.Uninstall => ["Resolve the exact revisions", r.Action.ToString()],
             ActionId.SetPolicy => ["Write the selected legacy machine policy", "Read configured policy state"],
@@ -145,7 +146,7 @@ public sealed class ManagementSession : IAsyncDisposable
             ActionId.Elevate => ["Request Windows elevation for a new interactive terminal session"],
             _ => [r.Action.ToString()]
         };
-        return Reply.Ok(new { action = r.Action, section = r.Section, name = r.Name, value = r.Value, ids = r.Ids.Distinct(), scopes = SearchAudiences.Expand(r.Audience, false), r.Source, r.Local, r.Offline, r.RefreshCab, r.Superseded, r.Manual, r.AcceptEula, r.NonInteractive, requiresAdministrator = NeedsAdmin(r), steps }, "Plan");
+        return Reply.Ok(new { action = r.Action, section = r.Section, name = r.Name, value = r.Value, ids = r.Ids.Distinct(), scopes = SearchAudiences.Expand(r.Audience, false), r.Source, r.Local, r.Offline, r.RefreshCab, r.Superseded, r.Manual, r.Payload.Force, r.AcceptEula, r.NonInteractive, requiresAdministrator = NeedsAdmin(r), steps }, "Plan");
     }
 
     public Reply Describe(Request r)
@@ -169,10 +170,10 @@ public sealed class ManagementSession : IAsyncDisposable
 
     public Request Effective(Request r)
     {
-        if (IsUpdateAction(r.Action))
+        if (IsUpdateAction(r.Action) && !PayloadCommands.Handles(r))
             return r with
             {
-                Manual = r.Manual || (r.Action is ActionId.Install or ActionId.Download && Workspace.Get("manual") == "1")
+                Manual = r.Manual || (r.Action is ActionId.Install or ActionId.Download && !r.Payload.Force && Workspace.Get("manual") == "1")
             };
         return r;
     }
@@ -224,8 +225,19 @@ public sealed class ManagementSession : IAsyncDisposable
             if (error != null)
                 return error;
             if (Context.Guard(r) is {} mismatch) return mismatch;
+            if (PayloadCommands.Handles(r) && r.Ids.Any(raw => OfferKey.TryRead(raw, out var key) && key.UserSid != Context.ActorSid))
+                return new(3, "context_mismatch", "Use the account that produced the exact offer IDs.");
             if (r.DryRun)
                 return Describe(r);
+            if (PayloadCommands.Handles(r))
+            {
+                if (IsChange(r) && !r.Confirmed)
+                    return new(2, "confirmation_required", "Confirm the complete operation.", Describe(r).Data);
+                return await Task.Run(() => r.Action is ActionId.VerifyPackage or ActionId.ResourceUrls
+                    ? PayloadOperations.Execute(r, Workspace.Root, Context, progress, token).GetAwaiter().GetResult()
+                    : OperationGate.WithMutationLease(() => PayloadOperations.Execute(r, Workspace.Root, Context, progress, token).GetAwaiter().GetResult(),
+                        new Reply(6,"busy","Another WuMgr transfer or installation is in progress.")), token).ConfigureAwait(false);
+            }
             if (r.Section == Section.Applications)
             {
                 if (r.Action == ActionId.PackageStates)
@@ -488,14 +500,14 @@ public sealed class ManagementSession : IAsyncDisposable
             ActionId.Hide => UpdateAction.Hide,
             ActionId.Unhide => UpdateAction.Unhide,
             _ => throw new ArgumentException("Unknown operation.")};
-        if (r.Action == ActionId.Install)
+        if (r.Action == ActionId.Install && r.Manual)
         {
-            var preparation = await updates.ExecuteAsync(r.Manual ? UpdateAction.ManualDownload : UpdateAction.Download, keys, progress, token, r.AcceptEula, r.NonInteractive).ConfigureAwait(false);
+            var preparation = await updates.ExecuteAsync(UpdateAction.ManualDownload, keys, progress, token, r.AcceptEula, r.NonInteractive).ConfigureAwait(false);
             if (preparation.Status != Outcome.Succeeded || token.IsCancellationRequested)
                 return token.IsCancellationRequested && preparation.Status == Outcome.Succeeded ? new(130, "canceled", "Download finished. Installation canceled.", preparation) : Reply.From(preparation);
         }
 
-        var applied = await updates.ExecuteAsync(action, keys, progress, token, r.AcceptEula, r.NonInteractive).ConfigureAwait(false);
+        var applied = await updates.ExecuteAsync(action, keys, progress, token, r.AcceptEula, r.NonInteractive, r.Payload.Force).ConfigureAwait(false);
         saved = updates.Snapshot;
         cacheLoaded = true;
         return Reply.From(applied);

@@ -16,18 +16,19 @@ def write_json(path, data):
     path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
 
 
-def package(output, source, sdk):
+def package(output, source, sdk, stage=7):
+    profile, kit_name = ('stage08-payloads', 'WuMgr-Stage08-win-x64') if stage == 8 else ('stage07-token-access', 'WuMgr-Stage07-token-fix-win-x64')
     kit, evidence = output / "kit", output / "evidence"
     manifest_file = kit / "build.json"
     if manifest_file.exists():
         raise ValueError("Kit already contains build.json")
     hashes = {p.relative_to(kit).as_posix(): digest(p) for p in sorted(kit.rglob("*")) if p.is_file()}
-    manifest = dict(stage=7, source=source, sdk=sdk, rid="win-x64", validationProfile="stage07-token-access",
+    manifest = dict(stage=stage, source=source, sdk=sdk, rid="win-x64", validationProfile=profile,
                     runtimeValidation="PENDING_MANUAL_VALIDATION", files=hashes)
     write_json(manifest_file, manifest)
     write_json(evidence / manifest_file.name, manifest)
     expected = {**hashes, "build.json": digest(manifest_file)}
-    archive = output / "WuMgr-Stage07-token-fix-win-x64.zip"
+    archive = output / (kit_name + ".zip")
     with ZipFile(archive, "x", ZIP_DEFLATED, compresslevel=5) as writer:
         for name in expected:
             writer.write(kit / name, name)
@@ -54,13 +55,13 @@ def package(output, source, sdk):
     report = dict(source=source, package=archive.name, packageSha256=package_hash, packageBytes=archive.stat().st_size,
                   payloadFiles=len(hashes), zipEntriesVerified=len(entries), crc="PASS", manifestComparison="PASS",
                   staticPE=[p["file"] for p in pe], unitTests=units, sdk=sdk,
-                  identityFilesSha256={name: hashes[name] for name in ("app/wumgr.exe", "app/wumgr.dll", "app/WuMgr.Core.dll")},
+                  identityFilesSha256={name: hashes[name] for name in (("app/wumgr.exe", "app/wumgr.dll", "app/WuMgr.Core.dll", "app/WuMgr.Tui.dll") if stage == 8 else ("app/wumgr.exe", "app/wumgr.dll", "app/WuMgr.Core.dll"))},
                   manual="PENDING_MANUAL_VALIDATION")
     write_json(evidence / "verification.json", report)
     print(json.dumps(report))
     if summary := os.environ.get("GITHUB_STEP_SUMMARY"):
         with open(summary, "a", encoding="utf-8") as stream:
-            stream.write(f"### Stage 07 token access fix, win-x64\n\nSource `{source}`  \nPackage SHA-256 `{package_hash}`  \n"
+            stream.write(f"### {kit_name}\n\nSource `{source}`  \nPackage SHA-256 `{package_hash}`  \n"
                          f"{units}. Verified CRC and SHA-256 of {len(entries)} entries, inspected four PE images.\n")
 
 
@@ -69,5 +70,6 @@ if __name__ == "__main__":
     parser.add_argument("output", type=Path)
     parser.add_argument("source")
     parser.add_argument("sdk")
+    parser.add_argument("--stage", type=int, choices=(7, 8), default=7)
     args = parser.parse_args()
-    package(args.output, args.source, args.sdk)
+    package(args.output, args.source, args.sdk, args.stage)

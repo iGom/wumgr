@@ -4,8 +4,8 @@
   "source": "e59292217eeccc1bd221b77d3b886e4cc2502558",
   "historyCommit": "2d39e27cef90b4e408aabb34fe79a8c3979187c8",
   "history": "../owner-26300.10075/summary.json",
-  "status": "IMPLEMENTED_PENDING_OWNER",
-  "ownerStatus": "PENDING_MANUAL_VALIDATION",
+  "status": "ACCEPTED_IN_MEASURED_SCOPE",
+  "ownerStatus": "23 PASS, 5 FAIL, 4 PENDING_MANUAL_VALIDATION; 3/3 functional TUI PASS",
   "ci": {
     "id": 46539215078,
     "url": "https://github.com/iGom/wumgr/actions/runs/46539215078",
@@ -75,5 +75,6 @@
     "Token rights requested at the SessionIdentity.Read opening boundary (no OS handle opened)",
     "Default token elevation type preserves independent elevation and enabled membership flags"
   ],
-  "ownerProcedure": "../../../build/stage-07/MANUAL.md"
+  "ownerProcedure": "../../../build/stage-07/MANUAL.md",
+  "ownerEvidence": "owner-26300.10075/summary.json"
 }

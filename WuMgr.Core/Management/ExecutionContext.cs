@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using WuMgr.Core.Applications;
 using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Security.Principal;
@@ -47,6 +48,8 @@ public sealed record SessionIdentity(string ActorSid, string? InitiatingSid, int
                 r.Audience != SearchAudience.MachineOnly) :
             r.Action is ActionId.Search or ActionId.BackgroundScan ? r.Audience != SearchAudience.MachineOnly :
             ManagementSession.IsUpdateAction(r.Action) && r.Ids.Any(id => !OfferKey.TryRead(id, out var k) || k.Scope != nameof(SearchAudience.MachineOnly));
+        if (PayloadCommands.Handles(r))
+            userRead = r.Action == ActionId.DeployPackage || r.Ids.Any(id => OfferKey.TryRead(id, out var key) && key.Scope == nameof(SearchAudience.CurrentUserOnly));
         return (DifferentAccount && userRead) || (r.ExpectedUser != null && r.ExpectedUser != ActorSid)
             ? new Reply(3, "context_mismatch", "This user-scoped operation requires the initiating or expected account. Open its own session.") : null;
     }

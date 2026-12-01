@@ -220,7 +220,7 @@ internal sealed class WuaSession
 
     internal bool Has(UpdateIdentity key) => live.ContainsKey(key);
 
-    internal OperationResult Change(UpdateAction action, IReadOnlyList<MsUpdate> selection, IProgress<UpdateProgress>? progress, CancellationToken token, bool acceptEula, bool nonInteractive)
+    internal OperationResult Change(UpdateAction action, IReadOnlyList<MsUpdate> selection, IProgress<UpdateProgress>? progress, CancellationToken token, bool acceptEula, bool nonInteractive, bool forceDownload)
     {
         var rows = new List<ItemResult>();
         var submitted = new List<MsUpdate>();
@@ -261,6 +261,7 @@ internal sealed class WuaSession
             {
                 var downloader = session.CreateUpdateDownloader();
                 downloader.Updates = updates;
+                downloader.IsForced = forceDownload;
                 var job = downloader.BeginDownload(callback, callback, null);
                 var res = callback.End(token,job.RequestAbort,() => downloader.EndDownload(job),job.CleanUp);
                 overall = res.ResultCode; globalHr = res.HResult;

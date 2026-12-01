@@ -16,11 +16,12 @@ internal static class Arguments
     internal static bool CanPrompt(Invocation call, bool terminal) => terminal && !call.Json && !call.NonInteractive;
 
     internal static StartupMode Route(int count, bool terminal) => count > 0 ? StartupMode.Cli : terminal ? StartupMode.Tui : StartupMode.TerminalRequired;
-    internal static readonly string[] Usage = ["context | apps registered [--user SID] | apps users [--user SID] | apps provisioned", "updates|drivers|apps search [--scope machine|current|both] | apps graph [--scope machine|current]", "--expect-user SID checks the executing token", "overview | diagnostics | sources list | sources register/remove GUID", "updates|drivers|installed|hidden|history|apps list | search | show ID", "apps list | apps show ID [--raw] | apps graph [--raw] [selector] | apps search [--local] [--category GUID ... | --update-id GUID [--revision N] | --pfn PFN | --product-id ID]", "download|install|uninstall|hide|unhide ID [ID ...] [--id ID] [--manual] [--accept-eula]", "policies list | plan/apply NAME VALUE | restore NAME", "settings get [NAME] | set NAME VALUE | import PATH", "service status|enable|disable | jobs list | schedule daily|weekly|monthly|logon | clear | check", "tools list | run ID | hook OnStart|OnClose | session elevate", "--json --verbose --dry-run --non-interactive --yes --workspace PATH", "--source NAME_OR_GUID --local --cab --refresh-cab --superseded --cached", "--filter TEXT --sort title|date|size|kb|state|kind|source|current|available|category --desc --group", "No arguments open the TUI. A full offer ID includes source/update/revision/scope/SID."];
+    internal static readonly string[] Usage = ["apps urls ID... [--show-urls] | apps download ID... [--force] | apps renew ID... [--show-urls] | apps export ID... --out DIRECTORY | apps install ID...", "apps verify --file PACKAGE | apps deploy --file PACKAGE [--dependency FILE ...]", "verify/deploy/export: --sha256 HEX --size BYTES --block-map XML. Export/verify: --no-network. Mutations: --yes; WUA licence: --accept-eula.", "context | apps registered [--user SID] | apps users [--user SID] | apps provisioned", "updates|drivers|apps search [--scope machine|current|both] | apps graph [--scope machine|current]", "--expect-user SID checks the executing token", "overview | diagnostics | sources list | sources register/remove GUID", "updates|drivers|installed|hidden|history|apps list | search | show ID", "apps list | apps show ID [--raw] | apps graph [--raw] [selector] | apps search [--local] [--category GUID ... | --update-id GUID [--revision N] | --pfn PFN | --product-id ID]", "download|install|uninstall|hide|unhide ID [ID ...] [--id ID] [--manual] [--accept-eula]", "policies list | plan/apply NAME VALUE | restore NAME", "settings get [NAME] | set NAME VALUE | import PATH", "service status|enable|disable | jobs list | schedule daily|weekly|monthly|logon | clear | check", "tools list | run ID | hook OnStart|OnClose | session elevate", "--json --verbose --dry-run --non-interactive --yes --workspace PATH", "--source NAME_OR_GUID --local --cab --refresh-cab --superseded --cached", "--filter TEXT --sort title|date|size|kb|state|kind|source|current|available|category --desc --group", "No arguments open the TUI. A full offer ID includes source/update/revision/scope/SID."];
     internal static Invocation Parse(string[] args)
     {
         var words = new List<string>();
         var ids = new List<string>();
+        var dependencies = new List<string>();
         var categories = new List<Guid>();
         var flags = new HashSet<string>(StringComparer.Ordinal);
         var values = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -86,6 +87,9 @@ internal static class Arguments
                 case "-onclose":
                     words.AddRange(["tools", "hook", "OnClose"]);
                     break;
+                case "--dependency":
+                    dependencies.Add(Take());
+                    break;
                 case "--id":
                     ids.Add(Take());
                     break;
@@ -93,6 +97,11 @@ internal static class Arguments
                 case "--category":
                     categories.Add(ParseGuid(Take()));
                     break;
+                case "--out":
+                case "--file":
+                case "--sha256":
+                case "--size":
+                case "--block-map":
                 case "--scope":
                 case "--user":
                 case "--expect-user":
@@ -107,6 +116,9 @@ internal static class Arguments
                     if (!values.TryAdd(flag, Take()))
                         throw new ArgumentException("Duplicate option " + flag);
                     break;
+                case "--force":
+                case "--show-urls":
+                case "--no-network":
                 case "--json":
                 case "--verbose":
                 case "--yes":
@@ -196,6 +208,10 @@ internal static class Arguments
                 {
                     "" or "list" => ActionId.List,
                     "registered" or "users" or "provisioned" when area == Section.Applications => ActionId.PackageStates,
+                    "urls" when area == Section.Applications => ActionId.ResourceUrls,
+                    "verify" when area == Section.Applications => ActionId.VerifyPackage,
+                    "deploy" when area == Section.Applications => ActionId.DeployPackage,
+                    "install" when area == Section.Applications && Val("--file") != null => ActionId.DeployPackage,
                     "graph" when area == Section.Applications => ActionId.AppGraph,
                     "show" => ActionId.Show,
                     "search" => ActionId.Search,
@@ -337,6 +353,11 @@ internal static class Arguments
             revision, Val("--pfn"), Val("--product-id"));
         var req = new Request(action, area)
         {
+            Payload = new() { Force = Has("--force"), ShowUrls = Has("--show-urls"), NoNetwork = Has("--no-network"),
+                Directory = Val("--out"), File = Val("--file"), Sha256 = Val("--sha256"), BlockMap = Val("--block-map"),
+                Size = Val("--size") is {} size ? long.TryParse(size, NumberStyles.None, CultureInfo.InvariantCulture, out long bytes) ? bytes :
+                    throw new ArgumentException("Expected a nonnegative byte length.") : null,
+                Dependencies = [.. dependencies] },
             Apps = selector,
             Ids = [..ids.Distinct()],
             Name = name,
@@ -364,7 +385,7 @@ internal static class Arguments
             Scheduled = Has("--scheduled")
         };
         bool mutation = ManagementSession.IsUpdateAction(action), scan = action is ActionId.Search or ActionId.BackgroundScan;
-        if ((req.Ids.Length > 0 && !mutation && action is not (ActionId.Show or ActionId.Export or ActionId.Renew)) || (req.RefreshCab && !scan) || (req.Manual || req.AcceptEula) && action is not (ActionId.Install or ActionId.Download) || req.Scheduled && action != ActionId.BackgroundScan || (req.Source != null || req.Local || req.Offline || req.Superseded) && !scan && !mutation || req.Cached && action is not (ActionId.List or ActionId.Show or ActionId.AppGraph) || (req.Filter.Length > 0 || Val("--sort") != null || req.Descending || req.Group) && action is not (ActionId.List or ActionId.Search or ActionId.Show or ActionId.PackageStates))
+        if ((req.Ids.Length > 0 && !mutation && action is not (ActionId.Show or ActionId.Export or ActionId.Renew or ActionId.ResourceUrls)) || (req.RefreshCab && !scan) || (req.Manual || req.AcceptEula) && action is not (ActionId.Install or ActionId.Download or ActionId.Renew) || req.Scheduled && action != ActionId.BackgroundScan || (req.Source != null || req.Local || req.Offline || req.Superseded) && !scan && !mutation || req.Cached && action is not (ActionId.List or ActionId.Show or ActionId.AppGraph) || (req.Filter.Length > 0 || Val("--sort") != null || req.Descending || req.Group) && action is not (ActionId.List or ActionId.Search or ActionId.Show or ActionId.PackageStates))
             throw new ArgumentException("An option does not apply to this command.");
         return Make(req);
     }

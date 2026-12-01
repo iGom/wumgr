@@ -155,7 +155,7 @@ public sealed class UpdateManager
     }, token, machineMutation: options.OfflineCab);
 
     public Task<OperationResult> ExecuteAsync(UpdateAction action, IEnumerable<UpdateIdentity?> selection,
-        IProgress<UpdateProgress>? progress = null, CancellationToken token = default, bool acceptEula = false, bool nonInteractive = false)
+        IProgress<UpdateProgress>? progress = null, CancellationToken token = default, bool acceptEula = false, bool nonInteractive = false, bool forceDownload = false)
     {
         var keys = selection.Distinct().ToArray();
         return gate.Run(async () =>
@@ -187,7 +187,7 @@ public sealed class UpdateManager
                         continue;
                     }
                     OperationResult result;
-                    try { result = native.Change(action, group, progress, token, acceptEula, nonInteractive); }
+                    try { result = native.Change(action, group, progress, token, acceptEula, nonInteractive, forceDownload); }
                     catch (Exception e)
                     {
                         result = OperationResult.Error(e) with { Items = [.. group.Select(o =>

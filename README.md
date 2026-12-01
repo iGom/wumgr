@@ -15,14 +15,14 @@ This branch builds the x64 terminal edition for Windows 11 24H2 / LTSC 2024 and 
 .\app\wumgr.exe apps search --local --product-id 9MWPM2CQNLHN --json
 ```
 
-[Commands and keyboard controls](build/stage-06/CLI.md) · [Stage 07 scopes, package states and owner procedure](build/stage-07/MANUAL.md) · [Build checkpoints and binaries](RESUME.md) · [Compatibility and measured results](COMPATIBILITY.md)
+[Stage 08 commands, export and owner kit](build/stage-08/MANUAL.md) · [Commands and keyboard controls](build/stage-06/CLI.md) · [Stage 07 scopes, package states and owner procedure](build/stage-07/MANUAL.md) · [Build checkpoints and binaries](RESUME.md) · [Compatibility and measured results](COMPATIBILITY.md)
 
-GitHub Actions publishes the self-contained win-x64 kit and a small verification report. The report records the source commit, SHA-256 of the inner ZIP, file manifest, ZIP CRC checks and static PE inspection. [Corrected Stage 07 kit](https://github.com/iGom/wumgr/actions/runs/46539215078/artifacts/15435795912) · [CI verification](https://github.com/iGom/wumgr/actions/runs/46539215078) · [Owner results and current status](RESUME.md#stage-07--user-context-and-search-scopes)
+GitHub Actions publishes the self-contained win-x64 kit and a small verification report. The report records the source commit, SHA-256 of the inner ZIP, file manifest, ZIP CRC checks and static PE inspection. [Stage 08 workflow](https://github.com/iGom/wumgr/actions/workflows/stage-08-windows.yml) · [Checkpoints and owner results](RESUME.md)
 
 To build the same kit locally, run the following from the repository root with PowerShell 7, .NET SDK 11.0.100 and Python 3.11 or later on Windows x64.
 
 ```powershell
-.\build\stage-07\Build.ps1 -OutputDirectory artifacts/stage-07-token-fix
+.\build\stage-08\Build.ps1 -OutputDirectory artifacts/stage-08
 ```
 
 ## Original WuMgr

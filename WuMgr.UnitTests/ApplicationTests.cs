@@ -185,7 +185,7 @@ internal static class ApplicationTests
             var graph=(CatalogReport)Read(ActionId.AppGraph).Data!;
             var detail=JsonSerializer.SerializeToElement(Read(ActionId.Show,graph.Roots.Single()).Data,OutputFormat.Json);
             Check(detail.GetProperty("relations").GetArrayLength()==1 && graph.Nodes.Length==2);
-            Check(ManagementSession.Check(Parse("download",graph.Roots.Single()))?.Code=="stage08");
+            Check(ManagementSession.Check(Parse("download",graph.Roots.Single())) == null);
         }));
     }
 }
