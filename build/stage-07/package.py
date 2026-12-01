@@ -17,7 +17,11 @@ def write_json(path, data):
 
 
 def package(output, source, sdk, stage=7):
-    profile, kit_name = ('stage08-payloads', 'WuMgr-Stage08-win-x64') if stage == 8 else ('stage07-token-access', 'WuMgr-Stage07-token-fix-win-x64')
+    profile, kit_name = {
+        7: ('stage07-token-access', 'WuMgr-Stage07-token-fix-win-x64'),
+        8: ('stage08-payloads', 'WuMgr-Stage08-win-x64'),
+        9: ('stage09-policies', 'WuMgr-Stage09-win-x64'),
+    }[stage]
     kit, evidence = output / "kit", output / "evidence"
     manifest_file = kit / "build.json"
     if manifest_file.exists():
@@ -55,7 +59,7 @@ def package(output, source, sdk, stage=7):
     report = dict(source=source, package=archive.name, packageSha256=package_hash, packageBytes=archive.stat().st_size,
                   payloadFiles=len(hashes), zipEntriesVerified=len(entries), crc="PASS", manifestComparison="PASS",
                   staticPE=[p["file"] for p in pe], unitTests=units, sdk=sdk,
-                  identityFilesSha256={name: hashes[name] for name in (("app/wumgr.exe", "app/wumgr.dll", "app/WuMgr.Core.dll", "app/WuMgr.Tui.dll") if stage == 8 else ("app/wumgr.exe", "app/wumgr.dll", "app/WuMgr.Core.dll"))},
+                  identityFilesSha256={name: hashes[name] for name in (("app/wumgr.exe", "app/wumgr.dll", "app/WuMgr.Core.dll", "app/WuMgr.Tui.dll") if stage >= 8 else ("app/wumgr.exe", "app/wumgr.dll", "app/WuMgr.Core.dll"))},
                   manual="PENDING_MANUAL_VALIDATION")
     write_json(evidence / "verification.json", report)
     print(json.dumps(report))
@@ -70,6 +74,6 @@ if __name__ == "__main__":
     parser.add_argument("output", type=Path)
     parser.add_argument("source")
     parser.add_argument("sdk")
-    parser.add_argument("--stage", type=int, choices=(7, 8), default=7)
+    parser.add_argument("--stage", type=int, choices=(7, 8, 9), default=7)
     args = parser.parse_args()
     package(args.output, args.source, args.sdk, args.stage)

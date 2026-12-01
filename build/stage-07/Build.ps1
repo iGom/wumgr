@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param([string]$OutputDirectory = 'artifacts/stage-07', [ValidateSet(7,8)][int]$Stage = 7)
+param([string]$OutputDirectory = 'artifacts/stage-07', [ValidateSet(7,8,9)][int]$Stage = 7)
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 Push-Location $root
@@ -17,7 +17,7 @@ try {
         }
     }
     $stageFolder = Join-Path $root ('build/stage-{0:d2}' -f $Stage)
-    $ownerScripts = if ($Stage -eq 8) { @('Invoke-Validation.ps1','Read-PackageReference.ps1') } else { @('Invoke-ContextValidation.ps1') }
+    $ownerScripts = if ($Stage -eq 9) { @('Invoke-PolicyValidation.ps1') } elseif ($Stage -eq 8) { @('Invoke-Validation.ps1','Read-PackageReference.ps1') } else { @('Invoke-ContextValidation.ps1') }
     foreach ($name in $ownerScripts) {
         $tokens = $null
         $syntax = $null

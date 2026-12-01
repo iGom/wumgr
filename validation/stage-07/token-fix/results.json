@@ -76,5 +76,18 @@
     "Default token elevation type preserves independent elevation and enabled membership flags"
   ],
   "ownerProcedure": "../../../build/stage-07/MANUAL.md",
-  "ownerEvidence": "owner-26300.10075/summary.json"
+  "ownerEvidence": "owner-26300.10075/summary.json",
+  "followUp": {
+    "source": "506a0492dfe051e2fdb18898f2a5437ee10497b1",
+    "build": "26300.10075",
+    "focus07": {
+      "PASS": 4,
+      "FAIL": 1
+    },
+    "rendering": {
+      "PASS": 2
+    },
+    "remainingFailure": "Administrator reference provisioning (DISM class not registered; Windows PowerShell 5.1 exit 1 with no JSON).",
+    "evidence": "../../stage-08/owner-26300.10075/summary.json"
+  }
 }

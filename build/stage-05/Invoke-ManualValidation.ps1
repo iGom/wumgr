@@ -82,7 +82,7 @@ Probe '14-service-read' (@('service','status')+$flags) 0 {param($d) $d.data.serv
 Probe '15-overview' (@('overview','--cached')+$flags) 0 {param($d) @($d.data | Where-Object id -eq 'user').Count -eq 1}
 @('navigation-resize','filter-sort-select','details-copy','confirmation-cancel','refresh-progress','exit-terminal') | ForEach-Object {
     [pscustomobject]@{case=$_;result='PENDING_MANUAL_VALIDATION';observation=''}
-} | Export-Csv (Join-Path $out 'tui.csv') -NoTypeInformation -Encoding utf8NoBOM
+} | Export-Csv (Join-Path $out 'tui.csv') -Encoding utf8NoBOM
 if ($WithTui) {
     $previous = $env:WUMGR_WORKSPACE
     try {

@@ -1,77 +1,132 @@
+using System.Runtime.InteropServices;
+using Microsoft.Win32;
+
 namespace WuMgr.Core.Management;
+
 internal static class PolicyControls
 {
-    internal static readonly IReadOnlyDictionary<string, string[]> Choices = new Dictionary<string, string[]>
+    internal static bool Handles(ActionId action) => action is ActionId.PolicyRead or ActionId.PolicyHistory or ActionId.SetPolicy or ActionId.RestorePolicy or ActionId.EnableService or ActionId.DisableService;
+    internal static Reply? Check(Request r)
     {
-        ["au"] = ["default", "disabled", "notify", "download", "scheduled", "managed"],
-        ["drivers"] = ["default", "allow", "exclude"],
-        ["store"] = ["default", "disable"],
-        ["hide-page"] = ["default", "hide"],
-        ["block-ms"] = ["default", "block"],
-        ["disable-au-services"] = ["enable", "disable"]
+        if (r.Action is ActionId.SetPolicy or ActionId.PolicyRead && PolicyCatalog.Validate(r.Name,r.Value,r.Family,r.Action == ActionId.PolicyRead) is {} error)
+            return Reply.Invalid(error);
+        if (r.Family != null && r.Action is not (ActionId.SetPolicy or ActionId.PolicyRead)) return Reply.Invalid("--pfn applies to the family policy.");
+        if (r.Action == ActionId.RestorePolicy && !Guid.TryParseExact(r.Name,"D",out _))
+            return Reply.Invalid("Supply the full change GUID from policies history.");
+        if (r.Action is ActionId.PolicyHistory or ActionId.RestorePolicy && r.Family != null)
+            return Reply.Invalid("This command takes a journal ID or no arguments.");
+        return null;
+    }
+    internal static Reply Error(Exception e) => e switch
+    {
+        System.Security.SecurityException => new(3,"access_denied",e.Message,new { hResult = $"0x{e.HResult:X8}" }),
+        KeyNotFoundException or NotSupportedException => Reply.Unavailable("provider_unavailable",e.Message),
+        COMException { HResult: unchecked((int)0x80041003) } => new(3,"access_denied",e.Message,new { hResult = "0x80041003" }),
+        COMException { HResult: unchecked((int)0x80041010) or unchecked((int)0x8004100E) or unchecked((int)0x80041002) or unchecked((int)0x80040154) } =>
+            new(4,"provider_unavailable",e.Message,new { hResult = $"0x{e.HResult:X8}" }),
+        _ => Reply.Error(e)
     };
+
     internal static IReadOnlyList<ViewRow> Read()
     {
-        var au = GPO.GetAU(out var day, out var hour);
-        ViewRow[] rows = [new("au", "Automatic updates", au == GPO.AUOptions.Scheduled ? $"{au} day={day} hour={hour}" : au.ToString()), new("drivers", "Driver updates", GPO.GetDriverAU() switch
+        return PolicyCatalog.Choices.Select(pair =>
         {
-            0 => "exclude",
-            1 => "allow",
-            _ => "default"
-        }), new("store", "Store AutoDownload", GPO.GetStoreAU() ? "disable" : "default"), new("hide-page", "Windows Update settings page", GPO.IsUpdatePageHidden() ? "hide" : "default"), new("block-ms", "Microsoft update endpoints", GPO.GetBlockMS() switch
-        {
-            1 => "block",
-            0 => "default",
-            _ => "mixed"
-        }), new("disable-au-services", "Legacy AU service controls", GPO.GetDisableAU() ? "disable" : "enable")];
-        return rows.Select(r => r with { Kind = string.Join(" | ", Choices[r.Id]) + (r.Id == "au" ? " | scheduled/DAY/HOUR" : "") }).ToArray();
+            var label = pair.Key switch { "store" => "Automatic Store/DCAT updates", "pfn" => "Device DoNotUpdate by package family",
+                "au" => "Automatic Windows Update", "wu-service" => "Windows Update service", "wsus" => "WSUS source",
+                "drivers" => "Driver updates", "block-ms" => "Microsoft update endpoints", "disable-au-services" => "Update orchestration services",
+                _ => "Windows Update settings page" };
+            string state = "Choose a PFN";
+            if (pair.Key != "pfn")
+                try
+                {
+                    var fields = PolicyCatalog.Settings(pair.Key,null,null);
+                    state = string.Join(", ",fields.Select(s =>
+                    {
+                        PolicyValue value;
+                        if (s.Target.Provider == "SCM")
+                        {
+                            using var service = new System.ServiceProcess.ServiceController(s.Target.Path);
+                            return s.Target.Path + "." + s.Target.Name + "=" + (s.Target.Name == "StartType" ? service.StartType.ToString() : service.Status.ToString());
+                        }
+                        value = NativePolicies.Projected(s.Target);
+                        return s.Target.Name + "=" + (value.Data ?? "unconfigured");
+                    }));
+                }
+                catch (Exception e) { state = Error(e).Code + ": " + e.Message; }
+            return new ViewRow(pair.Key,label,state,string.Join(" | ",pair.Value) + (pair.Key == "au" ? " | scheduled/DAY/HOUR" : ""),
+                pair.Key == "pfn" ? "Device CSP" : pair.Key is "wu-service" or "disable-au-services" ? "SCM" : "HKLM policy projection");
+        }).ToArray();
     }
 
-    internal static string? Validate(string? name, string? value)
+    internal static Reply Execute(Request request, SessionIdentity context, string workspace, bool dry, CancellationToken token)
     {
-        if (name == null || !Choices.TryGetValue(name, out var values) || value == null)
-            return "Choose a named policy and a value.";
-        if (name == "au" && value.StartsWith("scheduled/", StringComparison.Ordinal))
+        var r = request.Action is ActionId.EnableService or ActionId.DisableService ?
+            new Request(ActionId.SetPolicy,Section.Policies) { Name = "wu-service", Value = request.Action == ActionId.EnableService ? "enable" : "disable", Confirmed = request.Confirmed } : request;
+        bool mutate = r.Action is ActionId.SetPolicy or ActionId.RestorePolicy;
+        if (mutate && !dry && !r.Confirmed) return new(2,"confirmation_required","Confirm the policy change or rollback.");
+        // Keep GPEdit and WMI in one STA, including the thread-affine global mutation lease.
+        Reply? result = null;
+        void Work()
         {
-            var parts = value.Split('/');
-            return parts.Length == 3 && int.TryParse(parts[1], out int day) && day is >= 0 and <= 7 && int.TryParse(parts[2], out int hour) && hour is >= 0 and <= 23 ? null : "Use scheduled/DAY/HOUR (0–7 and 0–23).";
-        }
-
-        return values.Contains(value) ? null : "Accepted values: " + string.Join(", ", values);
-    }
-
-    internal static OperationResult Apply(string name, string value)
-    {
-        var error = Validate(name, value);
-        if (error != null)
-            throw new ArgumentException(error);
-        if (name == "au")
-        {
-            var p = value.Split('/');
-            var au = p[0] switch
+            try
             {
-                "default" => GPO.AUOptions.Default,
-                "disabled" => GPO.AUOptions.Disabled,
-                "notify" => GPO.AUOptions.Notification,
-                "download" => GPO.AUOptions.Download,
-                "managed" => GPO.AUOptions.ManagedByAdmin,
-                _ => GPO.AUOptions.Scheduled
-            };
-            return GPO.ConfigAU(au, p.Length == 3 ? int.Parse(p[1]) : -1, p.Length == 3 ? int.Parse(p[2]) : -1);
+                using var native = new NativePolicies(context,workspace,token,dry);
+                var journal = new MachinePolicyJournal();
+                var tx = new PolicyTransaction(native,journal);
+                Reply Run()
+                {
+                    token.ThrowIfCancellationRequested();
+                    if (r.Action == ActionId.PolicyHistory) return Reply.Ok(journal.List(),"Machine policy history");
+                    var record = r.Action == ActionId.RestorePolicy ? journal.Get(Guid.Parse(r.Name!)) : null;
+                    string name = record?.Policy ?? r.Name!;
+                    if (name == "pfn" && context.ActorSid != "S-1-5-18")
+                        return new(3,"system_required","The device CSP requires the LocalSystem token.",new { address = PolicyBridge.Address(record?.Family ?? r.Family!), scope = "Device" });
+                    if (mutate && !dry && !context.Administrator) return new(3,"elevation_required","Machine policy changes require an active administrator token.");
+                    if (record != null)
+                    {
+                        if (record.Policy == "revision" && record.ActorSid != context.ActorSid)
+                            return new(3,"context_mismatch","Restore the WUA revision from the original account.");
+                        bool valid = name == "revision" ? record.Steps.Length == 1 && record.Steps[0].Target is { Provider: "WUA", Name: "IsHidden" } target &&
+                            OfferKey.TryRead(target.Path,out var key) && key.UserSid == record.ActorSid :
+                            PolicyCatalog.Validate(name,null,record.Family,read:true) == null && record.Steps.All(s => PolicyCatalog.Settings(name,null,record.Family).Any(allowed => allowed.Target == s.Target));
+                        if (!valid) return Reply.Invalid("The journal contains a target outside its recorded policy.");
+                        if (name == "revision" && dry && OfferKey.TryRead(record.Steps[0].Target.Path,out var cab) && cab.Service.StartsWith("cab-",StringComparison.Ordinal))
+                        {
+                            if (context.DifferentAccount && cab.Scope != "MachineOnly") return new(3,"context_mismatch","Use the original account.");
+                            return Reply.Ok(new { record.Id, recordedSteps = record.Steps, liveReadDeferred = true,
+                                reason = "Confirmed rollback registers the original CAB temporarily and compares the exact current revision before writing." },"CAB rollback plan");
+                        }
+                        return tx.Restore(record,context.ActorSid,dry);
+                    }
+                    var settings = PolicyCatalog.Settings(name,r.Value,r.Family);
+                    if (r.Action == ActionId.PolicyRead)
+                    {
+                        var entries = settings.Select(s => native.Inspect(s.Target)).ToArray();
+                        var required = entries.SelectMany(entry => entry.ProjectedHKLM == null ? new[] { entry.Configured } : new[] { entry.Configured,entry.ProjectedHKLM }).ToArray();
+                        var failed = required.FirstOrDefault(s => s.ExitCode != 0);
+                        var data = new { policy = name, family = r.Family, scope = "Device", entries };
+                        if (failed == null) return Reply.Ok(data,"Native policy readings");
+                        return required.Any(s => s.ExitCode == 0) ? new(5,"partial","Some native policy readings are unavailable.",data) :
+                            new(failed.ExitCode,failed.Status,failed.Message ?? "Policy provider unavailable.",data);
+                    }
+                    if (name == "wu-service" && r.Value == "enable" && native.Read(settings[1].Target) == PolicyValue.Text("Running"))
+                        settings[0] = settings[0] with { Desired = null };
+                    var change = tx.Plan(name,r.Family,context.ActorSid,settings);
+                    if (dry) return Reply.Ok(new { name, r.Family, scope = "Device", requires = name == "pfn" ? "LocalSystem" : "Administrator",
+                        steps = change.Steps, sideEffects = settings[0].Target.Provider switch {
+                            "LocalGPO" => "Save machine Registry.pol and request asynchronous policy refresh.",
+                            "SCM" => "Change only listed service configuration/state via SCM.",
+                            _ => "Update the existing device CSP family leaf; automatic-update effect requires observation." } },"Policy plan");
+                    return tx.Apply(change);
+                }
+                result = mutate && !dry ? OperationGate.WithMutationLease(Run,new Reply(6,"busy","Another mutation is in progress.")) : Run();
+            }
+            catch (Exception e) { result = Error(e); }
         }
-
-        return name switch
-        {
-            "drivers" => GPO.ConfigDriverAU(value switch
-            {
-                "exclude" => 0,
-                "allow" => 1,
-                _ => 2
-            }),
-            "store" => GPO.SetStoreAU(value == "disable"),
-            "hide-page" => GPO.HideUpdatePage(value == "hide"),
-            "block-ms" => GPO.BlockMS(value == "block"),
-            "disable-au-services" => GPO.DisableAU(value == "disable"),
-            _ => throw new ArgumentException("Unknown policy.")};
+        var worker = new Thread(Work) { IsBackground = true };
+        worker.SetApartmentState(ApartmentState.STA);
+        worker.Start();
+        worker.Join();
+        return result!;
     }
 }

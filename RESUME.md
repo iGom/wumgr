@@ -1,6 +1,8 @@
 # WuMgr · punkt wznowienia
 
-**Stage 08 częściowo odebrany na głównym LTSC/ReFS 26300.10075.** [Częściowy odbiór Stage 08](validation/stage-08/owner-26300.10075/README.md). Focus07 zakończony w zakresie obserwacji. Kolejny etap obejmuje polityki Windows Update i aplikacji.
+**Stage 08 częściowo odebrany na głównym LTSC/ReFS 26300.10075.** [Częściowy odbiór Stage 08](validation/stage-08/owner-26300.10075/README.md). Focus07 zakończony w zakresie obserwacji. Checkpoint odbioru Stage 08 to [b8315a7](https://github.com/iGom/wumgr/commit/b8315a7162f1f41e3078a147cd8d4fc286111fc3).
+
+**Stage 09 zaimplementowany na gałęzi `feature/stage-09`.** Stan odbioru na Windows to `PENDING_MANUAL_VALIDATION`. [Procedura właściciela, A/B/A′ i poprawki Stage 08](build/stage-09/MANUAL.md).
 
 **Stage 06 · poprawka po walidacji na 26300.10075, systemowy ReFS. Właściciel potwierdził 13/15 prób i 4/4 TUI dla pierwotnych binariów. Właściciel odebrał trzy poprawione mechanizmy (3/3 PASS na 26300.10075 bez elewacji).**
 
@@ -175,3 +177,9 @@ Następny odbiór obejmuje faktyczny transfer, zaufanie podpisu, odczyt po insta
 | SHA-256 wewnętrznego ZIP | `774010b957ed8d5ce123bd108faebe9de00cbf5dc9362f9e19245231cec1bc4c` |
 | CI Windows x64 | [Przebieg](https://github.com/iGom/wumgr/actions/runs/46622288927) · [Mały raport](https://github.com/iGom/wumgr/actions/runs/46622288927/artifacts/15472728928) · [Zapisany wynik](validation/stage-08/results.json) |
 | Odbiór właściciela | [Częściowy odbiór Stage 08](validation/stage-08/owner-26300.10075/README.md). 5/1/5 w skrypcie i 4/0/2 w obserwacjach. |
+
+## Stage 09 · Policies and Update Management
+
+Polityki urządzenia są dostępne z sekcji Policies oraz przez `policies get|plan|apply|history|restore`. GPO obejmuje Store, AU, harmonogram, sterowniki, WSUS, zewnętrzne endpointy i widoczność strony ustawień. SCM zgłasza uprawnienia każdej usługi. WMI Bridge udostępnia skonfigurowany stan DoNotUpdate jednej rodziny AppStore pod SYSTEM. IsHidden dotyczy SID, źródła, zakresu, ID i rewizji. Dziennik zapisuje zamiar przed operacją i pozwala odtworzyć pierwotny stan po częściowym zapisie. Zmiany obce powodują jawny konflikt. Odczyt skuteczności aktualizacji wymaga pomiarów właściciela w cyklu automatycznym.
+
+W tym samym zestawie jest poprawiony wspólny dialog tekstowy i diagnostyka CopyFromCache z fazą, HRESULT, pierwotnym stanem cache i kontekstem. Po nadejściu logów przypisz wyniki poszczególnym próbom. Zachowaj wcześniejsze PASS i FAIL, w tym historyczną odmowę eksportu i nieudane odniesienie DISM administratora. Aktualny zakres prac kończy się na Stage 09.

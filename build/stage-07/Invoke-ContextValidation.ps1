@@ -192,6 +192,6 @@ Probe 'machine-provisioning' {
 }
 @('TUI-token-and-scope','UAC-same-account','UAC-different-account') | ForEach-Object {
     [pscustomobject]@{name=$_;result='PENDING_MANUAL_VALIDATION';observed=''}
-} | Export-Csv -LiteralPath (Join-Path $out 'interactive.csv') -NoTypeInformation
+} | Export-Csv -LiteralPath (Join-Path $out 'interactive.csv')
 Write-Host "Results: $out"
 if (@($steps | Where-Object result -eq 'FAIL').Count) { exit 1 }

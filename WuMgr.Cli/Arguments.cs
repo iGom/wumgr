@@ -16,7 +16,7 @@ internal static class Arguments
     internal static bool CanPrompt(Invocation call, bool terminal) => terminal && !call.Json && !call.NonInteractive;
 
     internal static StartupMode Route(int count, bool terminal) => count > 0 ? StartupMode.Cli : terminal ? StartupMode.Tui : StartupMode.TerminalRequired;
-    internal static readonly string[] Usage = ["apps urls ID... [--show-urls] | apps download ID... [--force] | apps renew ID... [--show-urls] | apps export ID... --out DIRECTORY | apps install ID...", "apps verify --file PACKAGE | apps deploy --file PACKAGE [--dependency FILE ...]", "verify/deploy/export: --sha256 HEX --size BYTES --block-map XML. Export/verify: --no-network. Mutations: --yes; WUA licence: --accept-eula.", "context | apps registered [--user SID] | apps users [--user SID] | apps provisioned", "updates|drivers|apps search [--scope machine|current|both] | apps graph [--scope machine|current]", "--expect-user SID checks the executing token", "overview | diagnostics | sources list | sources register/remove GUID", "updates|drivers|installed|hidden|history|apps list | search | show ID", "apps list | apps show ID [--raw] | apps graph [--raw] [selector] | apps search [--local] [--category GUID ... | --update-id GUID [--revision N] | --pfn PFN | --product-id ID]", "download|install|uninstall|hide|unhide ID [ID ...] [--id ID] [--manual] [--accept-eula]", "policies list | plan/apply NAME VALUE | restore NAME", "settings get [NAME] | set NAME VALUE | import PATH", "service status|enable|disable | jobs list | schedule daily|weekly|monthly|logon | clear | check", "tools list | run ID | hook OnStart|OnClose | session elevate", "--json --verbose --dry-run --non-interactive --yes --workspace PATH", "--source NAME_OR_GUID --local --cab --refresh-cab --superseded --cached", "--filter TEXT --sort title|date|size|kb|state|kind|source|current|available|category --desc --group", "No arguments open the TUI. A full offer ID includes source/update/revision/scope/SID."];
+    internal static readonly string[] Usage = ["apps urls ID... [--show-urls] | apps download ID... [--force] | apps renew ID... [--show-urls] | apps export ID... --out DIRECTORY | apps install ID...", "apps verify --file PACKAGE | apps deploy --file PACKAGE [--dependency FILE ...]", "verify/deploy/export: --sha256 HEX --size BYTES --block-map XML. Export/verify: --no-network. Mutations: --yes; WUA licence: --accept-eula.", "context | apps registered [--user SID] | apps users [--user SID] | apps provisioned", "updates|drivers|apps search [--scope machine|current|both] | apps graph [--scope machine|current]", "--expect-user SID checks the executing token", "overview | diagnostics | sources list | sources register/remove GUID", "updates|drivers|installed|hidden|history|apps list | search | show ID", "apps list | apps show ID [--raw] | apps graph [--raw] [selector] | apps search [--local] [--category GUID ... | --update-id GUID [--revision N] | --pfn PFN | --product-id ID]", "download|install|uninstall|hide|unhide ID [ID ...] [--id ID] [--manual] [--accept-eula]", "policies list | get NAME | plan/apply NAME VALUE | history | restore JOURNAL-GUID", "policies get pfn --pfn FAMILY | policies plan/apply pfn block|allow --pfn FAMILY", "settings get [NAME] | set NAME VALUE | import PATH", "service status|enable|disable | jobs list | schedule daily|weekly|monthly|logon | clear | check", "tools list | run ID | hook OnStart|OnClose | session elevate", "--json --verbose --dry-run --non-interactive --yes --workspace PATH", "--source NAME_OR_GUID --local --cab --refresh-cab --superseded --cached", "--filter TEXT --sort title|date|size|kb|state|kind|source|current|available|category --desc --group", "No arguments open the TUI. A full offer ID includes source/update/revision/scope/SID."];
     internal static Invocation Parse(string[] args)
     {
         var words = new List<string>();
@@ -252,6 +252,8 @@ internal static class Arguments
                 action = sub switch
                 {
                     "" or "list" => ActionId.List,
+                    "get" => ActionId.PolicyRead,
+                    "history" => ActionId.PolicyHistory,
                     "apply" or "plan" => ActionId.SetPolicy,
                     "restore" => ActionId.RestorePolicy,
                     _ => throw Bad()};
@@ -260,9 +262,9 @@ internal static class Arguments
                 {
                     Arity(2, 2);
                     name = rest[0].ToLowerInvariant();
-                    value = rest[1].ToLowerInvariant();
+                    value = name == "wsus" ? rest[1] : rest[1].ToLowerInvariant();
                 }
-                else if (action == ActionId.RestorePolicy)
+                else if (action is ActionId.RestorePolicy or ActionId.PolicyRead)
                 {
                     Arity(1, 1);
                     name = rest[0];
@@ -350,7 +352,7 @@ internal static class Arguments
         int? revision = Val("--revision") is {} revisionText ? int.TryParse(revisionText, NumberStyles.None,
             CultureInfo.InvariantCulture, out int n) ? n : throw new ArgumentException("Expected a nonnegative revision.") : null;
         var selector = new DcatOptions([.. categories], Val("--update-id") is {} u ? ParseGuid(u) : null,
-            revision, Val("--pfn"), Val("--product-id"));
+            revision, area == Section.Policies ? null : Val("--pfn"), Val("--product-id"));
         var req = new Request(action, area)
         {
             Payload = new() { Force = Has("--force"), ShowUrls = Has("--show-urls"), NoNetwork = Has("--no-network"),
@@ -358,6 +360,7 @@ internal static class Arguments
                 Size = Val("--size") is {} size ? long.TryParse(size, NumberStyles.None, CultureInfo.InvariantCulture, out long bytes) ? bytes :
                     throw new ArgumentException("Expected a nonnegative byte length.") : null,
                 Dependencies = [.. dependencies] },
+            Family = area == Section.Policies ? Val("--pfn") : null,
             Apps = selector,
             Ids = [..ids.Distinct()],
             Name = name,

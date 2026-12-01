@@ -1,5 +1,8 @@
 # Odbiór Stage 07 na LTSC/ReFS
 
+**Późniejszy Focus07 dla źródeł 506a049.** Odczyt pięciu par obu kont uprzywilejowanych i diagnostyka zakresów SYSTEM uzyskały 4 PASS, oba poprawione hosty TUI 2 PASS. Nieudana referencja administratora pozostaje FAIL po błędzie DISM i próbie Windows PowerShell 5.1. Poniższe dane dokumentują wcześniejsze binaria e592922. [Wyniki Focus07 na tym samym LTSC/ReFS](../../../stage-08/owner-26300.10075/README.md)
+
+
 Cztery raporty właściciela z 1 grudnia dotyczą tego samego zestawu `e59292217eeccc1bd221b77d3b886e4cc2502558`. Trzy hashe plików wykonywalnych w każdym raporcie odpowiadają manifestowi CI. [Pomiary poszczególnych prób i hashe wejść](summary.json) · [Uzupełniony CSV właściciela](interactive.csv)
 
 | Token | PASS | FAIL | PENDING_MANUAL_VALIDATION |

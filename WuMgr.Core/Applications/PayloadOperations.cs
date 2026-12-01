@@ -113,22 +113,43 @@ internal static class PayloadOperations
         return fresh ? "new_signed_resource" : same ? "still_valid_same_expiry" : shorter ? "valid_shorter_expiry" : "unconfirmed";
     }
 
-    private static Reply One(Request r, UpdateIdentity key, string workspace, IProgress<UpdateProgress>? progress, CancellationToken token)
+    internal static IUpdate? Exact(UpdateIdentity key, string workspace, IProgress<UpdateProgress>? progress, List<AppIssue> issues, CancellationToken token, out DcatPlan? matched)
     {
-        var id = new RevisionId(key.UpdateId,key.Revision);
+        var snapshot = Snapshot(key,workspace);
+        return Exact(key,snapshot,progress,issues,token,out matched);
+    }
+
+    private static DcatGraph? Snapshot(UpdateIdentity key,string workspace)
+    {
         string folder = Path.Combine(workspace,"Applications",key.UserSid);
         string file = key.Scope == "MachineOnly" ? "dcat.machine.v1.json" : "dcat.v1.json";
-        var snapshot = new AppSnapshotStore<DcatGraph>(folder,file,key.UserSid).Read().Value;
-        var issues = new List<AppIssue>();
+        return new AppSnapshotStore<DcatGraph>(folder,file,key.UserSid).Read().Value;
+    }
+
+    private static IUpdate? Exact(UpdateIdentity key, DcatGraph? snapshot, IProgress<UpdateProgress>? progress, List<AppIssue> issues, CancellationToken token, out DcatPlan? matched)
+    {
+        var id = new RevisionId(key.UpdateId,key.Revision);
         IUpdate? update = null;
-        DcatPlan? matched = null;
+        matched = null;
         foreach (var plan in Plans(key,snapshot))
         {
             progress?.Report(new(1,-1,1,-1,"Resolving " + id.UpdateId));
             if ((update = Resolve(plan,id,issues,token)) != null) { matched = plan; break; }
         }
+        return update;
+    }
+
+    private static Reply One(Request r, UpdateIdentity key, string workspace, IProgress<UpdateProgress>? progress, CancellationToken token)
+    {
+        var id = new RevisionId(key.UpdateId,key.Revision);
+        var issues = new List<AppIssue>();
+        var snapshot = Snapshot(key,workspace);
+        var update = Exact(key,snapshot,progress,issues,token,out var matched);
         if (update == null || matched == null)
-            return Reply.Unavailable("identity_missing","Exact revision absent from this account's local WUA metadata.") with { Data = issues };
+            return issues.Count == 0 ? Reply.Unavailable("identity_missing","Exact revision absent from this account's local WUA metadata.") with { Data = issues }
+                : new(5,"catalog_incomplete","Native searches reported warnings while resolving the revision. Its absence is unconfirmed.",issues);
+        if (r.Action is ActionId.Hide or ActionId.Unhide)
+            return HiddenRevision.Change(update,key,r.Action == ActionId.Hide);
         var before = ReadResources(update,id,r.Action == ActionId.ResourceUrls && r.Payload.ShowUrls,issues);
         bool installed = update.IsInstalled, cached = update.IsDownloaded;
         if (r.Action == ActionId.ResourceUrls)
@@ -146,8 +167,19 @@ internal static class PayloadOperations
         if (r.Action == ActionId.Export)
         {
             token.ThrowIfCancellationRequested();
-            var archive = PackageArchive.Export(key,r.Payload,expected,[..before.Select(x => x.Resource)],
-                directory => update.CopyFromCache(directory,false),token);
+            ArchiveResult archive;
+            try
+            {
+                archive = PackageArchive.Export(key,r.Payload,expected,[..before.Select(x => x.Resource)],
+                    directory => update.CopyFromCache(directory,false),token);
+            }
+            catch (CacheCopyException e)
+            {
+                var nativeError = e.InnerException!;
+                return Reply.Error(nativeError) with { Data = new { phase = "IUpdate.CopyFromCache", hResult = $"0x{nativeError.HResult:X8}",
+                    offer = key, installedBefore = installed, cachedBefore = cached, stagingCreated = true,
+                    destination = Path.GetFullPath(r.Payload.Directory!), toExtractCabFiles = false, resources = before } };
+            }
             return new(issues.Count == 0 ? 0 : 5,issues.Count == 0 ? "ok" : "partial","Verified original cache export.",
                 new { archive, issues, installedBefore = installed, cachedBefore = cached });
         }

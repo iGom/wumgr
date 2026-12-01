@@ -53,7 +53,9 @@ public enum ActionId
     PackageStates,
     VerifyPackage,
     DeployPackage,
-    ResourceUrls
+    ResourceUrls,
+    PolicyRead,
+    PolicyHistory
 }
 
 public sealed record Request(ActionId Action, Section Section = Section.Overview)
@@ -66,6 +68,7 @@ public sealed record Request(ActionId Action, Section Section = Section.Overview
     public DcatOptions Apps { get; init; } = DcatOptions.All;
     public string[] Ids { get; init; } = [];
     public string? Name { get; init; }
+    public string? Family { get; init; }
     public string? Value { get; init; }
     public string? Source { get; init; }
     public bool Local { get; init; }

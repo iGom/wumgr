@@ -10,6 +10,8 @@ internal sealed record ArchiveReceipt(int SchemaVersion, string Offer, DateTimeO
     CacheFile[] CacheFiles, ContentResource[] WuaResources);
 internal sealed record ArchiveResult(string Directory, bool Reused, ArchiveReceipt Receipt, PackageCheck[] VerifiedPayloads);
 
+internal sealed class CacheCopyException(Exception cause) : Exception("IUpdate.CopyFromCache failed.", cause);
+
 internal static class PackageArchive
 {
     // CopyFromCache is injected at the filesystem boundary so publication can be tested without COM.
@@ -26,7 +28,9 @@ internal static class PackageArchive
         {
             Directory.CreateDirectory(ready);
             token.ThrowIfCancellationRequested();
-            copyFromCache(cache);
+            try { copyFromCache(cache); }
+            catch (Exception e) when (e is UnauthorizedAccessException or System.Runtime.InteropServices.COMException or IOException)
+            { throw new CacheCopyException(e); }
             token.ThrowIfCancellationRequested();
             var files = new List<CacheFile>();
             var payloads = new List<string>();

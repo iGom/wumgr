@@ -20,7 +20,7 @@ public sealed record PayloadOptions
 internal static class PayloadCommands
 {
     internal static bool Handles(Request r) => r.Action is ActionId.Export or ActionId.Renew or ActionId.DeployPackage or ActionId.VerifyPackage or ActionId.ResourceUrls ||
-        r.Action is (ActionId.Download or ActionId.Install) && (r.Section == Section.Applications ||
+        r.Action is (ActionId.Download or ActionId.Install or ActionId.Hide or ActionId.Unhide) && (r.Section == Section.Applications ||
             r.Ids.Any(raw => OfferKey.TryRead(raw, out var key) && ApplicationCatalog.Equal(key.Service, ApplicationCatalog.Service)));
 
     internal static Reply? Check(Request r)
@@ -65,6 +65,8 @@ internal static class PayloadCommands
         resolvesLocalWuaMetadata = r.Ids.Length > 0,
         forcesDownload = r.Action == ActionId.Renew || r.Payload.Force,
         transfersPayloads = r.Action is ActionId.Download or ActionId.Renew,
+        writesPolicyJournal = r.Action is ActionId.Hide or ActionId.Unhide,
+        revisionVisibility = r.Action is ActionId.Hide or ActionId.Unhide,
         copiesFromCache = r.Action == ActionId.Export,
         verifiesArchive = r.Action is ActionId.Export or ActionId.VerifyPackage or ActionId.DeployPackage,
         installs = r.Action is ActionId.Install or ActionId.DeployPackage,

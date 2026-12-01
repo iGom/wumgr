@@ -479,7 +479,7 @@ internal sealed partial class ManagerScreen : IDisposable
         {
             Title = title,
             Width = Dim.Percent(86),
-            Height = 6,
+            Height = 9,
             Buttons = [new Button
             {
                 Title = "Cancel"
@@ -494,9 +494,17 @@ internal sealed partial class ManagerScreen : IDisposable
         var input = new TextField
         {
             Text = initial,
-            Width = Dim.Fill()
+            X = 0, Y = 0, Width = Dim.Fill(), Height = 1, CanFocus = true
         };
+        input.SetScheme(window.GetScheme() with
+        {
+            Normal = new(ColorName16.White, ColorName16.Blue),
+            Editable = new(ColorName16.White, ColorName16.Blue),
+            Focus = new(ColorName16.Black, ColorName16.BrightCyan),
+            Active = new(ColorName16.Black, ColorName16.BrightCyan)
+        });
         d.Add(input);
+        d.Initialized += (_, _) => input.SetFocus();
         input.SetFocus();
         app.Run(d);
         return d.Result == 1 ? input.Text : null;
@@ -648,6 +656,13 @@ internal sealed partial class ManagerScreen : IDisposable
         });
     }
 
+    private void FamilyPolicy(string? selected)
+    {
+        if (Input("Package family name", selected ?? "") is not { Length: > 0 } family) return;
+        int i = Choose("Device CSP · " + family, ["Read configured state", "Block automatic updates", "Allow automatic updates"]);
+        if (i >= 0) Apply(new(i == 0 ? ActionId.PolicyRead : ActionId.SetPolicy,Section.Policies) { Name = "pfn", Family = family, Value = i == 0 ? null : i == 1 ? "block" : "allow" });
+    }
+
     private void Actions()
     {
         if (work != null)
@@ -709,6 +724,9 @@ internal sealed partial class ManagerScreen : IDisposable
             Add("Read current CDN resources", () => CatalogAction(ActionId.ResourceUrls));
             Add("Renew CDN resources", () => CatalogAction(ActionId.Renew));
             Add("Export original packages from cache", () => CatalogAction(ActionId.Export));
+            Add("Hide selected WUA revisions", () => CatalogAction(ActionId.Hide));
+            Add("Unhide selected WUA revisions", () => CatalogAction(ActionId.Unhide));
+            Add("Family auto-update policy", () => FamilyPolicy(Current?.Family));
             Add("Install selected cached WUA offers", () => CatalogAction(ActionId.Install));
             Add("Verify a local package", () => LocalPackage(ActionId.VerifyPackage));
             Add("Deploy a verified local package", () => LocalPackage(ActionId.DeployPackage));
@@ -723,13 +741,27 @@ internal sealed partial class ManagerScreen : IDisposable
 
         Add("Executing token and initiating SID", () => Note("Session context", JsonSerializer.Serialize(backend.Context, OutputFormat.Pretty)));
         if (section == Section.Policies)
-            Add("Restore recorded values · Stage 09", () => Apply(new(ActionId.RestorePolicy, section)));
-        if (section == Section.Policies)
+        {
+            Add("Read configured and effective policy", () =>
+            {
+                if (Current?.Id == "pfn") FamilyPolicy(null);
+                else if (Current is {} row) Apply(new(ActionId.PolicyRead,section) { Name = row.Id });
+            });
             Add("Edit selected policy", () =>
             {
-                if (Current is { } row && Input(row.Title + " · " + row.Kind, row.State)is { } v)
-                    Apply(new(ActionId.SetPolicy, section) { Name = row.Id, Value = v });
+                if (Current?.Id == "pfn") FamilyPolicy(null);
+                else if (Current is {} row && Input(row.Title + " · " + row.Kind) is { Length: > 0 } v)
+                    Apply(new(ActionId.SetPolicy,section) { Name = row.Id, Value = v });
             });
+            Add("Device auto-update policy for a PFN", () => FamilyPolicy(null));
+            Add("Policy change history", () => Apply(new(ActionId.PolicyHistory,section)));
+            Add("Restore a recorded change", () => Run(new(ActionId.PolicyHistory,section), reply =>
+            {
+                if (reply.Data is not IReadOnlyList<PolicyChange> history || history.Count == 0) { Note("Policy history",reply.ExitCode == 0 ? "No recorded changes." : reply.Message); return; }
+                int i = Choose("Restore a recorded change",history.Select(h => $"{h.Created:u}  {h.Policy}  {h.Family}  {h.Status}  {h.Id}").ToArray());
+                if (i >= 0) Apply(new(ActionId.RestorePolicy,section) { Name = history[i].Id.ToString("D") });
+            },false));
+        }
         if (section == Section.Settings)
         {
             Add("Edit selected setting", () =>

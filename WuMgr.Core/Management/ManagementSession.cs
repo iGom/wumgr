@@ -28,7 +28,7 @@ public sealed class ManagementSession : IAsyncDisposable
     }
 
     public static bool IsUpdateAction(ActionId action) => action is ActionId.Download or ActionId.Install or ActionId.Uninstall or ActionId.Hide or ActionId.Unhide;
-    public static bool IsChange(Request r) => IsUpdateAction(r.Action) || r.Action is ActionId.Export or ActionId.Renew or ActionId.DeployPackage || r.RefreshCab || r.Action is ActionId.SetPolicy or ActionId.SetSetting or ActionId.ImportSettings or ActionId.RegisterSource or ActionId.RemoveSource or ActionId.EnableService or ActionId.DisableService or ActionId.Schedule or ActionId.CancelSchedule or ActionId.RunTool or ActionId.RunHook or ActionId.Elevate;
+    public static bool IsChange(Request r) => IsUpdateAction(r.Action) || r.Action is ActionId.Export or ActionId.Renew or ActionId.DeployPackage || r.RefreshCab || r.Action is ActionId.SetPolicy or ActionId.RestorePolicy or ActionId.SetSetting or ActionId.ImportSettings or ActionId.RegisterSource or ActionId.RemoveSource or ActionId.EnableService or ActionId.DisableService or ActionId.Schedule or ActionId.CancelSchedule or ActionId.RunTool or ActionId.RunHook or ActionId.Elevate;
     private static bool NeedsAdmin(Request r) => !PayloadCommands.Handles(r) && (r.Action is ActionId.Install or ActionId.Uninstall or ActionId.Hide or ActionId.Unhide or ActionId.RegisterSource or ActionId.RemoveSource or ActionId.SetPolicy or ActionId.EnableService or ActionId.DisableService || (r.Action == ActionId.Download && !r.Manual));
     public static Reply? Check(Request r)
     {
@@ -46,8 +46,8 @@ public sealed class ManagementSession : IAsyncDisposable
             return Reply.Invalid("Choose registered [--user SID], users [--user SID] or provisioned.");
         if (r.Raw && (r.Section != Section.Applications || r.Action is not (ActionId.AppGraph or ActionId.Show)))
             return Reply.Invalid("--raw applies to apps graph and apps show.");
-        if (r.Action == ActionId.RestorePolicy)
-            return Reply.Unavailable("stage09", "Exact restoration of previous managed policy values is scheduled for Stage 09. Existing controls support their documented defaults.");
+        if (r.Family != null && !PolicyControls.Handles(r.Action)) return Reply.Invalid("A policy PFN requires a family policy operation.");
+        if (PolicyControls.Handles(r.Action) && PolicyControls.Check(r) is {} policyError) return policyError;
         if (r.Section == Section.Applications)
         {
             if (r.Raw && r.Action == ActionId.Show && r.Ids.Any(id => id.StartsWith("appx/", StringComparison.Ordinal)))
@@ -80,9 +80,7 @@ public sealed class ManagementSession : IAsyncDisposable
             }
 
             if (keys.Any(k => ApplicationCatalog.Equal(k.Service, ApplicationCatalog.Service)))
-                return r.Action is ActionId.Hide or ActionId.Unhide
-                    ? Reply.Unavailable("stage09", "Per-offer application controls are scheduled for Stage 09.")
-                    : Reply.Invalid("Unsupported application operation.");
+                return Reply.Invalid("Unsupported application operation.");
             if (keys.Select(x => x.Service).Distinct().Count() != 1 || keys.Select(x => x.UserSid).Distinct().Count() != 1 || keys.Select(x => x.Scope).Distinct().Count() != 1)
                 return Reply.Invalid("All selected revisions must use one source and user scope.");
         }
@@ -93,8 +91,6 @@ public sealed class ManagementSession : IAsyncDisposable
             return Reply.Invalid("Show requires exactly one ID.");
         if (r.Action is ActionId.RegisterSource or ActionId.RemoveSource && !Guid.TryParse(r.Name, out _))
             return Reply.Invalid("A service GUID is required.");
-        if (r.Action == ActionId.SetPolicy && PolicyControls.Validate(r.Name, r.Value)is { } error)
-            return Reply.Invalid(error);
         if (r.Action == ActionId.SetSetting)
         {
             try
@@ -138,7 +134,7 @@ public sealed class ManagementSession : IAsyncDisposable
             ActionId.Install => ["Resolve the exact revisions in the caller's context", r.Manual ? "Download all manual payloads" : "Require selected WUA payloads in cache", r.Manual ? "Run the original package installers" : "Install selected revisions"],
             ActionId.Download => ["Resolve the exact revisions", r.Manual ? "Download manual payloads only" : "Download through WUA only"],
             ActionId.Hide or ActionId.Unhide or ActionId.Uninstall => ["Resolve the exact revisions", r.Action.ToString()],
-            ActionId.SetPolicy => ["Write the selected legacy machine policy", "Read configured policy state"],
+            ActionId.SetPolicy or ActionId.RestorePolicy => ["Read native values and journal", "Compare, write and read back each selected value"],
             ActionId.RegisterSource => ["Register the service with WUA and Automatic Updates"],
             ActionId.RemoveSource => ["Remove the WUA service registration"],
             ActionId.Search when r.RefreshCab => ["Download wsusscn2.cab", "Register the offline catalogue and scan"],
@@ -154,6 +150,8 @@ public sealed class ManagementSession : IAsyncDisposable
         var plan = Plan(r);
         if (plan.ExitCode != 0)
             return plan;
+        if (PolicyControls.Handles(r.Action) && r.Action is not (ActionId.PolicyHistory or ActionId.PolicyRead))
+            return PolicyControls.Execute(r,Context,Workspace.Root,true,CancellationToken.None) with { Context = Context };
         var config = r.Section != Section.Applications && r.Action is (ActionId.Search or ActionId.BackgroundScan) ? Workspace.Scan(r) : null;
         return plan with
         {
@@ -227,10 +225,13 @@ public sealed class ManagementSession : IAsyncDisposable
             if (Context.Guard(r) is {} mismatch) return mismatch;
             if (PayloadCommands.Handles(r) && r.Ids.Any(raw => OfferKey.TryRead(raw, out var key) && key.UserSid != Context.ActorSid))
                 return new(3, "context_mismatch", "Use the account that produced the exact offer IDs.");
+            if (PolicyControls.Handles(r.Action))
+                return await Task.Run(() => PolicyControls.Execute(r,Context,Workspace.Root,r.DryRun,token),token).ConfigureAwait(false);
             if (r.DryRun)
                 return Describe(r);
             if (PayloadCommands.Handles(r))
             {
+                if (r.Action is ActionId.Hide or ActionId.Unhide && !Context.Administrator) return new(3,"elevation_required","WUA visibility changes require an active administrator token.");
                 if (IsChange(r) && !r.Confirmed)
                     return new(2, "confirmation_required", "Confirm the complete operation.", Describe(r).Data);
                 return await Task.Run(() => r.Action is ActionId.VerifyPackage or ActionId.ResourceUrls
@@ -281,9 +282,6 @@ public sealed class ManagementSession : IAsyncDisposable
                     }
 
                     return Reply.Ok(updates.Sources.Select(s => new ViewRow(s.Id, s.Name, s.Default ? "default" : "registered", s.Managed ? "managed" : "WUA", s.Id)).ToArray());
-                case ActionId.SetPolicy:
-                    var applied = PolicyControls.Apply(r.Name!, r.Value!);
-                    return Reply.From(applied, new { result = applied, configured = PolicyControls.Read() });
                 case ActionId.SetSetting:
                     Workspace.Set(r.Name!, r.Value!);
                     return Reply.Ok(new { r.Name, r.Value }, "Setting saved");
@@ -304,10 +302,6 @@ public sealed class ManagementSession : IAsyncDisposable
                     var tool = UserTools.Read(Workspace).FirstOrDefault(t => t.Id.Equals(id, StringComparison.OrdinalIgnoreCase));
                     return tool == null ? Reply.Unavailable("unknown_tool", "No configured tool or hook with that name.") : await UserTools.Run(tool, token, r.NonInteractive).ConfigureAwait(false);
                 case ActionId.ServiceStatus:
-                case ActionId.EnableService:
-                case ActionId.DisableService:
-                    if (r.Action != ActionId.ServiceStatus)
-                        UpdateService.SetEnabled(r.Action == ActionId.EnableService);
                     var service = UpdateService.Describe();
                     return Reply.Ok(new { service = "wuauserv", status = service.Status, startMode = service.StartMode });
                 case ActionId.Elevate:

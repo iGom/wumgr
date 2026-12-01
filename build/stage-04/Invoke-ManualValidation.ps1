@@ -56,6 +56,6 @@ try {
     $report.finishedUtc = [DateTime]::UtcNow.ToString('o')
     $report | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $out 'manual.json') -Encoding utf8
     1..15 | ForEach-Object { [PSCustomObject]@{ Case = ('F{0:D2}' -f $_); Status = 'PENDING_MANUAL_VALIDATION'; Observation = '' } } |
-        Export-Csv -NoTypeInformation -Encoding utf8 -LiteralPath (Join-Path $out 'observations.csv')
+        Export-Csv -Encoding utf8 -LiteralPath (Join-Path $out 'observations.csv')
     Write-Host "Results: $out"
 }

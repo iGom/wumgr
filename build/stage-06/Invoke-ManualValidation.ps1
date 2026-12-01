@@ -196,7 +196,7 @@ if ($latest -and $latest.data.roots.Count -gt 0) {
 }
 @('registered-package-details','local-dcat-filter','bundle-graph','catalog-node-details') | ForEach-Object {
     [pscustomobject]@{case=$_;result='PENDING_MANUAL_VALIDATION';observation=''}
-} | Export-Csv (Join-Path $out 'tui.csv') -NoTypeInformation -Encoding utf8NoBOM
+} | Export-Csv (Join-Path $out 'tui.csv') -Encoding utf8NoBOM
 if ($WithTui) {
     $previous = $env:WUMGR_WORKSPACE
     try {

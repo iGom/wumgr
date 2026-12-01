@@ -19,6 +19,7 @@ internal sealed class WuaSession
         return $"{CabServicePrefix}{process.Id}:{process.StartTime.ToUniversalTime().Ticks})";
     }
     private readonly Dictionary<UpdateIdentity,IUpdate> live = [];
+    internal IUpdate? Lookup(UpdateIdentity key) => live.GetValueOrDefault(key);
     internal string ActorSid => sid;
     internal void ResetOffers() => live.Clear();
     private IUpdateService? offline;
@@ -234,8 +235,10 @@ internal sealed class WuaSession
                 if (token.IsCancellationRequested) { rows.Add(new(key, Outcome.Canceled)); continue; }
                 if (action is UpdateAction.Hide or UpdateAction.Unhide)
                 {
-                    u.IsHidden = action == UpdateAction.Hide;
-                    rows.Add(new(key, Outcome.Succeeded));
+                    var visibility = Management.HiddenRevision.Change(u,key,action == UpdateAction.Hide);
+                    var detail = visibility.Data is Management.PolicyChange change ? $"{visibility.Message} Journal {change.Id:D}" : visibility.Message;
+                    rows.Add(new(key,visibility.ExitCode == 0 ? Outcome.Succeeded : Outcome.Failed,
+                        (visibility.Data as Management.PolicyChange)?.Steps.FirstOrDefault()?.HResult,detail));
                     continue;
                 }
                 if (!u.EulaAccepted)

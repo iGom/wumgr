@@ -162,7 +162,9 @@ if ($Focus07) {
     function Transfer([string]$Verb,[bool]$Forced) {
         $words=@('apps',$Verb,$ContentId,'--yes')+$terms
         if ($Verb -eq 'download' -and $Forced) { $words+='--force' }
-        $r=Run-Wu "$Verb-$Forced" $words @(0,5)
+        $r=Run-Wu "$Verb-$Forced" $words @(0,4,5)
+        if ($r.code -eq 'identity_missing') { Pending 'Selected revision unavailable before native transfer.' }
+        Check ($r.exitCode -ne 4) $r.message
         $item=Item $r $ContentId
         $d=$item.data
         Check ($d.native.item -eq 'orcSucceeded' -and $d.native.overall -eq 'orcSucceeded' -and $d.native.itemHResult -ge 0 -and $d.native.overallHResult -ge 0 -and
@@ -193,7 +195,9 @@ if ($Focus07) {
     }
     if ($Export) {
         Probe '08-cache-export' {
-            $r=Run-Wu 'cache-export' (@('apps','export',$ContentId,'--out',$ArchiveDirectory,'--no-network','--yes')+$refs)
+            $r=Run-Wu 'cache-export' (@('apps','export',$ContentId,'--out',$ArchiveDirectory,'--no-network','--yes')+$refs) @(0,4)
+            if ($r.code -eq 'identity_missing') { Pending 'Selected revision unavailable before CopyFromCache.' }
+            Check ($r.exitCode -eq 0) $r.message
             $archive=(Item $r $ContentId).data.archive
             Check ((Test-Path -LiteralPath (Join-Path $archive.directory 'archive.v1.json')) -and @($archive.verifiedPayloads).Count -gt 0) 'Published archive missing.'
             foreach ($p in $archive.verifiedPayloads) {
@@ -240,6 +244,6 @@ if ($Focus07) {
 $observations=if ($Focus07) { @('07-elevated-windows-terminal-readability','07-fallback-console-readability') } else {
     @('08-tui-leaf-selection-and-operations','08-interrupt-and-retry','08-existing-archive-retry','08-mixed-item-result','08-rejected-install-dependency','08-volume-service-and-concurrent-operation') }
 $observations | ForEach-Object { [ordered]@{name=$_;result='PENDING_MANUAL_VALIDATION';observed=''} | ForEach-Object { [pscustomobject]$_ } } |
-    Export-Csv -NoTypeInformation -LiteralPath (Join-Path $out 'observations.csv')
+    Export-Csv -LiteralPath (Join-Path $out 'observations.csv')
 Write-Host "Results: $out"
 if (@($steps | Where-Object result -eq 'FAIL').Count) { exit 1 }

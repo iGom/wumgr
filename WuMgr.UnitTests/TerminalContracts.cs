@@ -100,7 +100,7 @@ internal static class TerminalContracts
             var r = Parse("policies", "plan", "au", "scheduled/7/23");
             Check(r.DryRun && ManagementSession.Check(r) == null && Invalid("policies", "apply", "au", "scheduled/8/24") && Invalid("settings", "set", "idle-minutes", "-1") && Invalid("settings", "set", "cab-url", "file:///test"));
         });
-        yield return Case("Application inventory is available, export requires DCAT and policy restoration stays deferred", () => Check(ManagementSession.Check(Parse("apps", "list")) == null && ManagementSession.Check(Parse("export", Key))?.Code == "invalid_arguments" && ManagementSession.Check(Parse("policies", "restore", "store"))?.Code == "stage09"));
+        yield return Case("Application inventory is available, export requires DCAT and restoration requires a journal GUID", () => Check(ManagementSession.Check(Parse("apps", "list")) == null && ManagementSession.Check(Parse("export", Key))?.Code == "invalid_arguments" && ManagementSession.Check(Parse("policies", "restore", "store"))?.Code == "invalid_arguments"));
         yield return Case("History identities preserve repeated events and saved rows cannot become live selections", () =>
         {
             var h = new MsUpdate

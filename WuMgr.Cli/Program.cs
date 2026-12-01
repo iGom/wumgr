@@ -50,7 +50,9 @@ internal static class Program
             return Write(new(3, "interactive_elevation_required", "Request elevation from an interactive terminal."), invocation.Json);
         if (!req.DryRun && ManagementSession.IsChange(req) && !req.Confirmed && canPrompt)
         {
-            Console.Error.WriteLine(JsonSerializer.Serialize(session.Describe(req).Data, OutputFormat.Pretty));
+            var plan = session.Describe(req);
+            if (plan.ExitCode != 0) return Write(plan,invocation.Json);
+            Console.Error.WriteLine(JsonSerializer.Serialize(plan.Data, OutputFormat.Pretty));
             Console.Error.Write("Apply this operation? [y/N] ");
             if (!string.Equals(Console.ReadLine(), "y", StringComparison.OrdinalIgnoreCase))
                 return Write(new(130, "canceled", "Canceled."), invocation.Json);
