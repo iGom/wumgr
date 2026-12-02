@@ -18,3 +18,7 @@ Głównym klientem projektu jest zmodyfikowany Windows 11 IoT Enterprise LTSC 20
 Podstawowym kanałem binariów i zestawów walidacyjnych jest GitHub Actions. Job publikujący zestaw tworzy manifest SHA-256 plików, sprawdza nagłówki i metadane binariów, weryfikuje CRC wpisów gotowego ZIP i publikuje SHA-256 tego ZIP razem z małym raportem. Podaj właścicielowi bezpośredni link Actions do artefaktu, pełny commit źródeł i SHA-256 wewnętrznego pakietu. GitHub raportuje osobny digest zewnętrznego artefaktu.
 
 Podczas odbioru korzystaj z raportu CI, metadanych artefaktu i małych plików diagnostycznych. Pełny artefakt pobierz wyłącznie przy konkretnym problemie technicznym wymagającym jego zawartości. Nie kopiuj pakietów binarnych na czat ani do Library. Nie powtarzaj ukończonych buildów, testów ani kontroli integralności bez technicznego uzasadnienia. Lokalna kompilacja i testy jednostkowe niezależne od Windows pozostają dostępne podczas implementacji.
+
+## Przyrostowe commity i trwałość na GitHubie
+
+Dziel implementację na możliwie niezależne poprawki. Po ukończeniu poprawki lub powiązanej grupy zapisz opisowy commit z identyfikatorami FIX i od razu wypchnij go na bieżącą gałąź. W tym samym checkpoincie aktualizuj RESUME.md o zakres zmian, wykonane testy, pozostałą pracę i blokady. Odczytaj z GitHuba SHA zdalnej gałęzi i potwierdź opublikowany commit. Stosuj wyłącznie aktualizacje fast-forward. Zachowuj opublikowaną historię i zgłaszaj jawnie błędy synchronizacji. Grupuj kosztowne kompilacje i próby Windows zgodnie z zasadami etapu.

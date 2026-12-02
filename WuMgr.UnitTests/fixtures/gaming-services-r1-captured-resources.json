@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "source": {
+    "file": "Pasted text(20261128-140818).txt",
+    "sha256": "090172e99ac27e2da61603ef3c21864bccdb3f3cb162d4e521347757a6ea1e19",
+    "lineStart": 1728,
+    "lineEnd": 1737,
+    "transformation": "Rejoined wrapped URL; replaced P4 signature value only with a nonfunctional sentinel; no live fetch. Delta flag was not present in this capture."
+  },
+  "service": "855e8a7c-ecb4-4ca3-b045-1dfa50104289",
+  "scope": "CurrentUserOnly",
+  "updateId": "cff62ecb-d462-49e8-b855-731da2cd6b0b",
+  "revision": 1,
+  "title": "9MWPM2CQNLHN-Microsoft.GamingServices",
+  "installed": true,
+  "downloaded": true,
+  "bundledCount": 0,
+  "downloadContents": [
+    {
+      "url": "http://tlu.dl.delivery.mp.microsoft.com/filestreamingservice/files/b2b26bce-e375-489a-81dd-76bfd58c0357?P1=1795861226&P2=404&P3=2&P4=fixture-signature-not-valid",
+      "isDeltaCompressedContent": null,
+      "expectedResource": "b2b26bce-e375-489a-81dd-76bfd58c0357",
+      "expectedKind": "AppxBundle",
+      "expectedExpiryUnix": 1795861226
+    },
+    {
+      "url": "http://dl.delivery.mp.microsoft.com/filestreamingservice/files/98a10cef-19fe-4791-b9d0-55a7b3937903",
+      "isDeltaCompressedContent": null,
+      "expectedResource": "98a10cef-19fe-4791-b9d0-55a7b3937903",
+      "expectedKind": "WUBlockMap",
+      "expectedExpiryUnix": null
+    }
+  ],
+  "referenceBytes": {
+    "package": {
+      "name": "b2b26bce-e375-489a-81dd-76bfd58c0357.appxbundle",
+      "length": 205431552,
+      "sha256": "ecc8e19ea572a7b761712262c7e32bad0492c3576814fc6cfa8467257a3a41ab",
+      "sha1": "8d05d6a2c37ac36f05acdf940b0f15bab281c37c"
+    },
+    "externalBlockMap": {
+      "name": "BlockMap.xml",
+      "length": 840682,
+      "sha256": "cbe302079eccfa9c49227ca30abb0b5c99cf2bc39dcd91b807e6d3856baca1d8",
+      "blockSize": 32768,
+      "blockCount": 6270,
+      "digestAlgorithm": "SHA256"
+    }
+  }
+}

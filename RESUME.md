@@ -1,6 +1,11 @@
 # WuMgr · punkt wznowienia
 
-**Bieżący etap: Stage 10, przygotowany do odbioru właściciela.** Gałąź `feature/stage-10` pochodzi z [checkpointu częściowego odbioru Stage 09](https://github.com/iGom/wumgr/commit/bbf1fd738a1c837a0c57616189b9f2d4b9a6d736). Wznowienie obejmuje analizę zwróconych raportów Stage 10, zachowanie historii FAIL i aktualizację macierzy per scenariusz. [Pakiet prób](build/stage-10/MANUAL.md) · [Macierz](build/stage-10/MATRIX.md) · [Odbiór Stage 09](validation/stage-09/owner-26300.10075/README.md)
+**Stage 10 OPEN · remediation r7 na `feature/stage-10`.** Walidacja poprzedniego builda `aee06dd` obejmuje 34 PASS, 4 FAIL i 4 PENDING na 42 przypadki. Raport, 42-wierszowa macierz i historyczny capture R1 mają własny checkpoint. SHA-256 raportu `3c4689a7261826ec709326b4d7133afb74e0c4b49c2d77d415b96ca2be4af569`. Właściciel nadal prowadzi eksperyment `10-effect`. Dla `10-uninstall` wykazał WU 12/0 i MU 17/0 po ResetBase. Oba pozostają PENDING_MANUAL_VALIDATION. [Raport](validation/stage-10/remediation/owner-r7.md) · [Macierz wyników](validation/stage-10/remediation/owner-r7.csv)
+
+### Checkpointy poprawek r7
+
+- Dowody właściciela i wejście testu `13-r1-resource-metadata` zapisane. Pozostałe zadania obejmują FIX-01–15, natywne ustawienia, testy i certyfikację nowego pakietu. Brak pomiarów Windows dla nowego kodu.
+
 
 ## Wcześniejsze checkpointy
 
