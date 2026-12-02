@@ -14,7 +14,7 @@ internal static class RemediationTests
     private const string Sid = "S-1-5-21-1-2-3-1001";
     private static readonly UpdateIdentity Key = new(ApplicationCatalog.Service,ApplicationCatalog.Content.UpdateId,1,Sid,"CurrentUserOnly");
     private static void Check(bool value) { if (!value) throw new InvalidDataException("Unexpected regression result."); }
-    private static (string,Func<Task>) Test(string name,Action run) => (name,() => { run(); return Task.CompletedTask; });
+    private static (string Name,Func<Task> Run) Test(string name,Action run) => (name,() => { run(); return Task.CompletedTask; });
     private static void Temp(Action<string> run)
     {
         var dir = Directory.CreateTempSubdirectory();
@@ -25,7 +25,7 @@ internal static class RemediationTests
         internal List<UpdateProgress> Events = [];
         public void Report(UpdateProgress update) => Events.Add(update);
     }
-    internal static IEnumerable<(string,Func<Task>)> Cases()
+    internal static IEnumerable<(string Name,Func<Task> Run)> Cases()
     {
         yield return Test("13-r1-resource-metadata historical WUA capture through apps urls and snapshot serialization",() => Temp(directory =>
         {
