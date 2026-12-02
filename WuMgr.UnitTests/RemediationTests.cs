@@ -171,6 +171,15 @@ internal static class RemediationTests
             selection.Range(rows[2..],"c",rows[3],true); Check(selection.Anchor=="c" && selection.Count==4);
             var offers=new OfferSelection(); offers.Range(rows,null,rows[0],false); Check(offers.Count==0);
         });
+        yield return Test("DCAT comparison independently controls exact selector, online and superseded flags",() =>
+        {
+            var selector = new DcatOptions([],Key.UpdateId,Key.Revision);
+            var inherited = ApplicationCatalog.Plan(selector,true,false);
+            var exclude = ApplicationCatalog.Plan(selector,true,false,true);
+            Check(inherited.IncludeSuperseded && !exclude.IncludeSuperseded && exclude.Criteria == inherited.Criteria && !exclude.Online);
+            Check(ApplicationCatalog.Plan(DcatOptions.All,false,true).IncludeSuperseded && !ApplicationCatalog.Plan(DcatOptions.All,false,false).IncludeSuperseded);
+            Check(ManagementSession.Check(new(ActionId.Search,Section.Applications){Superseded=true,ExcludeSuperseded=true})?.ExitCode==2);
+        });
         yield return Test("Native JSON settings, workspace translation, KB priorities and tool/hook definitions",() => Temp(dir =>
         {
             var w=new Workspace(dir); w.Set("group","1"); w.Set("language","fixture");

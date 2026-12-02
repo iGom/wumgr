@@ -55,7 +55,7 @@ internal static partial class ApplicationCatalog
     internal static string? FamilyInTitle(string title) =>
         FamilyPattern().IsMatch(title.Trim()) ? title.Trim() : null;
 
-    internal static DcatPlan Plan(DcatOptions options, bool local, bool superseded)
+    internal static DcatPlan Plan(DcatOptions options, bool local, bool superseded, bool excludeSuperseded = false)
     {
         var categories = options.Categories.Distinct().Order().ToArray();
         int selectors = (categories.Length == 0 ? 0 : 1) + (options.UpdateId.HasValue ? 1 : 0) +
@@ -73,7 +73,7 @@ internal static partial class ApplicationCatalog
             : options.UpdateId is Guid id ? $"UpdateID='{id:D}'" :
             "(IsInstalled=0 and DeploymentAction=*) or (IsInstalled=1 and DeploymentAction=*)";
         if (options.Revision is int revision) criteria += " and RevisionNumber=" + revision.ToString(CultureInfo.InvariantCulture);
-        return new(Service, Scope, !local, superseded || options.HasSelector, criteria,
+        return new(Service, Scope, !local, !excludeSuperseded && (superseded || options.HasSelector), criteria,
             options with { Categories = options.Categories.Distinct().Order().ToArray() });
     }
 

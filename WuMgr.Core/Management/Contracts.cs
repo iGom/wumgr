@@ -76,6 +76,7 @@ public sealed record Request(ActionId Action, Section Section = Section.Overview
     public bool Offline { get; init; }
     public bool RefreshCab { get; init; }
     public bool Superseded { get; init; }
+    public bool ExcludeSuperseded { get; init; }
     public bool Manual { get; init; }
     public bool NonInteractive { get; init; }
     public bool AcceptEula { get; init; }

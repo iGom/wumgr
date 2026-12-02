@@ -70,7 +70,7 @@ internal sealed class ApplicationReader(string workspace, string sid, SearchAudi
         }
         if (scanning)
         {
-            var plan = ApplicationCatalog.Plan(r.Apps, r.Local, r.Superseded) with { Scope = Scope };
+            var plan = ApplicationCatalog.Plan(r.Apps,r.Local,r.Superseded,r.ExcludeSuperseded) with { Scope = Scope };
             progress?.Report(new(0,-1,0,-1,plan.Online ? "Searching DCAT online" : "Searching local DCAT metadata"));
             try { graph = NativeCatalog.Search(sid, plan, token, progress); }
             catch (Exception e) when (e is not OperationCanceledException) { return Failed("DCAT", e, plan); }

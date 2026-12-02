@@ -16,7 +16,7 @@ internal static class Arguments
     internal static bool CanPrompt(Invocation call, bool terminal) => terminal && !call.Json && !call.NonInteractive;
 
     internal static StartupMode Route(int count, bool terminal) => count > 0 ? StartupMode.Cli : terminal ? StartupMode.Tui : StartupMode.TerminalRequired;
-    internal static readonly string[] Usage = ["apps urls ID... [--show-urls] | apps download ID... [--force] | apps renew ID... [--show-urls] | apps export ID... --out DIRECTORY | apps install ID...", "apps verify --file PACKAGE | apps deploy --file PACKAGE [--dependency FILE ...]", "verify/deploy/export: --sha256 HEX --size BYTES --block-map XML. Export/verify: --no-network. Mutations: --yes; WUA licence: --accept-eula.", "context | apps registered [--user SID] | apps users [--user SID] | apps provisioned", "updates|drivers|apps search [--scope machine|current|both] | apps graph [--scope machine|current]", "--expect-user SID checks the executing token", "overview | diagnostics | sources list | sources register/remove GUID", "updates|drivers|installed|hidden|history|apps list | search | show ID", "apps list | apps show ID [--raw] | apps graph [--raw] [selector] | apps search [--local] [--category GUID ... | --update-id GUID [--revision N] | --pfn PFN | --product-id ID]", "download|install|uninstall|hide|unhide ID [ID ...] [--id ID] [--manual] [--accept-eula]", "policies list | get NAME | plan/apply NAME VALUE | history | restore JOURNAL-GUID", "policies get pfn --pfn FAMILY | policies plan/apply pfn block|allow --pfn FAMILY", "settings get [NAME] | set NAME VALUE", "service status|enable|disable | jobs list | schedule daily|weekly|monthly|logon | clear | check", "tools list | run ID | hook OnStart|OnClose | session elevate", "--json --verbose --dry-run --non-interactive --yes --workspace PATH", "--source NAME_OR_GUID --local --cab --refresh-cab --superseded --cached", "--filter TEXT --sort title|date|size|kb|state|kind|source|current|available|category --desc --group", "No arguments open the TUI. A full offer ID includes source/update/revision/scope/SID."];
+    internal static readonly string[] Usage = ["apps urls ID... [--show-urls] | apps download ID... [--force] | apps renew ID... [--show-urls] | apps export ID... --out DIRECTORY | apps install ID...", "apps verify --file PACKAGE | apps deploy --file PACKAGE [--dependency FILE ...]", "verify/deploy/export: --sha256 HEX --size BYTES --block-map XML. Export/verify: --no-network. Mutations: --yes; WUA licence: --accept-eula.", "context | apps registered [--user SID] | apps users [--user SID] | apps provisioned", "updates|drivers|apps search [--scope machine|current|both] | apps graph [--scope machine|current]", "--expect-user SID checks the executing token", "overview | diagnostics | sources list | sources register/remove GUID", "updates|drivers|installed|hidden|history|apps list | search | show ID", "apps list | apps show ID [--raw] | apps graph [--raw] [selector] | apps search [--local] [--superseded|--no-superseded] [--category GUID ... | --update-id GUID [--revision N] | --pfn PFN | --product-id ID]", "download|install|uninstall|hide|unhide ID [ID ...] [--id ID] [--manual] [--accept-eula]", "policies list | get NAME | plan/apply NAME VALUE | history | restore JOURNAL-GUID", "policies get pfn --pfn FAMILY | policies plan/apply pfn block|allow --pfn FAMILY", "settings get [NAME] | set NAME VALUE", "service status|enable|disable | jobs list | schedule daily|weekly|monthly|logon | clear | check", "tools list | run ID | hook OnStart|OnClose | session elevate", "--json --verbose --dry-run --non-interactive --yes --workspace PATH", "--source NAME_OR_GUID --local --cab --refresh-cab --superseded --cached", "--filter TEXT --sort title|date|size|kb|state|kind|source|current|available|category --desc --group", "No arguments open the TUI. A full offer ID includes source/update/revision/scope/SID."];
     internal static Invocation Parse(string[] args)
     {
         var words = new List<string>();
@@ -98,6 +98,7 @@ internal static class Arguments
                 case "--local":
                 case "--cab":
                 case "--refresh-cab":
+                case "--no-superseded":
                 case "--superseded":
                 case "--raw":
                 case "--cached":
@@ -330,7 +331,7 @@ internal static class Arguments
             Local = Has("--local"),
             Offline = Has("--cab") || Has("--refresh-cab"),
             RefreshCab = Has("--refresh-cab"),
-            Superseded = Has("--superseded"),
+            Superseded = Has("--superseded"), ExcludeSuperseded = Has("--no-superseded"),
             Cached = Has("--cached"),
             Raw = Has("--raw"),
             Manual = Has("--manual"),

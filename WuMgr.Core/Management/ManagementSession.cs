@@ -32,6 +32,8 @@ public sealed class ManagementSession : IAsyncDisposable
     private static bool NeedsAdmin(Request r) => !PayloadCommands.Handles(r) && (r.Action is ActionId.Install or ActionId.Uninstall or ActionId.Hide or ActionId.Unhide or ActionId.RegisterSource or ActionId.RemoveSource or ActionId.SetPolicy or ActionId.EnableService or ActionId.DisableService || (r.Action == ActionId.Download && !r.Manual));
     public static Reply? Check(Request r)
     {
+        if (r.ExcludeSuperseded && (r.Section != Section.Applications || r.Action != ActionId.Search || r.Superseded))
+            return Reply.Invalid("--no-superseded applies only to a DCAT search and conflicts with --superseded.");
         if (r.ExpectedUser != null && !SessionIdentity.ValidSid(r.ExpectedUser) ||
             r.TargetUser != null && (r.Action != ActionId.PackageStates || !SessionIdentity.ValidSid(r.TargetUser)))
             return Reply.Invalid("Expected a canonical user SID on a supported command.");
@@ -61,7 +63,7 @@ public sealed class ManagementSession : IAsyncDisposable
                 return Reply.Invalid("Application search uses the native DCAT service; --local selects its local WUA metadata.");
             if (r.Action is ActionId.AppGraph or ActionId.Show && (r.Filter.Length != 0 || r.Sort != "title" || r.Descending || r.Group))
                 return Reply.Invalid("Row filters and sorting apply to apps list and apps search.");
-            try { ApplicationCatalog.Plan(r.Apps,r.Local,r.Superseded); }
+            try { ApplicationCatalog.Plan(r.Apps,r.Local,r.Superseded,r.ExcludeSuperseded); }
             catch (UnknownProductException e) { return Reply.Unavailable("product_mapping_unknown", e.Message); }
             catch (ArgumentException e) { return Reply.Invalid(e.Message); }
         }
@@ -124,7 +126,7 @@ public sealed class ManagementSession : IAsyncDisposable
         {
             if (r.Action == ActionId.PackageStates) return Reply.Ok(new { view = r.PackageView, targetUser = r.TargetUser, readsPackageManager = true }, "Plan");
             var scopes = SearchAudiences.Expand(r.Audience, true);
-            var plans = r.Action == ActionId.Search ? scopes.Select(s => ApplicationCatalog.Plan(r.Apps,r.Local,r.Superseded) with { Scope = s.ToString() }).ToArray() : [];
+            var plans = r.Action == ActionId.Search ? scopes.Select(s => ApplicationCatalog.Plan(r.Apps,r.Local,r.Superseded,r.ExcludeSuperseded) with { Scope = s.ToString() }).ToArray() : [];
             var search = plans.Length == 1 ? plans[0] : null;
             return Reply.Ok(new {action = r.Action, section = r.Section, scope = r.Audience?.ToString() ?? ApplicationCatalog.Scope, scopes, search, plans, r.Raw, selector = r.Apps,
                 readsPackages = r.Action == ActionId.List && !r.Cached || plans.Any(p => p.Scope == ApplicationCatalog.Scope), transfersPayloads = false}, "Plan");

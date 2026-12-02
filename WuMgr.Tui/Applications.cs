@@ -72,7 +72,7 @@ internal sealed partial class ManagerScreen
         bool eula = action is ActionId.Download or ActionId.Renew or ActionId.Install &&
             Choose("Required WUA licence terms", ["Do not accept new terms", "Accept terms for these revisions"]) == 1;
         var titles = ids.Distinct(StringComparer.Ordinal).ToDictionary(id=>id,id=>appSelection.Contains(id)
-            ? appSelection.Title(id) : Current?.Id == id ? Current.Title : id,StringComparer.Ordinal);
+            ? appSelection.Title(id) : Current is {} row && row.Id == id ? row.Title : id,StringComparer.Ordinal);
         Apply(new(action,Section.Applications) { Ids = ids, SelectedTitles = titles, Payload = options, AcceptEula = eula });
     }
 
@@ -137,14 +137,9 @@ internal sealed partial class ManagerScreen
                 options = options with { ProductId = product };
                 break;
         }
-        bool superseded = options.HasSelector;
-        if (!superseded)
-        {
-            int include = Choose("Superseded offers", ["Default applicability", "Include potentially superseded"]);
-            if (include < 0) return;
-            superseded = include == 1;
-        }
-        var request = new Request(ActionId.Search, Section.Applications) { Audience = scope, Apps = options, Local = mode == 0, Superseded = superseded };
+        int include = Choose("Superseded offers",["Default for this selector","Include potentially superseded","Exclude potentially superseded"]);
+        if (include < 0) return;
+        var request = new Request(ActionId.Search, Section.Applications) { Audience = scope, Apps = options, Local = mode == 0, Superseded = include == 1, ExcludeSuperseded = include == 2 };
         if (ManagementSession.Check(request) is {} invalid) { Note("Applications", invalid.Message); return; }
         SetAppPage(request);
     }
