@@ -1,8 +1,17 @@
 # WuMgr · punkt wznowienia
 
-**Stage 10 OPEN · remediation r7 na `feature/stage-10`.** Walidacja poprzedniego builda `aee06dd` obejmuje 34 PASS, 4 FAIL i 4 PENDING na 42 przypadki. Raport, 42-wierszowa macierz i historyczny capture R1 mają własny checkpoint. SHA-256 raportu `3c4689a7261826ec709326b4d7133afb74e0c4b49c2d77d415b96ca2be4af569`. Właściciel nadal prowadzi eksperyment `10-effect`. Dla `10-uninstall` wykazał WU 12/0 i MU 17/0 po ResetBase. Oba pozostają PENDING_MANUAL_VALIDATION. [Raport](validation/stage-10/remediation/owner-r7.md) · [Macierz wyników](validation/stage-10/remediation/owner-r7.csv)
+## Stage 10 OPEN · odbiór r3
 
-### Checkpointy poprawek r7
+38 PASS, 2 FAIL, 2 PENDING na 42 scenariusze. Próby Windows wykonał właściciel na `3027874593c854f9be77bb4fbd4a885cc4ac7089`, LTSC/ReFS 26300.10075. Osobny build `8a7fcd4efd6c586c9e5e1f8adaf004ea8a0669e7` ma identyczny kod aplikacji i własną certyfikację CI (107/107). Zaliczono R1 portable, deploy z zależnością, rozpoznanie brakującego frameworka po BlockMap i natywne anulowanie drugiej pozycji. 10-disk zachowuje PASS. Wykonane próby FIX-02–05/11/14/15 są odebrane w zmierzonym zakresie.
+
+Otwarte FAIL: 10-network i 10-notice. PENDING_MANUAL_VALIDATION: 10-uninstall (WU 0/12, MU 0/17 kwalifikujących się) oraz 10-effect (okno A/B/A2 na poprzednim buildzie). Retest bez sieci dopiero po A/B/A2. Eksperyment Reserved Storage po walidacji Stage 10 i oknach CSP. [Raport właściciela](validation/stage-10/remediation/owner-r3.md) · [Stan 42 scenariuszy](validation/stage-10/remediation/owner-r3.csv)
+
+
+**Historyczny punkt wejścia r7 na `feature/stage-10`.** Walidacja poprzedniego builda `aee06dd` obejmuje 34 PASS, 4 FAIL i 4 PENDING na 42 przypadki. Raport, 42-wierszowa macierz i historyczny capture R1 mają własny checkpoint. SHA-256 raportu `3c4689a7261826ec709326b4d7133afb74e0c4b49c2d77d415b96ca2be4af569`. Właściciel nadal prowadzi eksperyment `10-effect`. Dla `10-uninstall` wykazał WU 12/0 i MU 17/0 po ResetBase. Oba pozostają PENDING_MANUAL_VALIDATION. [Raport](validation/stage-10/remediation/owner-r7.md) · [Macierz wyników](validation/stage-10/remediation/owner-r7.csv)
+
+### Checkpointy poprawek r7/r3
+
+- Przyjęto r3. Kolejne grupy: tytuł Resolving i rozpoznanie Power Users, FIX-06–09/12/13/16/17, konfiguracja JSON, połączenie walidatora Defender z CI oraz kontrolowane porównanie zapytań DCAT. Nowe pomiary wymagające Windows zbiera właściciel.
 
 - FIX-01/14 · predykaty dowodów Defendera i regresje dla AV/AS, jawny CreateProcessW z pełną ścieżką EXE, kod Win32 i HRESULT, host diagnostyczny porównujący identyczny whoami.exe. Do wykonania CI i próba właściciela na dwu długościach ścieżek. FIX-04/05/10/11/15 i capture R1 są na 859dcc9.
 

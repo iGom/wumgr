@@ -1,5 +1,12 @@
 # WuMgr · zgodność i procedury weryfikacji
 
+## Stage 10 OPEN · odbiór r3
+
+38 PASS, 2 FAIL, 2 PENDING na 42 scenariusze. Próby Windows wykonał właściciel na `3027874593c854f9be77bb4fbd4a885cc4ac7089`, LTSC/ReFS 26300.10075. Osobny build `8a7fcd4efd6c586c9e5e1f8adaf004ea8a0669e7` ma identyczny kod aplikacji i własną certyfikację CI (107/107). Zaliczono R1 portable, deploy z zależnością, rozpoznanie brakującego frameworka po BlockMap i natywne anulowanie drugiej pozycji. 10-disk zachowuje PASS. Wykonane próby FIX-02–05/11/14/15 są odebrane w zmierzonym zakresie.
+
+Otwarte FAIL: 10-network i 10-notice. PENDING_MANUAL_VALIDATION: 10-uninstall (WU 0/12, MU 0/17 kwalifikujących się) oraz 10-effect (okno A/B/A2 na poprzednim buildzie). Retest bez sieci dopiero po A/B/A2. Eksperyment Reserved Storage po walidacji Stage 10 i oknach CSP. [Raport właściciela](validation/stage-10/remediation/owner-r3.md) · [Stan 42 scenariuszy](validation/stage-10/remediation/owner-r3.csv)
+
+
 **Stan na koniec Stage 01, 29 listopada 2026.** Istnieje udokumentowany udany eksport oryginalnego Gaming Services z DCAT na zmodyfikowanym LTSC z systemowym ReFS i bez aplikacji Store. Osiągnięto go przez WUA COM w sesji użytkownika. Klasycznego WuMgr ani przyszłego EXE nie uruchomiono w ramach tego audytu.
 
 **Pomiar Stage 02.** Oryginalny WuMgr `1.1.2` zbudowano i uruchomiono na runnerze Windows Server 2022 Datacenter x64, build `20348.5870`. Wyniki dotyczą klasycznej aplikacji .NET Framework 4.6.1. Odbiór zmodernizowanej aplikacji opisuje pomiar Stage 03 na głównym kliencie. [Wyniki i artefakty B0–B6](baseline/stage-02/README.md)
