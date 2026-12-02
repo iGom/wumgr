@@ -147,5 +147,24 @@ internal static class RemediationTests
                 (user with {PowerUser=null}).ExportAccess(req)==null && (user with {Administrator=true,InitiatingSid="S-1-5-18"}).ExportAccess(req)?.Code=="context_mismatch");
             Check(user.ExportAccess(req with {Action=ActionId.Download})==null);
         });
+        yield return Test("FIX-16 clipboard serializes all ordered rows, multi-line TSV, JSON, full IDs and values",() =>
+        {
+            ViewRow[] rows=[new("b","hidden","Pending"),new("a","quoted\\t\\\"value\\\"\\nnext","Pending"),new("c","third","Pending")];
+            var selection = new OfferSelection(displayOnly:true); selection.Add(rows[1]); selection.Add(rows[2]);
+            var shown = TableLayout.Sort(rows.Where(r=>r.Id!="b"),"title",true).ToArray();
+            string tsv = TableLayout.Export(Section.History,shown,false);
+            Check(tsv.StartsWith("id\\ttitle") && tsv.Contains("quoted\\t\\\"\\\"value\\\"\\\"\\nnext") && !tsv.Contains("hidden"));
+            using var json = JsonDocument.Parse(TableLayout.Export(Section.History,shown.Where(r=>selection.Contains(r.Id)),true));
+            Check(json.RootElement.EnumerateArray().Select(e=>e.GetProperty("id").GetString()).SequenceEqual(shown.Select(r=>r.Id)) && selection.Count==2);
+        });
+        yield return Test("FIX-17 stable ID anchor, sorted and filtered ranges, additive selection and non-selectable rows",() =>
+        {
+            ViewRow[] rows=[new("a","A",""),new("b","B",""),new("c","C",""),new("d","D","")];
+            var selection=new OfferSelection(displayOnly:true); selection.Toggle(rows[0]);
+            selection.Range(rows,"b",rows[2],false); Check(selection.Ids.ToHashSet().SetEquals(["a","b","c"]));
+            selection.Range(rows.Reverse().ToArray(),"c",rows[1],false); Check(selection.Anchor=="a" && selection.Count==2);
+            selection.Range(rows[2..],"c",rows[3],true); Check(selection.Anchor=="c" && selection.Count==4);
+            var offers=new OfferSelection(); offers.Range(rows,null,rows[0],false); Check(offers.Count==0);
+        });
     }
 }

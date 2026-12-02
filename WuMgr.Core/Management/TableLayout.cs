@@ -59,6 +59,27 @@ public static class TableLayout
         }
         return result;
     }
+    public static string Export(Section section,IEnumerable<ViewRow> ordered,bool json)
+    {
+        string[] fields = ["id",..Columns(section),"source id"];
+        string? Cell(ViewRow row,string key) => key switch
+        {
+            "id" => row.Id, "date" => row.Date?.ToString("O",CultureInfo.InvariantCulture),
+            "source id" => row.Source, _ => Value(row,key)
+        };
+        if (json)
+            return System.Text.Json.JsonSerializer.Serialize(ordered.Select(row => fields.ToDictionary(field=>field,field=>Cell(row,field))),OutputFormat.Pretty);
+        static string Quote(string? value)
+        {
+            if (string.IsNullOrEmpty(value)) return "";
+            const char quote = '"';
+            return value.IndexOfAny(['\t','\r','\n',quote]) < 0 ? value :
+                quote + value.Replace(quote.ToString(),new string(quote,2)) + quote;
+        }
+        return string.Join("\r\n",new[]{string.Join('\t',fields)}.Concat(ordered.Select(row =>
+            string.Join('\t',fields.Select(field=>Quote(Cell(row,field)))))));
+    }
+
     public static IEnumerable<ViewRow> Sort(IEnumerable<ViewRow> rows,string field,bool descending)
     {
         IOrderedEnumerable<ViewRow> Apply<T>(Func<ViewRow,T?> key,IComparer<T?> comparer)

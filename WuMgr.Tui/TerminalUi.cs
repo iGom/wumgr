@@ -70,7 +70,18 @@ internal sealed partial class ManagerScreen : IDisposable
     private readonly Dictionary<Section, IReadOnlyList<ViewRow>> pages = [];
     private readonly OfferSelection selected = new();
     private readonly OfferSelection appSelection = new();
-    private OfferSelection ActiveSelection => section == Section.Applications ? appSelection : selected;
+    private readonly Dictionary<Section,OfferSelection> displaySelections = [];
+    private OfferSelection ActiveSelection
+    {
+        get
+        {
+            if (HasRows) return selected;
+            if (section == Section.Applications && appPage.Action != ActionId.PackageStates) return appSelection;
+            if (!displaySelections.TryGetValue(section,out var view)) displaySelections[section] = view = new(displayOnly:true);
+            return view;
+        }
+    }
+    private ViewRow[] DisplayedRecords() => lines.Select(line => line.Record).OfType<ViewRow>().ToArray();
     private SearchAudience? updateScope;
     private Request appPage = new(ActionId.List, Section.Applications);
     private readonly HashSet<string> rulesApplied = [];
@@ -161,7 +172,20 @@ internal sealed partial class ManagerScreen : IDisposable
                 SetSort(columns[header.Value-1]);
                 mouse.Handled = true;
             }
-            else if (cell is {} hit && hit.Y < lines.Count && lines[hit.Y].Record == null) mouse.Handled = true;
+            else if (cell is {} hit && hit.Y >= 0 && hit.Y < lines.Count)
+            {
+                if (lines[hit.Y].Record is not {} row) { mouse.Handled = true; return; }
+                bool shift = mouse.Flags.HasFlag(MouseFlags.Shift), ctrl = mouse.Flags.HasFlag(MouseFlags.Ctrl);
+                if (shift) ActiveSelection.Range(DisplayedRecords(),Current?.Id,row,ctrl);
+                else if (ctrl) ActiveSelection.Toggle(row);
+                else ActiveSelection.AnchorAt(row);
+                if (ctrl || shift)
+                {
+                    table.SetSelection(1,hit.Y,false);
+                    Render();
+                    mouse.Handled = true;
+                }
+            }
         };
         table.Style.ShowVerticalCellLines = false;
         table.Style.ShowVerticalHeaderLines = false;
@@ -334,7 +358,7 @@ internal sealed partial class ManagerScreen : IDisposable
 
     private void Toggle()
     {
-        if (Current is not {} row || !OfferSelection.CanSelect(row))
+        if (Current is not {} row || !ActiveSelection.Eligible(row))
             return;
         ActiveSelection.Toggle(row);
         Render();
@@ -345,7 +369,7 @@ internal sealed partial class ManagerScreen : IDisposable
         if (closing || app.TopRunnable != window)
             return;
         if (key == Key.F1)
-            Note("Keyboard", "Tab / Shift+Tab: move focus\nF2: sections    Ctrl+F: filter    F3: sort and direction    Ctrl+G: group by category\nSpace: select one    Ctrl+A: select visible    Ctrl+D: clear selection\nEnter: full package or policy details    Ctrl+C: copy record ID\nF4: choose source or application query    F5: refresh this section    F6: operations\nF8: last result and log    F9: cancel    F10: quit");
+            Note("Keyboard", "Tab / Shift+Tab: move focus\nF2: sections    Ctrl+F: filter    F3 or click a header: sort    Ctrl+G: choose grouping\nShift+click / Shift+Up/Down: range    Ctrl+Shift+click: add range    Ctrl+click / Space: toggle    Ctrl+A: select visible    Ctrl+D: clear selection\nEnter: full package or policy details    Ctrl+C: copy record ID\nF4: choose source or application query    F5: refresh this section    F6: operations\nF7: copy filtered or selected records (TSV/JSON)    F8: last result and log    F9: cancel    F10: quit");
         else if (key == Key.F2)
         {
             int i = Choose("Sections", Sections.Select(s => SectionName(s.Id, s.Name)).ToArray());
@@ -368,12 +392,20 @@ internal sealed partial class ManagerScreen : IDisposable
             int i = Choose("Group records",groups);
             if (i >= 0) { groupFields[section] = i == 0 ? null : groups[i]; Render(); }
         }
-        else if (table.HasFocus && (key == Key.CursorUp || key == Key.CursorDown) && table.Value?.SelectedCell.Y is int y)
+        else if (table.HasFocus && (key == Key.CursorUp || key == Key.CursorDown || key == Key.CursorUp.WithShift ||
+            key == Key.CursorDown.WithShift) && table.Value?.SelectedCell.Y is int y)
         {
-            int delta = key == Key.CursorDown ? 1 : -1;
+            bool shift = key == Key.CursorDown.WithShift || key == Key.CursorUp.WithShift;
+            int delta = key == Key.CursorDown || key == Key.CursorDown.WithShift ? 1 : -1;
             int next = y+delta;
             while (next >= 0 && next < lines.Count && lines[next].Record == null) next += delta;
-            if (next >= 0 && next < lines.Count) table.SetSelection(1,next,false);
+            if (next >= 0 && next < lines.Count && lines[next].Record is {} target)
+            {
+                if (shift) ActiveSelection.Range(DisplayedRecords(),Current?.Id,target,false);
+                else ActiveSelection.AnchorAt(target);
+                table.SetSelection(1,next,false);
+                if (shift) Render();
+            }
         }
         else if (key == Key.F4 && section == Section.Applications)
             ChooseCatalogSearch();
@@ -383,6 +415,7 @@ internal sealed partial class ManagerScreen : IDisposable
             Load(true);
         else if (key == Key.F6)
             Actions();
+        else if (key == Key.F7) CopyTable();
         else if (key == Key.F8)
             Note("Last operation", (lastResult == null ? "No operation yet" : JsonSerializer.Serialize(lastResult, OutputFormat.Pretty)) + "\n\n" + string.Join('\n', AppLog.GetLog().TakeLast(30)));
         else if (key == Key.F9)
@@ -401,7 +434,7 @@ internal sealed partial class ManagerScreen : IDisposable
             Toggle();
         else if (key == Key.A.WithCtrl && table.HasFocus)
         {
-            foreach (var r in visible.Where(OfferSelection.CanSelect))
+            foreach (var r in visible.Where(ActiveSelection.Eligible))
                 ActiveSelection.Add(r);
             Render();
         }
@@ -425,12 +458,27 @@ internal sealed partial class ManagerScreen : IDisposable
         key.Handled = true;
     }
 
+    private void CopyTable()
+    {
+        int scope = Choose("Copy records",["Filtered table (all rows)","Selected records in this section"]);
+        if (scope < 0) return;
+        int format = Choose("Clipboard format",["TSV with headers","JSON"]);
+        if (format < 0) return;
+        var rows = DisplayedRecords();
+        if (scope == 1)
+        {
+            var group = groupFields.TryGetValue(section,out var g) ? g : grouped ? TableLayout.Groups(section).FirstOrDefault() : null;
+            rows = TableLayout.Lines(TableLayout.Sort((pages.GetValueOrDefault(section) ?? []).Where(row=>ActiveSelection.Contains(row.Id)),sort,descending),group)
+                .Select(line=>line.Record).OfType<ViewRow>().ToArray();
+        }
+        Copy(TableLayout.Export(section,rows,format==1));
+    }
+
     private void Copy(string value)
     {
         try
         {
-            app.Clipboard?.TrySetClipboardData(value);
-            lastMessage = "Copied";
+            lastMessage = app.Clipboard?.TrySetClipboardData(value) == true ? "Copied" : "Clipboard unavailable";
             Render();
         }
         catch (Exception e)
@@ -713,6 +761,7 @@ internal sealed partial class ManagerScreen : IDisposable
 
         var options = new List<(string Name, Action Run)>();
         void Add(string name, Action action) => options.Add((name, action));
+        Add("Copy table or selected records (F7)",CopyTable);
         void Selected(ActionId op, bool manual = false)
         {
             string[] ids = selected.Count > 0 ? [..selected.Ids] : Current?.Update?.Identity != null ? [Current.Id] : [];

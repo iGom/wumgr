@@ -11,6 +11,8 @@ Otwarte FAIL: 10-network i 10-notice. PENDING_MANUAL_VALIDATION: 10-uninstall (W
 
 ### Checkpointy poprawek r7/r3
 
+- FIX-16/17 · F7/F6 eksportuje pełny przefiltrowany widok lub zaznaczone rekordy jako TSV/JSON. Nagłówki grup są poza eksportem i zakresem. Shift+klik/strzałki używa kotwicy ID; Ctrl+Shift+klik dodaje zakres. Dodano regresje kolejności, pól wieloliniowych i filtrowania. Retest interakcji WT/conhost pozostaje PENDING_MANUAL_VALIDATION. FIX-06–09 opublikowano w bb59494.
+
 - FIX-06–09 · osobne wiersze grupujące w tabelach, sortowanie F3/nagłówkiem, kolumny History i zachowane oba kody WUA. DISM reserved-storage korzysta z dziennika polityk, planu, kontroli konfliktów i rollbacku. Testy layoutu i modelu DISM dodane do wspólnego CI. Próby Windows widoków i DISM są PENDING_MANUAL_VALIDATION. Rozszerzenia FIX-05/15 zapisano w 26ee44e.
 
 - FIX-05/15 · dodano tytuł wybranej rewizji od pierwszego Resolving oraz jawne atrybuty grup Administrators/Power Users. Uprawnienia nadal pochodzą z IsInRole aktywnego tokenu; deny-only służy klasyfikacji. Dodano regresje dla tytułu, Limited/Full Power Users i nieznanej grupy. Natywnie pozostają tylko odczyt ról i tytułu nowych binariów. Stan właściciela r3 opublikowano w f76ed7a.
