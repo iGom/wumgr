@@ -190,7 +190,29 @@ public sealed class ManagementSession : IAsyncDisposable
 
     private Inventory Visible => searched ? updates.Snapshot : Workspace.Get("load-lists") == "1" ? Cached() : Inventory.Empty;
 
-    private IReadOnlyList<ViewRow> Project(Request r, Inventory inventory) => InventoryView.Arrange(Workspace.Rules(InventoryView.Rows(inventory, r.Section)), r.Filter, r.Sort, r.Descending, r.Group);
+    private IReadOnlyList<ViewRow> Project(Request r, Inventory inventory)
+    {
+        var rows = InventoryView.Rows(inventory,r.Section);
+        if (r.Section == Section.History && rows.Any(row => ApplicationCatalog.Equal(row.History?.Service,ApplicationCatalog.Service)))
+        {
+            var known = new HashSet<RevisionId>();
+            string directory = Path.Combine(Workspace.Root,"Applications",Context.ActorSid);
+            foreach (var name in new[]{"dcat.v1.json","dcat.machine.v1.json"})
+            {
+                try
+                {
+                    var graph = new AppSnapshotStore<DcatGraph>(directory,name,Context.ActorSid).Read().Value;
+                    if (graph != null && graph.Sid == Context.ActorSid && ApplicationCatalog.Equal(graph.Plan.Service,ApplicationCatalog.Service))
+                        known.UnionWith(graph.Nodes.Select(node => node.Id));
+                }
+                catch (Exception e) when (e is IOException or System.Text.Json.JsonException or UnauthorizedAccessException)
+                { AppLog.Line("History DCAT correlation: "+e.Message); }
+            }
+            rows = rows.Select(row => row.History is { Revision: int revision } h && ApplicationCatalog.Equal(h.Service,ApplicationCatalog.Service) &&
+                Guid.TryParse(h.UpdateId,out var id) && known.Contains(new(id,revision)) ? row with { Kind = "Applications" } : row).ToArray();
+        }
+        return InventoryView.Arrange(Workspace.Rules(rows),r.Filter,r.Sort,r.Descending,r.Group);
+    }
     private async Task<Reply?> Connect(CancellationToken token)
     {
         if (updates.Active)
@@ -370,6 +392,13 @@ public sealed class ManagementSession : IAsyncDisposable
                     new("workspace", "Workspace", Workspace.Root),
                     new("last-scan", "Last inventory", lastScan ?? (File.Exists(Path.Combine(updates.InventoryDirectory, "inventory.v1.json")) ? File.GetLastWriteTime(Path.Combine(updates.InventoryDirectory, "inventory.v1.json")).ToString("s") : "No saved scan"))
                 };
+                if (!r.Cached)
+                {
+                    var volume = ExportVolume.Read(Environment.SystemDirectory);
+                    var reserved = NativePolicies.Observe(ReservedStorage.Read);
+                    info.Add(new("system-volume","System volume",volume.FileSystem ?? "unknown",Source:volume.Mount,Size:volume.AvailableBytes));
+                    info.Add(new("reserved-storage","Reserved storage",(reserved.Value as PolicyValue)?.Data ?? reserved.Status,Source:"DISM",Rule:reserved.HResult));
+                }
                 var cache = r.Cached ? Cached() : Visible;
                 info.Add(new("offers", "Saved or live offers", cache.Offers.Length.ToString()));
                 if (!r.Cached)

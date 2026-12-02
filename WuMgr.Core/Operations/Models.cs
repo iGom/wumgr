@@ -20,6 +20,11 @@ public sealed record MsUpdate
     public string? CurrentDriverVersion { get; init; }
     public string? OfferedVersion { get; init; }
     public string? VersionSource { get; init; }
+    public string? Classification { get; init; }
+    public string? Product { get; init; }
+    public string? DriverClass { get; init; }
+    public string? HistoryKind { get; init; }
+    public int? UnmappedResultCode { get; init; }
     public string? DriverManufacturer { get; init; }
     public string? DriverModel { get; init; }
     public string? HardwareId { get; init; }

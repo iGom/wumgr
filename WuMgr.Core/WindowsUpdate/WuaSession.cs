@@ -55,7 +55,8 @@ internal sealed class WuaSession
                 HistoryAction = (HistoryOperation)h.Operation, HistoryServiceId = HistoryService(h),
                 Title = h.Title, Description = h.Description, Category = Category(h.Categories), Date = h.Date,
                 ApplicationID = h.ClientApplicationID, SupportUrl = h.SupportUrl, ResultCode = (int)h.ResultCode,
-                HResult = h.HResult, State = MsUpdate.UpdateState.History })];
+                HResult = h.HResult, UnmappedResultCode = h.UnmappedResultCode, HistoryKind = HistoryType(h.Categories),
+                Classification = CategoryName(h.Categories,"UpdateClassification"), Product = CategoryName(h.Categories,"Product"), State = MsUpdate.UpdateState.History })];
     }
 
     // Run only for an explicitly requested CAB scan. Other sessions can own active scan services.
@@ -164,6 +165,17 @@ internal sealed class WuaSession
     private UpdateIdentity Identity(string source, IUpdateIdentity id, Management.SearchAudience scope) =>
         new(source.ToLowerInvariant(), Guid.Parse(id.UpdateID), id.RevisionNumber, sid, scope.ToString());
 
+    private static string? CategoryName(ICategoryCollection categories,string type) =>
+        categories.Cast<ICategory>().FirstOrDefault(c => c.Type == type)?.Name;
+
+    private static string? HistoryType(ICategoryCollection categories)
+    {
+        foreach (ICategory category in categories)
+            if (category.Type == "UpdateClassification" && Guid.TryParse(category.CategoryID,out var id))
+                return id == new Guid("ebfc1fc5-71a4-4f7b-9aca-3b9a503104a0") ? "Drivers" : null;
+        return null;
+    }
+
     private static string Category(ICategoryCollection categories)
     {
         string product = "", classification = "";
@@ -201,7 +213,8 @@ internal sealed class WuaSession
         if (u.InstallationBehavior.RebootBehavior == InstallationRebootBehavior.irbAlwaysRequiresReboot) flags |= MsUpdate.UpdateAttr.Reboot;
         var kind = u.Type switch { UpdateType.utSoftware => OfferKind.Software, UpdateType.utDriver => OfferKind.Driver, _ => OfferKind.Unknown };
         var offer = new MsUpdate { Identity = key, Kind = kind, UUID = key.UpdateId.ToString(), Title = u.Title, Description = u.Description,
-            KB = u.KBArticleIDs.Count > 0 ? "KB" + u.KBArticleIDs[0] : "KBUnknown", Category = Category(u.Categories),
+            KB = u.KBArticleIDs.Count > 0 ? "KB" + u.KBArticleIDs[0] : "KBUnknown", Classification = CategoryName(u.Categories,"UpdateClassification"), Product = CategoryName(u.Categories,"Product"),
+            DriverClass = (u as IWindowsDriverUpdate)?.DriverClass, Category = Category(u.Categories),
             Date = u.LastDeploymentChangeTime, Size = u.MaxDownloadSize, SupportUrl = u.SupportUrl, Downloads = urls.ToImmutable(),
             Attributes = (int)flags, State = u.IsHidden ? MsUpdate.UpdateState.Hidden : u.IsInstalled ? MsUpdate.UpdateState.Installed : MsUpdate.UpdateState.Pending };
         if (kind == OfferKind.Driver)

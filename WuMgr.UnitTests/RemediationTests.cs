@@ -103,6 +103,25 @@ internal static class RemediationTests
             var before = PayloadOperations.RunSelection([Key],(_,_)=>throw new Exception("unexpected native job"),cancel.Token,null);
             Check(before.ExitCode == 130 && !((List<PayloadItem>)before.Data!)[0].NativeJobStarted);
         });
+        yield return Test("FIX-06/07/08 grouped layout preserves identities, typed order, missing values and History duplicates",() =>
+        {
+            ViewRow[] rows = [new("b","a","Installed",CurrentVersion:"10.0",Kind:"Bundle"),new("a","a","Installed",CurrentVersion:"2.0",Kind:"Bundle"),new("c","a","Installed")];
+            var ordered = TableLayout.Sort(rows,"current",false).ToArray();
+            Check(ordered.Select(r=>r.Id).SequenceEqual(["a","b","c"]) && TableLayout.Sort(rows,"current",true).First().Id=="b");
+            var lines = TableLayout.Lines(ordered,"kind");
+            Check(lines.Count==5 && lines[0].Record==null && lines[0].Count==2);
+            var h = new MsUpdate { Title="Duplicate",State=MsUpdate.UpdateState.History,HResult=unchecked((int)0x80240034),UnmappedResultCode=0 };
+            var history = InventoryView.Rows(new([],[h,h]),Section.History);
+            Check(history.Count==2 && history[0].Id!=history[1].Id && history[0].Kind=="Unknown" && history[0].History!.UnmappedHex=="0x00000000" && history[0].History!.UnmappedDescription==null);
+            Check(TableLayout.Columns(Section.History).Contains("date") && !TableLayout.Columns(Section.History).Contains("current"));
+        });
+        yield return Test("FIX-09 DISM explicit states and durable plan target",() =>
+        {
+            Check(ReservedStorage.State(0)=="disabled" && ReservedStorage.State(1)=="enabled");
+            try { ReservedStorage.State(8); throw new Exception("Invalid state accepted"); } catch (InvalidDataException) { }
+            var setting = PolicyCatalog.Settings("reserved-storage","enabled",null).Single();
+            Check(setting.Target.Provider=="DISM" && setting.Desired==PolicyValue.Text("enabled") && PolicyCatalog.Validate("reserved-storage","default",null)!=null);
+        });
         yield return Test("FIX-10 DO no network distinguished from aggregate WUA and neighboring restrictions",() =>
         {
             string Code(uint hr)=>Reply.Error(new COMException("test",unchecked((int)hr))).Code;

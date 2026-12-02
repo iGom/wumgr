@@ -189,7 +189,23 @@ public static class OfferKey
 }
 
 public sealed record HistoryEvidence(string? UpdateId, int? Revision, string? Service, HistoryOperation? Action,
-    string? Client, int ResultCode, int HResult);
+    string? Client, int ResultCode, int HResult, int? UnmappedResultCode = null)
+{
+    public string HResultHex => $"0x{HResult:X8}";
+    public string? UnmappedHex => UnmappedResultCode is int value ? $"0x{value:X8}" : null;
+    public string? HResultDescription => DescribeCode(HResult);
+    public string? UnmappedDescription => UnmappedResultCode is int value ? DescribeCode(value) : null;
+    private static string? DescribeCode(int code)
+    {
+        if (code == 0) return null;
+        string description = unchecked((uint)code) switch
+        {
+            0x80004005 => "Unspecified failure (E_FAIL)", 0x80070005 => "Access is denied", 0x80070070 => "The disk is full",
+            0x80D03805 => "Delivery Optimization detected no network", _ => UpdateErrors.GetErrorStr(unchecked((uint)code))
+        };
+        return description.StartsWith("Unknown Error",StringComparison.Ordinal) ? null : description;
+    }
+}
 
 public sealed record ViewRow(string Id, string Title, string State, string? Kind = null, string? Source = null, string? KB = null, DateTime? Date = null, decimal? Size = null, string? CurrentVersion = null, string? AvailableVersion = null, string? Context = null, string? Rule = null, bool Downloaded = false, string? VersionSource = null)
 {
@@ -211,7 +227,7 @@ public sealed record ViewRow(string Id, string Title, string State, string? Kind
 
 public static class InventoryView
 {
-    public static readonly string[] SortKeys = ["title", "date", "size", "kb", "state", "kind", "source", "current", "available", "category"];
+    public static readonly string[] SortKeys = ["title", "date", "size", "kb", "state", "kind", "source", "current", "available", "category", "operation", "client", "hresult", "unmapped", "rule", "family", "context", "role", "classification", "manufacturer", "device class"];
     public static IReadOnlyList<ViewRow> Rows(Inventory inventory, Section section)
     {
         IEnumerable<MsUpdate> offers = section switch
@@ -238,10 +254,17 @@ public static class InventoryView
                 id = (section == Section.History ? "history/" : "saved/") + digest + "/" + n;
             }
 
-            var available = o.OfferedVersion ?? (o.Kind == OfferKind.Driver ? DeviceVersions.Offered(o.Title) : null);
-            return new ViewRow(id, o.Title, section == Section.History ? ((HistoryResult)o.ResultCode).ToString() : o.State.ToString(), section == Section.History ? o.HistoryAction?.ToString() : o.Kind.ToString(), o.Identity?.Service ?? o.HistoryServiceId, o.KB, o.Date, o.Size, CurrentVersion: o.CurrentDriverVersion, AvailableVersion: available, Context: o.Identity?.Scope == "MachineOnly" ? "machine" : o.Identity?.UserSid, VersionSource: o.VersionSource ?? (available == null ? null : "WUA title"), Downloaded: (o.Attributes & (int)MsUpdate.UpdateAttr.Downloaded) != 0)
+            string? historyKind = o.HistoryKind;
+            if (section == Section.History && historyKind == null && o.HistoryServiceId != null && o.HistoryRevision is int rev && Guid.TryParse(o.UUID,out var guid))
             {
-                History = section == Section.History ? new(o.UUID,o.HistoryRevision,o.HistoryServiceId,o.HistoryAction,o.ApplicationID,o.ResultCode,o.HResult) : null,
+                var kinds = inventory.Offers.Where(item => item.Identity is {} key && key.UpdateId == guid && key.Revision == rev &&
+                    string.Equals(key.Service,o.HistoryServiceId,StringComparison.OrdinalIgnoreCase)).Select(item => item.Kind).Distinct().ToArray();
+                if (kinds.Length == 1) historyKind = kinds[0] switch { OfferKind.Driver => "Drivers", OfferKind.Software => "Windows Updates", _ => null };
+            }
+            var available = o.OfferedVersion ?? (o.Kind == OfferKind.Driver ? DeviceVersions.Offered(o.Title) : null);
+            return new ViewRow(id, o.Title, section == Section.History ? ((HistoryResult)o.ResultCode).ToString() : o.State.ToString(), section == Section.History ? historyKind ?? "Unknown" : o.Kind.ToString(), o.Identity?.Service ?? o.HistoryServiceId, string.IsNullOrEmpty(o.KB) ? null : o.KB, o.Date, o.Size, CurrentVersion: o.CurrentDriverVersion, AvailableVersion: available, Context: o.Identity?.Scope == "MachineOnly" ? "machine" : o.Identity?.UserSid, VersionSource: o.VersionSource ?? (available == null ? null : "WUA title"), Downloaded: (o.Attributes & (int)MsUpdate.UpdateAttr.Downloaded) != 0)
+            {
+                History = section == Section.History ? new(o.UUID,o.HistoryRevision,o.HistoryServiceId,o.HistoryAction,o.ApplicationID,o.ResultCode,o.HResult,o.UnmappedResultCode) : null,
                 Scope = o.Identity?.Scope,
                 Update = o
             };
@@ -254,20 +277,7 @@ public static class InventoryView
             throw new ArgumentException("Unknown sort field: " + sort);
         var terms = filter.Split(' ', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
         rows = rows.Where(r => terms.All(t => new[] { r.Title, r.KB, r.State, r.Kind, r.Source, r.Context, r.Id, r.Family, r.ProductId, r.Role, r.CurrentVersion, r.AvailableVersion, r.Update?.Category, r.Rule }.Any(s => s?.Contains(t, StringComparison.OrdinalIgnoreCase) == true)));
-        IOrderedEnumerable<ViewRow> Order<T>(Func<ViewRow, T> key) => descending ? rows.OrderByDescending(key) : rows.OrderBy(key);
-        static Version? AsVersion(string? value) => Version.TryParse(value, out var v) ? v : null;
-        var ordered = (sort.ToLowerInvariant() switch
-        {
-            "date" => Order(r => r.Date),
-            "size" => Order(r => r.Size),
-            "kb" => Order(r => r.KB),
-            "state" => Order(r => r.State),
-            "kind" => Order(r => r.Kind),
-            "source" => Order(r => r.Source),
-            "category" => Order(r => r.Update?.Category),
-            "current" => Order(r => AsVersion(r.CurrentVersion)),
-            "available" => Order(r => AsVersion(r.AvailableVersion)),
-            _ => Order(r => r.Title)}).ThenBy(r => r.Id, StringComparer.Ordinal);
+        var ordered = TableLayout.Sort(rows,sort,descending);
         return group ? ordered.OrderBy(r => r.Update?.Category, StringComparer.OrdinalIgnoreCase).ToArray() : ordered.ToArray();
     }
 }

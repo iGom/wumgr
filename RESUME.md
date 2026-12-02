@@ -11,6 +11,8 @@ Otwarte FAIL: 10-network i 10-notice. PENDING_MANUAL_VALIDATION: 10-uninstall (W
 
 ### Checkpointy poprawek r7/r3
 
+- FIX-06–09 · osobne wiersze grupujące w tabelach, sortowanie F3/nagłówkiem, kolumny History i zachowane oba kody WUA. DISM reserved-storage korzysta z dziennika polityk, planu, kontroli konfliktów i rollbacku. Testy layoutu i modelu DISM dodane do wspólnego CI. Próby Windows widoków i DISM są PENDING_MANUAL_VALIDATION. Rozszerzenia FIX-05/15 zapisano w 26ee44e.
+
 - FIX-05/15 · dodano tytuł wybranej rewizji od pierwszego Resolving oraz jawne atrybuty grup Administrators/Power Users. Uprawnienia nadal pochodzą z IsInRole aktywnego tokenu; deny-only służy klasyfikacji. Dodano regresje dla tytułu, Limited/Full Power Users i nieznanej grupy. Natywnie pozostają tylko odczyt ról i tytułu nowych binariów. Stan właściciela r3 opublikowano w f76ed7a.
 
 - Przyjęto r3. Kolejne grupy: tytuł Resolving i rozpoznanie Power Users, FIX-06–09/12/13/16/17, konfiguracja JSON, połączenie walidatora Defender z CI oraz kontrolowane porównanie zapytań DCAT. Nowe pomiary wymagające Windows zbiera właściciel.

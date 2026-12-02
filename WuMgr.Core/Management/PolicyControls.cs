@@ -22,6 +22,7 @@ internal static class PolicyControls
         _ when PolicyErrors.Decode(e).Win32 is int code => new(code == 5 ? 3 : 1,code == 5 ? "access_denied" : "native_error",
             e.Message,new { hResult = $"0x{PolicyErrors.Decode(e).HResult:X8}", reportedHResult = $"0x{e.HResult:X8}", nativeErrorCode = code }),
         System.Security.SecurityException => new(3,"access_denied",e.Message,new { hResult = $"0x{e.HResult:X8}" }),
+        NotSupportedException when e.InnerException is EntryPointNotFoundException or DllNotFoundException => Reply.Unavailable("not_supported",e.Message),
         KeyNotFoundException or NotSupportedException => Reply.Unavailable("provider_unavailable",e.Message),
         COMException { HResult: unchecked((int)0x80041003) } => new(3,"access_denied",e.Message,new { hResult = "0x80041003" }),
         COMException { HResult: unchecked((int)0x80041010) or unchecked((int)0x8004100E) or unchecked((int)0x80041002) or unchecked((int)0x80040154) } =>
@@ -33,7 +34,7 @@ internal static class PolicyControls
     {
         return PolicyCatalog.Choices.Select(pair =>
         {
-            var label = pair.Key switch { "store" => "Automatic Store/DCAT updates", "pfn" => "Device DoNotUpdate by package family",
+            var label = pair.Key switch { "reserved-storage" => "System reserved storage", "store" => "Automatic Store/DCAT updates", "pfn" => "Device DoNotUpdate by package family",
                 "au" => "Automatic Windows Update", "wu-service" => "Windows Update service", "wsus" => "WSUS source",
                 "drivers" => "Driver updates", "block-ms" => "Microsoft update endpoints", "disable-au-services" => "Update orchestration services",
                 _ => "Windows Update settings page" };
@@ -50,13 +51,13 @@ internal static class PolicyControls
                             using var service = new System.ServiceProcess.ServiceController(s.Target.Path);
                             return s.Target.Path + "." + s.Target.Name + "=" + (s.Target.Name == "StartType" ? service.StartType.ToString() : service.Status.ToString());
                         }
-                        value = NativePolicies.Projected(s.Target);
+                        value = s.Target.Provider == "DISM" ? ReservedStorage.Read() : NativePolicies.Projected(s.Target);
                         return s.Target.Name + "=" + (value.Data ?? "unconfigured");
                     }));
                 }
                 catch (Exception e) { state = Error(e).Code + ": " + e.Message; }
             return new ViewRow(pair.Key,label,state,string.Join(" | ",pair.Value) + (pair.Key == "au" ? " | scheduled/DAY/HOUR" : ""),
-                pair.Key == "pfn" ? "Device CSP" : pair.Key is "wu-service" or "disable-au-services" ? "SCM" : "HKLM policy projection");
+                pair.Key == "reserved-storage" ? "DISM" : pair.Key == "pfn" ? "Device CSP" : pair.Key is "wu-service" or "disable-au-services" ? "SCM" : "HKLM policy projection");
         }).ToArray();
     }
 
@@ -118,6 +119,7 @@ internal static class PolicyControls
                         steps = change.Steps, sideEffects = settings[0].Target.Provider switch {
                             "LocalGPO" => "Save machine Registry.pol and request asynchronous policy refresh.",
                             "SCM" => "Change only listed service configuration/state via SCM.",
+                            "DISM" => "Change reserved storage on the online image and verify through DISM.",
                             _ => "Update the existing device CSP family leaf; automatic-update effect requires observation." } },"Policy plan");
                     return tx.Apply(change);
                 }

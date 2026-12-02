@@ -61,7 +61,7 @@ internal sealed partial class ManagerScreen : IDisposable
     private readonly ManagementSession backend;
     private readonly ListView navigation = new();
     private readonly TextField filter = new();
-    private readonly TableView table = new()
+    private readonly GroupTable table = new()
     {
         FullRowSelect = true
     };
@@ -75,6 +75,11 @@ internal sealed partial class ManagerScreen : IDisposable
     private Request appPage = new(ActionId.List, Section.Applications);
     private readonly HashSet<string> rulesApplied = [];
     private IReadOnlyList<ViewRow> visible = [];
+    private IReadOnlyList<TableLine> lines = [];
+    private string[] columns = [];
+    private readonly Dictionary<Section,string?> groupFields = [];
+    private readonly Dictionary<Section,string> activeIds = [];
+    private bool updatingTable;
     private Section section = Section.Overview;
     private string sort = "title", source = "", lastMessage = "";
     private bool descending, narrow, medium, queued, grouped;
@@ -83,7 +88,7 @@ internal sealed partial class ManagerScreen : IDisposable
     private Task<Reply>? work;
     private Reply? lastResult;
     private bool HasRows => section is Section.Updates or Section.Drivers or Section.Installed or Section.Hidden;
-    private ViewRow? Current => table.Value?.SelectedCell.Y is int y && y >= 0 && y < visible.Count ? visible[y] : null;
+    private ViewRow? Current => table.Value?.SelectedCell.Y is int y && y >= 0 && y < lines.Count ? lines[y].Record : null;
 
     private static string Safe(string s) => new(s.Select(c => char.IsControl(c) ? ' ' : c).ToArray());
     internal ManagerScreen(IApplication app, Window window, ManagementSession backend)
@@ -119,9 +124,9 @@ internal sealed partial class ManagerScreen : IDisposable
         table.Height = Dim.Fill(4);
         table.Style.RowColorGetter = args =>
         {
-            if (args.RowIndex < 0 || args.RowIndex >= visible.Count)
+            if (args.RowIndex < 0 || args.RowIndex >= lines.Count)
                 return null;
-            string? value = visible[args.RowIndex].Rule?.Split(", ").FirstOrDefault(x => x.StartsWith("Color=", StringComparison.Ordinal))?[6..];
+            string? value = lines[args.RowIndex].Record?.Rule?.Split(", ").FirstOrDefault(x => x.StartsWith("Color=", StringComparison.Ordinal))?[6..];
             if (string.IsNullOrEmpty(value))
                 return null;
             if (value.Length == 4 && value[0] == '#')
@@ -136,6 +141,27 @@ internal sealed partial class ManagerScreen : IDisposable
                     Background = color
                 }
             };
+        };
+        table.ValueChanged += (_,change) =>
+        {
+            if (updatingTable || change.NewValue?.SelectedCell.Y is not int y || y < 0 || y >= lines.Count) return;
+            if (lines[y].Record is {} active) { activeIds[section] = active.Id; return; }
+            int step = y < (change.OldValue?.SelectedCell.Y ?? -1) ? -1 : 1;
+            int nearest = y+step;
+            if (nearest < 0 || nearest >= lines.Count) nearest = y-step;
+            if (nearest >= 0 && nearest < lines.Count && lines[nearest].Record != null)
+                table.SetSelection(1,nearest,false);
+        };
+        table.MouseEvent += (_, mouse) =>
+        {
+            if (mouse.Position is not {} pos || !mouse.Flags.HasFlag(MouseFlags.LeftButtonClicked)) return;
+            var cell = table.ScreenToCell(pos,out int? header);
+            if (header is > 0 && header <= columns.Length)
+            {
+                SetSort(columns[header.Value-1]);
+                mouse.Handled = true;
+            }
+            else if (cell is {} hit && hit.Y < lines.Count && lines[hit.Y].Record == null) mouse.Handled = true;
         };
         table.Style.ShowVerticalCellLines = false;
         table.Style.ShowVerticalHeaderLines = false;
@@ -220,6 +246,8 @@ internal sealed partial class ManagerScreen : IDisposable
     {
         if (next == section)
             return;
+        if (Current is {} active) activeIds[section] = active.Id;
+        lines = [];
         section = next;
         filter.Text = "";
         sort = next == Section.History ? "date" : "title";
@@ -275,24 +303,33 @@ internal sealed partial class ManagerScreen : IDisposable
 
     private void Render()
     {
-        var currentId = Current?.Id;
         var rows = pages.GetValueOrDefault(section) ?? [];
-        visible = InventoryView.Arrange(rows, filter.Text ?? "", sort, descending, grouped);
-        table.Table = new Grid(visible, ActiveSelection, narrow, medium, grouped, section == Section.Applications);
+        visible = InventoryView.Arrange(rows,filter.Text ?? "",sort,descending);
+        var group = groupFields.TryGetValue(section,out var field) ? field : grouped ? TableLayout.Groups(section).FirstOrDefault() : null;
+        lines = TableLayout.Lines(visible,group);
+        var keysForView = TableLayout.Columns(section);
+        columns = keysForView.Take(narrow ? 3 : medium ? 6 : keysForView.Length).ToArray();
+        updatingTable = true;
+        table.Table = new Grid(lines,ActiveSelection,columns,sort,descending);
         table.Style.GetOrCreateColumnStyle(0).MaxWidth = 3;
-        table.Style.GetOrCreateColumnStyle(1).MaxWidth = Math.Max(15, window.Viewport.Width / (narrow ? 2 : 3));
-        if (visible.Count > 0)
-        {
-            int index = currentId == null ? 0 : visible.ToList().FindIndex(r => r.Id == currentId);
-            table.SetSelection(1, Math.Max(index, 0), false);
-        }
-
-        heading.Text = $"{SectionName(section, Sections.First(s => s.Id == section).Name)}   {visible.Count}/{rows.Count}   {sort} {(descending ? "↓" : "↑")}";
+        table.Style.GetOrCreateColumnStyle(1).MaxWidth = Math.Max(15,window.Viewport.Width/(narrow ? 2 : 3));
+        int index = lines.ToList().FindIndex(line => line.Record != null && line.Record.Id == activeIds.GetValueOrDefault(section));
+        if (index < 0) index = lines.ToList().FindIndex(line => line.Record != null);
+        if (index >= 0) table.SetSelection(1,index,false);
+        updatingTable = false;
+        heading.Text = $"{SectionName(section, Sections.First(s => s.Id == section).Name)}   {visible.Count}/{rows.Count}   {sort} {(descending ? "↓" : "↑")}  {group}";
         if (work == null)
             status.Text = lastMessage.Length == 0 ? "Ready" : Safe(lastMessage);
         string provider = section == Section.Applications ? (appPage.Action is ActionId.List or ActionId.PackageStates ? "PackageManager" : "DCAT · " + (appPage.Audience ?? SearchAudience.CurrentUserOnly))
             : source.Length == 0 ? backend.Workspace.Get("source") : source;
         badge.Text = $"{ActiveSelection.Count} selected   Source: {provider}   Space selects · Enter shows details";
+    }
+
+    private void SetSort(string field)
+    {
+        descending = field == sort ? !descending : field == "date";
+        sort = field;
+        Render();
     }
 
     private void Toggle()
@@ -321,19 +358,22 @@ internal sealed partial class ManagerScreen : IDisposable
         }
         else if (key == Key.F3)
         {
-            int i = Choose("Sort · select current field to reverse", InventoryView.SortKeys);
-            if (i >= 0)
-            {
-                var field = InventoryView.SortKeys[i];
-                descending = field == sort ? !descending : field == "date";
-                sort = field;
-                Render();
-            }
+            var fields = TableLayout.Columns(section);
+            int i = Choose("Sort · select current field to reverse", fields);
+            if (i >= 0) SetSort(fields[i]);
         }
         else if (key == Key.G.WithCtrl)
         {
-            grouped = !grouped;
-            Render();
+            string[] groups = ["Off",..TableLayout.Groups(section)];
+            int i = Choose("Group records",groups);
+            if (i >= 0) { groupFields[section] = i == 0 ? null : groups[i]; Render(); }
+        }
+        else if (table.HasFocus && (key == Key.CursorUp || key == Key.CursorDown) && table.Value?.SelectedCell.Y is int y)
+        {
+            int delta = key == Key.CursorDown ? 1 : -1;
+            int next = y+delta;
+            while (next >= 0 && next < lines.Count && lines[next].Record == null) next += delta;
+            if (next >= 0 && next < lines.Count) table.SetSelection(1,next,false);
         }
         else if (key == Key.F4 && section == Section.Applications)
             ChooseCatalogSearch();
@@ -846,29 +886,42 @@ internal sealed partial class ManagerScreen : IDisposable
         }
     }
 
-    private sealed class Grid(IReadOnlyList<ViewRow> rows, OfferSelection selected, bool narrow, bool medium, bool grouped, bool apps) : ITableSource
+    private sealed class GroupTable : TableView
     {
-        public string[] ColumnNames { get; } = narrow ? ["✓", "Title", "State"] : medium ? ["✓", "Title", "State", "Current", "Available", apps ? "Kind / role" : "KB"] : ["✓", "Title", "State", "Current", "Available", apps ? "Kind / role" : "KB", "Source", "Context", apps ? "Family" : "Rule"];
-        public int Columns => ColumnNames.Length;
-        public int Rows => rows.Count;
+        protected override bool OnDrawingContent(DrawContext? context)
+        {
+            bool result = base.OnDrawingContent(context);
+            if (Table is not Grid grid || Viewport.Width < 2) return result;
+            for (int y=0; y<Viewport.Height; y++)
+            {
+                if (ScreenToCell(1,y) is not {} cell || cell.Y < 0 || cell.Y >= grid.Rows ||
+                    grid.Lines[cell.Y] is not { Record: null } line) continue;
+                string title = Safe($"─ {line.Group} ({line.Count}) ");
+                Move(0,y);
+                SetAttribute(GetScheme().HotNormal);
+                AddStr(title.Length >= Viewport.Width ? title[..Viewport.Width] : title.PadRight(Viewport.Width,'─'));
+            }
+            return result;
+        }
+    }
 
-        public object this[int row, int col]
+    private sealed class Grid(IReadOnlyList<TableLine> lines,OfferSelection selected,string[] fields,string sort,bool descending) : ITableSource
+    {
+        internal IReadOnlyList<TableLine> Lines => lines;
+        public string[] ColumnNames { get; } = ["✓",..fields.Select(f => char.ToUpperInvariant(f[0])+f[1..]+
+            (f == sort ? descending ? " ↓" : " ↑" : ""))];
+        public int Columns => ColumnNames.Length;
+        public int Rows => lines.Count;
+        public object this[int row,int col]
         {
             get
             {
-                var r = rows[row];
-                return Safe(col switch
-                {
-                    0 => selected.Contains(r.Id) ? "●" : " ",
-                    1 => grouped && r.Update?.Category is { Length: > 0 } cat && (row == 0 || rows[row - 1].Update?.Category != cat) ? cat + " · " + r.Title : r.Title,
-                    2 => r.State + (r.Downloaded ? " · downloaded" : "") + (r.Rule?.Contains("BlackList") == true ? " · BlackList" : ""),
-                    3 => r.CurrentVersion ?? "—",
-                    4 => r.AvailableVersion ?? "—",
-                    5 => apps ? r.Role ?? r.Kind ?? "—" : r.KB ?? "—",
-                    6 => r.Source ?? "—",
-                    7 => r.Context ?? "—",
-                    _ => (apps ? r.Family : r.Rule) ?? "—"
-                });
+                if (lines[row].Record is not {} record) return "";
+                if (col == 0) return selected.Contains(record.Id) ? "●" : " ";
+                string field = fields[col-1];
+                string text = TableLayout.Value(record,field) ?? "—";
+                if (field == "state" && record.Downloaded) text += " · downloaded";
+                return Safe(text);
             }
         }
     }

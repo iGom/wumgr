@@ -68,6 +68,7 @@ internal static class PolicyCatalog
 
     internal static readonly IReadOnlyDictionary<string, string[]> Choices = new Dictionary<string, string[]>
     {
+        ["reserved-storage"] = ["enabled","disabled"],
         ["au"] = ["default", "disabled", "notify", "download", "scheduled", "managed"],
         ["drivers"] = ["default", "allow", "exclude"],
         ["store"] = ["default", "allow", "disable"],
@@ -106,6 +107,7 @@ internal static class PolicyCatalog
         bool clear = value == "default";
         switch (name)
         {
+            case "reserved-storage": return [new(new("DISM","Online","ReservedStorage"),value == null ? null : PolicyValue.Text(value))];
             case "pfn": return [new(new("DeviceCSP", CspParent, family!), value == null ? null : N(value == "block" ? 1 : 0))];
             case "store": return [G(Store, "AutoDownload", clear ? absent : N(value == "disable" ? 2 : 4))];
             case "drivers": return [G(Wu, "ExcludeWUDriversInQualityUpdate", clear ? absent : N(value == "exclude" ? 1 : 0))];

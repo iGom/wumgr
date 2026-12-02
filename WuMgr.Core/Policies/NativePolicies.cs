@@ -53,6 +53,7 @@ internal sealed class NativePolicies(SessionIdentity context, string workspace, 
         cancel.ThrowIfCancellationRequested();
         switch (target.Provider)
         {
+            case "DISM" when target == new PolicyTarget("DISM","Online","ReservedStorage"): return ReservedStorage.Read();
             case "LocalGPO": using (var local = new LocalMachinePolicy(false)) return local.Read(target);
             case "DeviceCSP": CheckDevice(); return PolicyBridge.Family(target.Name);
             case "WUA": return PolicyValue.Number(Offer(target).IsHidden ? 1 : 0);
@@ -85,6 +86,7 @@ internal sealed class NativePolicies(SessionIdentity context, string workspace, 
         cancel.ThrowIfCancellationRequested();
         switch (target.Provider)
         {
+            case "DISM" when target == new PolicyTarget("DISM","Online","ReservedStorage"): ReservedStorage.Write(value); break;
             case "LocalGPO": using (var local = new LocalMachinePolicy(true)) local.Write(target,value); break;
             case "DeviceCSP": CheckDevice(); PolicyBridge.Family(target.Name,value); break;
             case "WUA": Offer(target).IsHidden = value == PolicyValue.Number(1); break;
