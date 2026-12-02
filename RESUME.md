@@ -4,6 +4,8 @@
 
 ### Checkpointy poprawek r7
 
+- FIX-04/05/10/11/15 i R1 · licznik postępu całej selekcji, faza i stan natywnego joba, klasyfikacja DO, ograniczenie CopyFromCache do właściwego SID/tokena i pomiar miejsca przed eksportem. Regresja obu historycznych zasobów R1 korzysta ze wspólnej projekcji apps urls. Testy dodane do zbiorczego CI, Windows PENDING_MANUAL_VALIDATION. Poprzedni checkpoint FIX-02/03: 5136764.
+
 - FIX-02/03 · rejestracja według typu i dokładnej wersji Bundle/Main, jednokrotne dekodowanie segmentów ZIP i wykrywanie kolizji BlockMap. Dodano przypadki jednostkowe. Wynik wspólnego CI i ponowne Deploy/Resolution właściciela są jeszcze otwarte. Dowody poprzedniego buildu: 28f1009.
 
 - Dowody właściciela i wejście testu `13-r1-resource-metadata` zapisane. Pozostałe zadania obejmują FIX-01–15, natywne ustawienia, testy i certyfikację nowego pakietu. Brak pomiarów Windows dla nowego kodu.

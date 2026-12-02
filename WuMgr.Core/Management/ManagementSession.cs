@@ -147,6 +147,7 @@ public sealed class ManagementSession : IAsyncDisposable
 
     public Reply Describe(Request r)
     {
+        if (Context.ExportAccess(r) is {} exportAccess) return exportAccess;
         var plan = Plan(r);
         if (plan.ExitCode != 0)
             return plan;
@@ -223,6 +224,7 @@ public sealed class ManagementSession : IAsyncDisposable
             if (error != null)
                 return error;
             if (Context.Guard(r) is {} mismatch) return mismatch;
+            if (Context.ExportAccess(r) is {} exportAccess) return exportAccess;
             if (PayloadCommands.Handles(r) && r.Ids.Any(raw => OfferKey.TryRead(raw, out var key) && key.UserSid != Context.ActorSid))
                 return new(3, "context_mismatch", "Use the account that produced the exact offer IDs.");
             if (PolicyControls.Handles(r.Action))

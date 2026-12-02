@@ -134,7 +134,7 @@ internal static class PolicyTests
                 try
                 {
                     PackageArchive.Export(key,new() { Directory = dir.FullName },null,[],path =>
-                    { Expect(Directory.Exists(path)); throw new UnauthorizedAccessException("Fixture"); },default);
+                    { Expect(Directory.Exists(path)); throw new UnauthorizedAccessException("Fixture"); },default,readVolume:_=>new(true,AvailableBytes:65536));
                     throw new InvalidDataException("Expected native copy failure.");
                 }
                 catch (CacheCopyException e) { Expect(e.InnerException?.HResult == unchecked((int)0x80070005)); }

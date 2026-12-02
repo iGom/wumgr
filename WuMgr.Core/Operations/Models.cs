@@ -75,6 +75,6 @@ public sealed record OperationResult(Outcome Status, ImmutableArray<ItemResult> 
     }
 }
 
-public sealed record UpdateProgress(int Count, int Percent, int Index, int ItemPercent, string Title);
+public sealed record UpdateProgress(int Count, int Percent, int Index, int ItemPercent, string Title, string? Phase = null, Guid? UpdateId = null, int? Revision = null, bool NativeJobStarted = false);
 public sealed record SearchOptions(string? Source = null, bool OfflineCab = false, bool RefreshCab = false,
     bool IncludeSuperseded = false, string CabUrl = "https://go.microsoft.com/fwlink/p/?LinkID=74689", bool LocalMetadata = false, Management.SearchAudience Scope = Management.SearchAudience.Default);

@@ -27,6 +27,40 @@ internal static class RemediationTests
     }
     internal static IEnumerable<(string,Func<Task>)> Cases()
     {
+        yield return Test("13-r1-resource-metadata historical WUA capture through apps urls and snapshot serialization",() => Temp(directory =>
+        {
+            var bytes = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory,"fixtures","gaming-services-r1-captured-resources.json"));
+            Check(Convert.ToHexStringLower(SHA256.HashData(bytes)) == "b48a62759ff3db32b3a9c49028c13bf8872e1fb320b8b3db38b4710c04c94ea3");
+            using var doc = JsonDocument.Parse(bytes);
+            var capture = doc.RootElement;
+            var id = new RevisionId(capture.GetProperty("updateId").GetGuid(),capture.GetProperty("revision").GetInt32());
+            Check(id == ApplicationCatalog.Content && capture.GetProperty("service").GetString() == ApplicationCatalog.Service);
+            var readings = new List<ResourceReading>();
+            foreach (var data in capture.GetProperty("downloadContents").EnumerateArray())
+            {
+                string url = data.GetProperty("url").GetString()!;
+                var uri = new Uri(url);
+                Check(data.GetProperty("isDeltaCompressedContent").ValueKind == JsonValueKind.Null);
+                var reading = PayloadOperations.ProjectResource(id,url,null)!;
+                var resource = reading.Resource;
+                Check(reading.Url == null && resource.Delta == null && resource.Host == uri.Host &&
+                    resource.PathFingerprint == Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(uri.AbsolutePath))) &&
+                    resource.Kind == data.GetProperty("expectedKind").GetString() && resource.Resource == data.GetProperty("expectedResource").GetString());
+                long? expiry = data.GetProperty("expectedExpiryUnix").ValueKind == JsonValueKind.Null ? null : data.GetProperty("expectedExpiryUnix").GetInt64();
+                Check(resource.Expires?.ToUnixTimeSeconds() == expiry);
+                foreach (var other in new[]{id with { Revision = 2 },id with { UpdateId = Guid.Empty }})
+                    Check(PayloadOperations.ProjectResource(other,url,null)!.Resource.Kind == "Unknown");
+                Check(PayloadOperations.ProjectResource(id,url.Replace(uri.Host,"unrelated.example"),null)!.Resource.Kind == "Unknown");
+                readings.Add(reading);
+            }
+            static bool Complete(IEnumerable<ResourceReading> rows) => rows.Select(x=>x.Resource.Kind).Order().SequenceEqual(["AppxBundle","WUBlockMap"]);
+            Check(Complete(readings) && !Complete(readings.Skip(1)));
+            var snapshot = new AppSnapshotStore<ContentResource[]>(directory,"resources.json",Sid);
+            snapshot.Save(readings.Select(x=>x.Resource).ToArray(),null);
+            Check(snapshot.Read().Value!.SequenceEqual(readings.Select(x=>x.Resource)));
+            string surfaces = JsonSerializer.Serialize(Reply.Ok(readings),OutputFormat.Pretty)+File.ReadAllText(Path.Combine(directory,"resources.json"))+string.Join('\n',AppLog.GetLog());
+            foreach (string forbidden in new[]{"fixture-signature-not-valid","P4=","?P1=","/filestreamingservice/files/"}) Check(!surfaces.Contains(forbidden));
+        }));
         yield return Test("FIX-02 bundle and main identities have independent versions",() =>
         {
             var expected = new ManifestIdentity("Terminal","Publisher","Terminal_p","3001.26.3133.0",null,null);
@@ -48,6 +82,50 @@ internal static class RemediationTests
                 foreach (var path in new[]{"a%2B","A+"}) zip.CreateEntry(path);
             try { PackageBlockMap.Verify(memory,default); throw new Exception("Expected ambiguous entry."); }
             catch (InvalidDataException e) { Check(e.Message.Contains("a%2B") && e.Message.Contains("A+")); }
+        });
+        yield return Test("FIX-04/05 global DCAT ordinals, two percentages and canceled native phase",() =>
+        {
+            var second = Key with { Revision = 2 };
+            var progress = new Recorder();
+            var result = PayloadOperations.RunSelection([Key,second],(key,step) =>
+            {
+                step.Move("Downloading","selected leaf",true);
+                step.Report(new(1,50,1,50,"selected leaf"));
+                if (key == Key) { step.Move("Reading metadata"); return Reply.Ok(key); }
+                step.Move("Canceling"); return new Reply(130,"canceled","fixture");
+            },default,progress);
+            var items = (List<PayloadItem>)result.Data!;
+            Check(items.Count == 2 && items[0].Result.ExitCode == 0 && items[1].Phase == "Canceling" && items[1].NativeJobStarted && result.ExitCode == 130);
+            Check(progress.Events.Any(p=>p.Revision==2 && p.Count==2 && p.Index==2 && p.Percent==75 && p.ItemPercent==50));
+            Check(progress.Events[^1].Phase=="Canceled" && progress.Events[0].Phase=="Resolving");
+            using var cancel = new CancellationTokenSource(); cancel.Cancel();
+            var before = PayloadOperations.RunSelection([Key],(_,_)=>throw new Exception("unexpected native job"),cancel.Token,null);
+            Check(before.ExitCode == 130 && !((List<PayloadItem>)before.Data!)[0].NativeJobStarted);
+        });
+        yield return Test("FIX-10 DO no network distinguished from aggregate WUA and neighboring restrictions",() =>
+        {
+            string Code(uint hr)=>Reply.Error(new COMException("test",unchecked((int)hr))).Code;
+            Check(Code(0x80D03805)=="network_error" && Code(0x80240022)!="network_error" && Code(0x80D03804)!="network_error" && Code(0x80070005)=="access_denied");
+        });
+        yield return Test("FIX-11 quota preflight, real probe, native disk-full race and staging cleanup",() => Temp(dir =>
+        {
+            bool copied=false;
+            var empty = new ExportPreparation();
+            try { PackageArchive.Export(Key,new(){Directory=dir},null,[],_=>copied=true,default,empty,_=>new(true,AvailableBytes:0)); throw new Exception("Missing quota rejection"); }
+            catch (DestinationException e) { Check(e.InnerException is NoDestinationSpace && !copied && empty.ProbeBytes==0 && empty.CleanupCompleted); }
+            var low = new ExportPreparation();
+            try { PackageArchive.Export(Key,new(){Directory=dir},null,[],_=>throw new COMException("race",unchecked((int)0x80070070)),
+                default,low,_=>new(true,AvailableBytes:8192)); throw new Exception("Missing provider failure"); }
+            catch (CacheCopyException e) { Check(Reply.Error(e.InnerException!).Code=="disk_full" && low.ProbeBytes==8192 && low.CleanupCompleted && !Directory.EnumerateFileSystemEntries(dir).Any()); }
+        }));
+        yield return Test("FIX-15 CopyFromCache active memberships, indeterminate role, and SID mismatch",() =>
+        {
+            var req = new Request(ActionId.Export,Section.Applications){Ids=[OfferKey.Format(Key)]};
+            var user = SessionIdentity.FromToken(Sid,null,1,1,false,false) with { PowerUser=false };
+            Check(user.ExportAccess(req)?.Code=="elevation_required" && (user with {ElevationType="Limited",Role="FilteredAdministrator"}).ExportAccess(req)?.ExitCode==3);
+            Check((user with {PowerUser=true}).ExportAccess(req)==null && (user with {Administrator=true}).ExportAccess(req)==null &&
+                (user with {PowerUser=null}).ExportAccess(req)==null && (user with {Administrator=true,InitiatingSid="S-1-5-18"}).ExportAccess(req)?.Code=="context_mismatch");
+            Check(user.ExportAccess(req with {Action=ActionId.Download})==null);
         });
     }
 }

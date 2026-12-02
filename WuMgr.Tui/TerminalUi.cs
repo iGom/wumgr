@@ -349,7 +349,7 @@ internal sealed partial class ManagerScreen : IDisposable
         {
             cancel?.Cancel();
             if (work != null)
-                status.Text = "Canceling…";
+                status.Text = "Canceling… " + status.Text;
         }
         else if (key == Key.F10 || key == Key.Q.WithCtrl)
             Quit();
@@ -574,7 +574,7 @@ internal sealed partial class ManagerScreen : IDisposable
                 {
                     if (cancel != owner || closing)
                         return;
-                    status.Text = $"{p.Index}/{p.Count}  {Safe(p.Title)}";
+                    status.Text = $"{p.Index}/{p.Count}  {(owner.IsCancellationRequested ? "Canceling" : p.Phase)}  {p.UpdateId}{(p.Revision is int revision ? $".r{revision}" : "")}  {Safe(p.Title)}";
                     if (p.Percent >= 0)
                         total.Fraction = Math.Clamp(p.Percent / 100f, 0, 1);
                     else

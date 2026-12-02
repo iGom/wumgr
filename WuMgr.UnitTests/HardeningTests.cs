@@ -135,7 +135,7 @@ internal static class HardeningTests
             try
             {
                 var key=new UpdateIdentity(ApplicationCatalog.Service,Guid.Empty,1,"S-1-5-18","MachineOnly");
-                try { PackageArchive.Export(key,new(){Directory=file},null,[],_=>copied=true,default); throw new Exception("Expected destination failure."); }
+                try { PackageArchive.Export(key,new(){Directory=file},null,[],_=>copied=true,default,readVolume:_=>new(true,AvailableBytes:65536)); throw new Exception("Expected destination failure."); }
                 catch(DestinationException e) { Check(!copied && e.InnerException is IOException); }
             }
             finally { File.Delete(file); }

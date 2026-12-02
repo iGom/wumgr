@@ -141,10 +141,10 @@ internal static class PayloadTests
             try
             {
                 var opts = new PayloadOptions { Directory = root.FullName };
-                Refused(()=>PackageArchive.Export(Key,opts,null,[],d=>File.WriteAllText(Path.Combine(d,"BlockMap.xml"),External([1]).ToString()),default));
+                Refused(()=>PackageArchive.Export(Key,opts,null,[],d=>File.WriteAllText(Path.Combine(d,"BlockMap.xml"),External([1]).ToString()),default,readVolume:_=>new(true,AvailableBytes:65536)));
                 Expect(!root.EnumerateFileSystemInfos().Any());
                 using var cancel = new CancellationTokenSource();
-                try { PackageArchive.Export(Key,opts,null,[],d=>cancel.Cancel(),cancel.Token); throw new Exception("Expected cancellation."); }
+                try { PackageArchive.Export(Key,opts,null,[],d=>cancel.Cancel(),cancel.Token,readVolume:_=>new(true,AvailableBytes:65536)); throw new Exception("Expected cancellation."); }
                 catch (OperationCanceledException) { }
                 Expect(!root.EnumerateFileSystemInfos().Any());
             }

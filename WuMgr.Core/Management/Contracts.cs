@@ -114,7 +114,7 @@ public sealed record Reply(int ExitCode, string Code, string Message, object? Da
             return new(3, "access_denied", error.Message, new { hResult = $"0x{hr:X8}" });
         if (hr is unchecked((int)0x80070070) or unchecked((int)0x80070027))
             return new(1,"disk_full",error.Message,new { hResult = $"0x{hr:X8}" });
-        if (hr is unchecked((int)0x80072EE2) or unchecked((int)0x80072EE7) or unchecked((int)0x80072EFD) or unchecked((int)0x8024402C))
+        if (hr is unchecked((int)0x80072EE2) or unchecked((int)0x80072EE7) or unchecked((int)0x80072EFD) or unchecked((int)0x8024402C) or unchecked((int)0x80D03805))
             return new(1,"network_error",error.Message,new { hResult = $"0x{hr:X8}" });
         if (hr == UnsupportedScope)
             return new(4, "unsupported_search_scope", error.Message, new { hResult = $"0x{hr:X8}" });

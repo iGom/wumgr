@@ -6,7 +6,39 @@ namespace WuMgr.Core.Applications;
 
 internal sealed record NativeOutcome(string Overall, int OverallHResult, string Item, int ItemHResult, bool Reboot);
 internal sealed record ResourceReading(ContentResource Resource, string? Url);
-internal sealed record PayloadItem(UpdateIdentity Identity, Reply Result);
+internal sealed record PayloadItem(UpdateIdentity Identity, Reply Result, string? Phase = null, bool NativeJobStarted = false);
+
+internal sealed class SelectionProgress(int ordinal, int count, UpdateIdentity key, IProgress<UpdateProgress>? output) : IProgress<UpdateProgress>
+{
+    private readonly object sync = new();
+    private int percent;
+    private string title = "";
+    internal string Phase { get; private set; } = "Resolving";
+    internal bool Started { get; private set; }
+    internal void Move(string phase, string? label = null, bool started = false)
+    {
+        lock (sync)
+        {
+            Phase = phase;
+            Started |= started;
+            if (!string.IsNullOrEmpty(label)) title = label;
+            if (phase == "Completed") percent = 100;
+            Emit(phase is "Downloading" or "Installing" or "Completed" ? percent : -1);
+        }
+    }
+    public void Report(UpdateProgress progress)
+    {
+        lock (sync)
+        {
+            if (Phase is not ("Downloading" or "Installing")) return;
+            percent = Math.Clamp(progress.ItemPercent,0,100);
+            title = progress.Title;
+            Emit(percent);
+        }
+    }
+    private void Emit(int itemPercent) => output?.Report(new(count, ((ordinal-1)*100+percent)/count,
+        ordinal,itemPercent,title,Phase,key.UpdateId,key.Revision,Started));
+}
 
 internal static class PayloadOperations
 {
@@ -22,23 +54,32 @@ internal static class PayloadOperations
                 return new(3,"context_mismatch","Use the actor SID of the selected revision.");
             selection.Add(key);
         }
-        return RunSelection(selection,key => One(r,key,workspace,context,progress,token),token);
+        return RunSelection(selection,(key,step) => One(r,key,workspace,context,step,token),token,progress);
     }
 
     internal static Reply RunSelection(IEnumerable<UpdateIdentity> selection, Func<UpdateIdentity,Reply> execute, CancellationToken token)
+        => RunSelection(selection,(key,_) => execute(key),token,null);
+
+    internal static Reply RunSelection(IEnumerable<UpdateIdentity> selection, Func<UpdateIdentity,SelectionProgress,Reply> execute,
+        CancellationToken token, IProgress<UpdateProgress>? output)
     {
+        var keys = selection.ToArray();
         var items = new List<PayloadItem>();
-        foreach (var key in selection)
+        foreach (var key in keys)
         {
+            var step = new SelectionProgress(items.Count+1,keys.Length,key,output);
+            step.Move("Resolving");
             Reply result;
             try
             {
                 token.ThrowIfCancellationRequested();
-                result = execute(key);
+                result = execute(key,step);
             }
             catch (DcatUnavailableException e) { result = Reply.Unavailable("dcat_unavailable",e.Message); }
             catch (Exception e) { result = Reply.Error(e); }
-            items.Add(new(key,result));
+            string lastPhase = step.Phase;
+            step.Move(result.ExitCode switch { 0 => "Completed", 130 => "Canceled", _ => "Failed" });
+            items.Add(new(key,result,lastPhase,step.Started));
             if (result.ExitCode == 130 || token.IsCancellationRequested) break;
         }
         if (items.Count == 0) return Reply.Invalid("Select at least one DCAT revision.");
@@ -87,6 +128,9 @@ internal static class PayloadOperations
             u => u.BundledUpdates?.Cast<IUpdate>() ?? [],token);
     }
 
+    internal static ResourceReading? ProjectResource(RevisionId id, string url, bool? delta, bool expose = false) =>
+        ApplicationCatalog.DescribeUrl(id,url,delta) is {} resource ? new(resource,expose ? url : null) : null;
+
     private static ResourceReading[] ReadResources(IUpdate update, RevisionId id, bool expose, List<AppIssue> issues)
     {
         var readings = new List<ResourceReading>();
@@ -96,7 +140,7 @@ internal static class PayloadOperations
             {
                 string url = resource.DownloadUrl;
                 bool? delta = resource is IUpdateDownloadContent2 v ? v.IsDeltaCompressedContent : null;
-                if (ApplicationCatalog.DescribeUrl(id,url,delta) is {} item) readings.Add(new(item,expose ? url : null));
+                if (ProjectResource(id,url,delta,expose) is {} item) readings.Add(item);
                 else issues.Add(new("DownloadContents","Missing or unrecognized URI.",Update:id));
             }
         }
@@ -151,7 +195,7 @@ internal static class PayloadOperations
         return update;
     }
 
-    private static Reply One(Request r, UpdateIdentity key, string workspace, SessionIdentity context, IProgress<UpdateProgress>? progress, CancellationToken token)
+    private static Reply One(Request r, UpdateIdentity key, string workspace, SessionIdentity context, SelectionProgress progress, CancellationToken token)
     {
         var id = new RevisionId(key.UpdateId,key.Revision);
         var issues = new List<AppIssue>();
@@ -162,6 +206,7 @@ internal static class PayloadOperations
                 : new(5,"catalog_incomplete","Native searches reported warnings while resolving the revision. Its absence is unconfirmed.",issues);
         if (r.Action is ActionId.Hide or ActionId.Unhide)
             return HiddenRevision.Change(update,key,r.Action == ActionId.Hide);
+        progress.Move("Reading metadata",update.Title);
         var before = ReadResources(update,id,r.Action == ActionId.ResourceUrls && r.Payload.ShowUrls,issues);
         bool installed = update.IsInstalled, cached = update.IsDownloaded;
         if (r.Action == ActionId.ResourceUrls)
@@ -180,26 +225,29 @@ internal static class PayloadOperations
         {
             token.ThrowIfCancellationRequested();
             ArchiveResult archive;
+            var preparation = new ExportPreparation();
             try
             {
                 archive = PackageArchive.Export(key,r.Payload,expected,[..before.Select(x => x.Resource)],
-                    directory => update.CopyFromCache(directory,false),token);
+                    directory => update.CopyFromCache(directory,false),token,preparation);
             }
             catch (ArchiveConflictException e)
-            { return new(5,"archive_conflict",e.Message,new { phase = "archive.publish",offer = key }); }
+            { return new(5,"archive_conflict",e.Message,new { phase = "archive.publish",offer = key, preparation }); }
             catch (Exception e) when (e is CacheCopyException or DestinationException)
             {
                 var nativeError = e.InnerException!;
                 bool writable = e is CacheCopyException;
-                return Reply.Error(nativeError) with { Data = new { phase = writable ? "IUpdate.CopyFromCache" : "destination.prepare",
-                    hResult = $"0x{nativeError.HResult:X8}", offer = key, context.Role, context.ElevationType,
-                    installedBefore = installed, cachedBefore = cached, stagingCreated = writable, destinationWriteProbe = writable,
-                    destination = Path.GetFullPath(r.Payload.Directory!), volume = ExportVolume.Read(r.Payload.Directory!),
+                var error = nativeError is NoDestinationSpace ? new Reply(1,"disk_full",nativeError.Message) : Reply.Error(nativeError);
+                return error with { Data = new { phase = writable ? "IUpdate.CopyFromCache" : "destination.prepare",
+                    preparation, hResult = nativeError is NoDestinationSpace ? null : $"0x{nativeError.HResult:X8}", offer = key, context.Role, context.ElevationType,
+                    installedBefore = installed, cachedBefore = cached, stagingCreated = preparation.StagingCreated, destinationWriteProbe = preparation.ProbeBytes > 0,
+                    destination = Path.GetFullPath(r.Payload.Directory!), volume = preparation.Volume,
                     toExtractCabFiles = false, cacheFileAccess = "not_observable", resources = before, issues } };
             }
+            if (preparation.CleanupError != null) issues.Add(new("staging.cleanup",preparation.CleanupError));
             return new(issues.Count == 0 ? 0 : 5,issues.Count == 0 ? "ok" : "partial","Verified original cache export.",
-                new { archive, issues, installedBefore = installed, cachedBefore = cached, offer = key, context.Role, context.ElevationType,
-                    phase = "archive.published", stagingCreated = true, destinationWriteProbe = true, volume = ExportVolume.Read(r.Payload.Directory!), resources = before });
+                new { archive, preparation, issues, installedBefore = installed, cachedBefore = cached, offer = key, context.Role, context.ElevationType,
+                    phase = "archive.published", stagingCreated = true, destinationWriteProbe = true, volume = preparation.Volume, resources = before });
         }
         if (r.Action == ActionId.Install && !cached)
             return Reply.Unavailable("download_required","Download the selected install offer's required content first.");
@@ -221,8 +269,10 @@ internal static class PayloadOperations
                 installer.AllowSourcePrompts = false;
                 ((IUpdateInstaller2)installer).ForceQuiet = true;
                 installer.Updates = selected;
+                progress.Move("Installing",update.Title);
                 var job = installer.BeginInstall(callback,callback,null);
-                var result = callback.End(token,job.RequestAbort,() => installer.EndInstall(job),job.CleanUp);
+                progress.Move("Installing",update.Title,true);
+                var result = callback.End(token,() => { progress.Move("Canceling"); job.RequestAbort(); },() => installer.EndInstall(job),job.CleanUp);
                 var item = result.GetUpdateResult(0);
                 native = new(result.ResultCode.ToString(),result.HResult,item.ResultCode.ToString(),item.HResult,result.RebootRequired || item.RebootRequired);
             }
@@ -231,8 +281,10 @@ internal static class PayloadOperations
                 var downloader = session.CreateUpdateDownloader();
                 downloader.Updates = selected;
                 downloader.IsForced = forced;
+                progress.Move("Downloading",update.Title);
                 var job = downloader.BeginDownload(callback,callback,null);
-                var result = callback.End(token,job.RequestAbort,() => downloader.EndDownload(job),job.CleanUp);
+                progress.Move("Downloading",update.Title,true);
+                var result = callback.End(token,() => { progress.Move("Canceling"); job.RequestAbort(); },() => downloader.EndDownload(job),job.CleanUp);
                 var item = result.GetUpdateResult(0);
                 native = new(result.ResultCode.ToString(),result.HResult,item.ResultCode.ToString(),item.HResult,false);
             }
@@ -247,6 +299,7 @@ internal static class PayloadOperations
                 "Native WUA completion for the selected revision.",new { native, forced, installed, cached, before, issues },native.Reboot);
         }
         // Obtain a fresh COM object from the same local query. Dynamic contents can change after Download.
+        progress.Move("Reading metadata",update.Title);
         IUpdate? fresh;
         try { fresh = Resolve(matched,id,issues,token); }
         catch (OperationCanceledException)

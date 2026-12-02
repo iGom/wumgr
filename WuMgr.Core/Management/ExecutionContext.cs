@@ -10,6 +10,18 @@ namespace WuMgr.Core.Management;
 public sealed record SessionIdentity(string ActorSid, string? InitiatingSid, int SessionId, string ElevationType,
     bool Elevated, bool Administrator, string Role)
 {
+    public bool? PowerUser { get; init; }
+    internal Reply? ExportAccess(Request request)
+    {
+        if (request.Action != ActionId.Export) return null;
+        if (DifferentAccount && request.Ids.Any(id => OfferKey.TryRead(id,out var key) && key.Scope == "CurrentUserOnly") ||
+            request.Ids.Any(id => OfferKey.TryRead(id,out var offer) && offer.UserSid != ActorSid))
+            return new(3,"context_mismatch","Open a session for the same offer owner.");
+        return !Administrator && Role != "SYSTEM" && PowerUser == false
+            ? new(3,"elevation_required","CopyFromCache requires an enabled Administrators or Power Users group in the same account.",new { Role, Administrator, PowerUser })
+            : null;
+    }
+
     public bool DifferentAccount => InitiatingSid != null && InitiatingSid != ActorSid;
 
     internal static SessionIdentity Read(string? initiatingSid, Func<TokenAccessLevels, WindowsIdentity>? openToken = null)
@@ -19,7 +31,7 @@ public sealed record SessionIdentity(string ActorSid, string? InitiatingSid, int
         string sid = identity.User?.Value ?? throw new InvalidOperationException("Missing token SID.");
         bool admin = Caller.IsAdministrator(identity);
         return FromToken(sid, initiatingSid, TokenValue(identity.AccessToken, TokenField.SessionId),
-            TokenValue(identity.AccessToken, TokenField.ElevationType), TokenValue(identity.AccessToken, TokenField.Elevation) != 0, admin);
+            TokenValue(identity.AccessToken, TokenField.ElevationType), TokenValue(identity.AccessToken, TokenField.Elevation) != 0, admin) with { PowerUser = new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.PowerUser) };
     }
 
     internal static SessionIdentity FromToken(string sid, string? initiator, int session, int elevationType, bool elevated, bool admin)

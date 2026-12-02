@@ -11,6 +11,16 @@ internal sealed record ArchiveReceipt(int SchemaVersion, string Offer, DateTimeO
 internal sealed record ArchiveResult(string Directory, bool Reused, ArchiveReceipt Receipt, PackageCheck[] VerifiedPayloads);
 
 internal sealed class CacheCopyException(Exception cause) : Exception("IUpdate.CopyFromCache failed.", cause);
+internal sealed class NoDestinationSpace() : IOException("Destination reports zero bytes available to this caller.");
+internal sealed class ExportPreparation
+{
+    public VolumeReport? Volume { get; internal set; }
+    public bool StagingCreated { get; internal set; }
+    public int ProbeBytes { get; internal set; }
+    public bool CleanupCompleted { get; internal set; }
+    public string? CleanupError { get; internal set; }
+    public string? RemainingStaging { get; internal set; }
+}
 internal sealed class DestinationException(Exception cause) : IOException("Cannot prepare a writable export staging directory.",cause);
 internal sealed class ArchiveConflictException(string message) : IOException(message);
 
@@ -18,22 +28,33 @@ internal static class PackageArchive
 {
     // CopyFromCache is injected at the filesystem boundary so publication can be tested without COM.
     internal static ArchiveResult Export(UpdateIdentity key, PayloadOptions options, PackageIdentityInfo? expected,
-        ContentResource[] resources, Action<string> copyFromCache, CancellationToken token)
+        ContentResource[] resources, Action<string> copyFromCache, CancellationToken token, ExportPreparation? preparation = null, Func<string,VolumeReport>? readVolume = null)
     {
         var revision = new RevisionId(key.UpdateId,key.Revision);
         string root = Path.GetFullPath(options.Directory!);
         string work = Path.Combine(root,".wumgr-" + Guid.NewGuid().ToString("N"));
         string cache = Path.Combine(work,"cache"), ready = Path.Combine(work,"ready");
-        bool succeeded = false;
+        preparation ??= new();
+        readVolume ??= ExportVolume.Read;
         try
         {
             try
             {
+                Directory.CreateDirectory(root);
+                preparation.Volume = readVolume(root);
+                var free = preparation.Volume.AvailableBytes;
+                if (free == 0) throw new NoDestinationSpace();
                 Directory.CreateDirectory(cache);
+                preparation.StagingCreated = true;
                 Directory.CreateDirectory(ready);
                 string probe = Path.Combine(cache,".write-test");
                 using (var file = new FileStream(probe,FileMode.CreateNew,FileAccess.Write,FileShare.None))
-                { file.WriteByte(0); file.Flush(true); }
+                {
+                    int length = (int)Math.Min(free ?? 65536,65536UL);
+                    file.Write(RandomNumberGenerator.GetBytes(length));
+                    file.Flush(true);
+                    preparation.ProbeBytes = length;
+                }
                 File.Delete(probe);
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
@@ -96,14 +117,13 @@ internal static class PackageArchive
             }
             if (maps.Any(m => !usedMaps.Contains(m))) throw new InvalidDataException("Cache contains an external WU map with no verified payload.");
             var result = Publish(ready,root,key,checks,files,resources,token);
-            succeeded = true;
             return result;
         }
         finally
         {
-            try { if (Directory.Exists(work)) Directory.Delete(work,true); }
-            catch (Exception cleanup) when (!succeeded && cleanup is IOException or UnauthorizedAccessException)
-            { System.Diagnostics.Trace.TraceWarning("Export cleanup: {0}",cleanup.Message); }
+            try { if (Directory.Exists(work)) Directory.Delete(work,true); preparation.CleanupCompleted = true; }
+            catch (Exception cleanup) when (cleanup is IOException or UnauthorizedAccessException)
+            { preparation.CleanupError = cleanup.Message; preparation.RemainingStaging = work; }
         }
     }
 
