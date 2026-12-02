@@ -5,7 +5,7 @@ using System.Text.Json;
 using TaskScheduler;
 
 namespace WuMgr.Core.Management;
-internal sealed record JobReport(DateTimeOffset At, string Source, int ExitCode, string Message, int? Pending);
+internal sealed record JobReport(DateTimeOffset At, string Source, int ExitCode, string Message, int? Pending, NoticeResult? Notification = null);
 internal sealed class BackgroundJobs(Workspace workspace)
 {
     private string Reports => Path.Combine(workspace.Root, "Jobs");
@@ -34,9 +34,10 @@ internal sealed class BackgroundJobs(Workspace workspace)
         if (Directory.Exists(Reports))
             foreach (var file in Directory.EnumerateFiles(Reports, "*.json").OrderDescending().Take(25))
             {
-                var r = JsonSerializer.Deserialize<JobReport>(File.ReadAllBytes(file), OutputFormat.Json);
+                using var stream = new FileStream(file,FileMode.Open,FileAccess.Read,FileShare.Read | FileShare.Delete);
+                var r = JsonSerializer.Deserialize<JobReport>(stream, OutputFormat.Json);
                 if (r != null)
-                    rows.Add(new(Path.GetFileNameWithoutExtension(file), "Background scan", r.Message, r.ExitCode.ToString(), r.Source, Date: r.At.LocalDateTime, Size: r.Pending));
+                    rows.Add(new(Path.GetFileNameWithoutExtension(file), "Background scan", r.Message, r.ExitCode.ToString(), r.Source, Date: r.At.LocalDateTime, Size: r.Pending, Rule:r.Notification == null ? null : JsonSerializer.Serialize(r.Notification,OutputFormat.Json)));
             }
 
         return rows;
@@ -56,6 +57,7 @@ internal sealed class BackgroundJobs(Workspace workspace)
             {
             }
 
+            UserNotice.Remove();
             return;
         }
 
@@ -107,22 +109,24 @@ internal sealed class BackgroundJobs(Workspace workspace)
         }
 
         var action = (IExecAction)task.Actions.Create(_TASK_ACTION_TYPE.TASK_ACTION_EXEC);
-        action.Path = Environment.ProcessPath ?? throw new IOException("Cannot locate the WuMgr executable.");
+        action.Path = Path.Combine(AppContext.BaseDirectory,"wumgr-jobs.exe");
+        if (!File.Exists(action.Path)) throw new FileNotFoundException("Missing windowless job host.",action.Path);
         action.Arguments = "jobs check --non-interactive --scheduled --workspace " + Quote(workspace.Root);
         folder.RegisterTaskDefinition(TaskName, task, 6, sid, null, _TASK_LOGON_TYPE.TASK_LOGON_INTERACTIVE_TOKEN);
     }
 
     // Task Scheduler takes a Windows command line. Double trailing backslashes before the closing quote.
     private static string Quote(string path) => "\"" + path.TrimEnd('\\') + new string ('\\', 2 * (path.Length - path.TrimEnd('\\').Length)) + "\"";
-    internal void Record(JobReport report)
+    internal string Record(JobReport report,string? existing = null)
     {
         Directory.CreateDirectory(Reports);
-        string file = Path.Combine(Reports, $"{report.At.UtcDateTime:yyyyMMddTHHmmssfffffff}-{Guid.NewGuid():N}.json");
+        string file = existing ?? Path.Combine(Reports, $"{report.At.UtcDateTime:yyyyMMddTHHmmssfffffff}-{Guid.NewGuid():N}.json");
         string tmp = file + ".tmp";
         try
         {
             File.WriteAllBytes(tmp, JsonSerializer.SerializeToUtf8Bytes(report, OutputFormat.Json));
-            File.Move(tmp, file);
+            File.Move(tmp,file,overwrite:existing != null);
+            return file;
         }
         finally
         {

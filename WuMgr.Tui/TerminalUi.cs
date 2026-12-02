@@ -13,7 +13,7 @@ using WuMgr.Core.Applications;
 namespace WuMgr.Tui;
 public static class TerminalUi
 {
-    public static int Run(string? initiatingSid = null)
+    public static int Run(string? initiatingSid = null,string? workspace = null,bool openJobs = false)
     {
         using var app = Application.Create();
         app.Init(DriverRegistry.Names.WINDOWS);
@@ -37,11 +37,11 @@ public static class TerminalUi
             Disabled = new(ColorName16.Gray, ColorName16.Black)
         };
         window.SetScheme(palette);
-        var backend = new ManagementSession(initiatingSid == null ? null : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WuMgr"), initiatingSid);
+        var backend = new ManagementSession(workspace ?? (initiatingSid == null ? null : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WuMgr")), initiatingSid);
         window.Title = $"WuMgr · {backend.Context.Role} · {backend.Context.ActorSid}" + (backend.Context.DifferentAccount ? $" · initiated by {initiatingSid}" : "");
         try
         {
-            using var screen = new ManagerScreen(app, window, backend);
+            using var screen = new ManagerScreen(app, window, backend,openJobs);
             app.Run(window);
         }
         finally
@@ -94,6 +94,7 @@ internal sealed partial class ManagerScreen : IDisposable
     private Section section = Section.Overview;
     private string sort = "title", source = "", lastMessage = "";
     private bool descending, narrow, medium, queued, grouped;
+    private readonly bool historyActivation;
     private volatile bool closing;
     private CancellationTokenSource? cancel;
     private Task<Reply>? work;
@@ -102,11 +103,12 @@ internal sealed partial class ManagerScreen : IDisposable
     private ViewRow? Current => table.Value?.SelectedCell.Y is int y && y >= 0 && y < lines.Count ? lines[y].Record : null;
 
     private static string Safe(string s) => new(s.Select(c => char.IsControl(c) ? ' ' : c).ToArray());
-    internal ManagerScreen(IApplication app, Window window, ManagementSession backend)
+    internal ManagerScreen(IApplication app, Window window, ManagementSession backend,bool openJobs)
     {
         this.app = app;
         this.window = window;
         this.backend = backend;
+        historyActivation = openJobs;
         grouped = backend.Workspace.Get("group") == "1";
         foreach (View view in new View[] { navigation, filter, table, heading, status, keys, searchLabel, badge, total, item })
             view.SetScheme(window.GetScheme());
@@ -923,7 +925,7 @@ internal sealed partial class ManagerScreen : IDisposable
             cancel?.Dispose();
         }
 
-        if (backend.Workspace.Get("hooks") == "1")
+        if (!historyActivation && backend.Workspace.Get("hooks") == "1")
         {
             var tools = backend.ExecuteAsync(new(ActionId.Tools)).GetAwaiter().GetResult();
             if (tools.Data is IReadOnlyList<ViewRow> list && list.Any(t => t.Id == "hook/OnClose"))

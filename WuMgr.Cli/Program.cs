@@ -14,6 +14,11 @@ internal static class Program
         bool json = args.Any(s => s.Equals("--json", StringComparison.OrdinalIgnoreCase));
         try
         {
+            if (string.Equals(Path.GetFileName(Environment.ProcessPath),"wumgr-jobs.exe",StringComparison.OrdinalIgnoreCase))
+                return ScheduledEntry.Run(args).GetAwaiter().GetResult();
+            if (args.FirstOrDefault() == "--notification-open")
+                return args is [_,var uri] && ScheduledEntry.ActivationWorkspace(uri) is {} workspace
+                    ? TerminalUi.Run(workspace:workspace,openJobs:true) : 2;
             Console.OutputEncoding = new UTF8Encoding(false);
             bool interactive = !Console.IsInputRedirected && !Console.IsOutputRedirected && Environment.UserInteractive;
             if (args.Length == 2 && args[0] is ("--elevated-from" or "--elevated-tui"))

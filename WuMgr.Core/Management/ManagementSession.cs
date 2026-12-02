@@ -285,9 +285,13 @@ public sealed class ManagementSession : IAsyncDisposable
                 case ActionId.BackgroundScan:
                     var scan = await Search(r with { Section = Section.Updates }, progress, token).ConfigureAwait(false);
                     var job = new JobReport(DateTimeOffset.UtcNow, Workspace.Scan(r).Source ?? "default", scan.ExitCode, scan.Message, scan.ExitCode is 0 or 5 ? updates.Snapshot.Offers.Count(o => o.State == MsUpdate.UpdateState.Pending) : null);
-                    jobs.Record(job);
-                    if (r.Scheduled && job.Pending > 0 && Workspace.Get("notify") == "1")
-                        await UserNotice.Show(job.Pending.Value, token).ConfigureAwait(false);
+                    job = job with { Notification = UserNotice.Decide(r.Scheduled,Workspace.Get("notify")=="1",job.Pending) };
+                    string report = jobs.Record(job);
+                    if (job.Notification.Status == "attempted")
+                    {
+                        job = job with { Notification = UserNotice.Submit(Workspace.Root,job.Pending!.Value) };
+                        jobs.Record(job,report);
+                    }
                     return scan with
                     {
                         Data = job

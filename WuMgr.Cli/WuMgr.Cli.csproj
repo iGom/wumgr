@@ -12,4 +12,16 @@
     <ProjectReference Include="../WuMgr.Tui/WuMgr.Tui.csproj" />
     <PackageReference Include="Spectre.Console" Version="0.57.2" />
   </ItemGroup>
+  <!-- Both apphosts bind the same managed assembly. Scheduled jobs use the Windows GUI subsystem at process creation. -->
+  <Target Name="BuildScheduledHost" AfterTargets="CopyFilesToOutputDirectory" DependsOnTargets="_CreateAppHost" Condition="'$(UseAppHost)' == 'true'"
+          Inputs="$(AppHostSourcePath);@(IntermediateAssembly)" Outputs="$(TargetDir)wumgr-jobs.exe">
+    <CreateAppHost AppHostSourcePath="$(AppHostSourcePath)" AppHostDestinationPath="$(TargetDir)wumgr-jobs.exe"
+                   AppBinaryName="$(AssemblyName)$(TargetExt)" IntermediateAssembly="@(IntermediateAssembly->'%(FullPath)')"
+                   WindowsGraphicalUserInterface="true" />
+  </Target>
+  <Target Name="PublishScheduledHost" BeforeTargets="ComputeFilesToPublish" DependsOnTargets="BuildScheduledHost">
+    <ItemGroup>
+      <ResolvedFileToPublish Include="$(TargetDir)wumgr-jobs.exe" RelativePath="wumgr-jobs.exe" CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+  </Target>
 </Project>

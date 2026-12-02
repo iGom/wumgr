@@ -1,66 +1,107 @@
+using Microsoft.Win32;
 using System.Runtime.InteropServices;
+using System.Runtime.InteropServices.ComTypes;
+using Windows.Data.Xml.Dom;
+using Windows.UI.Notifications;
 
 namespace WuMgr.Core.Management;
-// A scheduled check can notify its own interactive desktop after the terminal has closed.
+
+internal sealed record NoticeResult(string Status, string? Reason = null, string? HResult = null);
 internal static class UserNotice
 {
-    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
-    private struct Notice
-    {
-        internal uint Size;
-        internal IntPtr Window;
-        internal uint Id, Flags, Callback;
-        internal IntPtr Icon;
-        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)]
-        internal string Tip;
-        internal uint State, Mask;
-        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 256)]
-        internal string Text;
-        internal uint Timeout;
-        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 64)]
-        internal string Title;
-        internal uint InfoFlags;
-        internal Guid Guid;
-        internal IntPtr BalloonIcon;
-    }
+    private const string Identity = "WuMgr.Desktop.UpdateManager";
+    private const string Protocol = "wumgr-jobs";
+    private const string Stub = "9ee6a9cf-6b5c-4f36-a2e5-002694ca24bf";
+    private const string Registration = @"Software\Classes\wumgr-jobs";
+    private static string Shortcut => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs),"WuMgr Update Manager.lnk");
+    private static string App => Path.Combine(AppContext.BaseDirectory,"wumgr.exe");
 
-    [DllImport("user32", CharSet = CharSet.Unicode)]
-    private static extern IntPtr CreateWindowEx(int style, string cls, string name, uint flags, int x, int y, int w, int h, IntPtr parent, IntPtr menu, IntPtr instance, IntPtr param);
-    [DllImport("user32")]
-    private static extern bool DestroyWindow(IntPtr window);
-    [DllImport("user32", EntryPoint = "LoadIconW")]
-    private static extern IntPtr LoadIcon(IntPtr instance, IntPtr id);
-    [DllImport("shell32", CharSet = CharSet.Unicode)]
-    private static extern bool Shell_NotifyIcon(uint message, ref Notice notice);
-    internal static Task Show(int count, CancellationToken token) => Task.Run(() =>
+    internal static NoticeResult Decide(bool scheduled,bool notify,int? pending) =>
+        !scheduled ? new("skipped","interactive check") : !notify ? new("skipped","notify disabled") :
+        pending is null or <= 0 ? new("skipped","no confirmed pending updates") : new("attempted");
+
+    internal static NoticeResult Submit(string workspace,int pending)
     {
-        var window = CreateWindowEx(0, "STATIC", "WuMgr", 0, 0, 0, 0, 0, new(-3), IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
-        if (window == IntPtr.Zero)
-            return;
-        var notice = new Notice
-        {
-            Size = (uint)Marshal.SizeOf<Notice>(),
-            Window = window,
-            Id = 1,
-            Flags = 2 | 4,
-            Icon = LoadIcon(IntPtr.Zero, new(32516)),
-            Tip = "WuMgr",
-            Title = "WuMgr updates",
-            Text = $"{count} pending updates. Open WuMgr for details.",
-            InfoFlags = 1
-        };
         try
         {
-            if (!Shell_NotifyIcon(0, ref notice))
-                return;
-            notice.Flags = 0x10;
-            if (Shell_NotifyIcon(1, ref notice))
-                token.WaitHandle.WaitOne(TimeSpan.FromSeconds(10));
-            Shell_NotifyIcon(2, ref notice);
+            Register(workspace);
+            var client = ToastNotificationManager.CreateToastNotifier(Identity);
+            if (client.Setting != NotificationSetting.Enabled) return new("failed",client.Setting.ToString());
+            var xml = new XmlDocument();
+            xml.LoadXml($"<toast activationType=\"protocol\" launch=\"wumgr-jobs:history\"><visual><binding template=\"ToastGeneric\"><text>WuMgr</text><text>Pending updates: {pending}</text></binding></visual></toast>");
+            client.Show(new ToastNotification(xml));
+            return new("submitted");
         }
-        finally
+        catch (Exception e) { return new("failed",e.Message,$"0x{e.HResult:X8}"); }
+    }
+
+    internal static string? ActivationWorkspace(string uri)
+    {
+        if (uri != "wumgr-jobs:history") return null;
+        using var key = Registry.CurrentUser.OpenSubKey(Registration);
+        return string.Equals(key?.GetValue("Application") as string,App,StringComparison.OrdinalIgnoreCase) &&
+            key?.GetValue("Workspace") is string path && Path.IsPathFullyQualified(path) ? path : null;
+    }
+
+    internal static void Remove()
+    {
+        using (var key = Registry.CurrentUser.OpenSubKey(Registration))
+            if (!string.Equals(key?.GetValue("Application") as string,App,StringComparison.OrdinalIgnoreCase)) return;
+        Registry.CurrentUser.DeleteSubKeyTree(Registration,false);
+        File.Delete(Shortcut);
+    }
+
+    private static void Register(string workspace)
+    {
+        using var key = Registry.CurrentUser.CreateSubKey(Registration);
+        key.SetValue("", "URL:WuMgr job history");
+        key.SetValue("URL Protocol","");
+        key.SetValue("Application",App);
+        key.SetValue("Workspace",workspace);
+        using (var open = key.CreateSubKey(@"shell\open\command")) open.SetValue("",$"\"{App}\" --notification-open \"%1\"");
+        object shortcut = Activator.CreateInstance(Type.GetTypeFromCLSID(new Guid("00021401-0000-0000-c000-000000000046"),true)!)!;
+        string temp = Path.Combine(Path.GetDirectoryName(Shortcut)!,Guid.NewGuid()+".lnk");
+        try
         {
-            DestroyWindow(window);
+            ((IShellLink)shortcut).SetPath(App);
+            var store = (IProperties)shortcut;
+            SetProperty(store,5,31,Marshal.StringToCoTaskMemUni(Identity));
+            IntPtr guid = Marshal.AllocCoTaskMem(16);
+            Marshal.StructureToPtr(new Guid(Stub),guid,false);
+            SetProperty(store,26,72,guid);
+            store.Commit();
+            ((IPersistFile)shortcut).Save(temp,true);
+            File.Move(temp,Shortcut,true);
         }
-    });
+        finally { Marshal.FinalReleaseComObject(shortcut); File.Delete(temp); }
+    }
+
+    private static void SetProperty(IProperties store,uint id,ushort type,IntPtr pointer)
+    {
+        try
+        {
+            var key = new PropertyKey { Format = new("9f4c2855-9f79-4b39-a8d0-e1d42de1d5f3"), Id = id };
+            var value = new Variant { Type = type, Pointer = pointer };
+            store.SetValue(ref key,ref value);
+        }
+        finally { Marshal.FreeCoTaskMem(pointer); }
+    }
+    [StructLayout(LayoutKind.Sequential,Pack=4)] private struct PropertyKey { public Guid Format; public uint Id; }
+    [StructLayout(LayoutKind.Explicit,Size=24)] private struct Variant
+    { [FieldOffset(0)] public ushort Type; [FieldOffset(8)] public IntPtr Pointer; }
+    [ComImport, Guid("886d8eeb-8cf2-4446-8d02-cdba1dbdcf99"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    private interface IProperties
+    {
+        void GetCount(out uint count); void GetAt(uint index,out PropertyKey key); void GetValue(ref PropertyKey key,out Variant value);
+        void SetValue(ref PropertyKey key,ref Variant value); void Commit();
+    }
+    // IShellLinkW slots preceding SetPath. This code only calls SetPath.
+    [ComImport, Guid("000214f9-0000-0000-c000-000000000046"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    private interface IShellLink
+    {
+        void GetPath(); void GetIDList(); void SetIDList(); void GetDescription(); void SetDescription();
+        void GetWorkingDirectory(); void SetWorkingDirectory(); void GetArguments(); void SetArguments();
+        void GetHotkey(); void SetHotkey(); void GetShowCmd(); void SetShowCmd(); void GetIconLocation();
+        void SetIconLocation(); void SetRelativePath(); void Resolve(); void SetPath([MarshalAs(UnmanagedType.LPWStr)]string path);
+    }
 }

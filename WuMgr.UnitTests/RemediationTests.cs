@@ -138,6 +138,11 @@ internal static class RemediationTests
                 default,low,_=>new(true,AvailableBytes:8192)); throw new Exception("Missing provider failure"); }
             catch (CacheCopyException e) { Check(Reply.Error(e.InnerException!).Code=="disk_full" && low.ProbeBytes==8192 && low.CleanupCompleted && !Directory.EnumerateFileSystemEntries(dir).Any()); }
         }));
+        yield return Test("FIX-13 job notification skip and attempt are independent from scan exit",() =>
+        {
+            Check(UserNotice.Decide(true,false,3).Status=="skipped" && UserNotice.Decide(true,true,0).Status=="skipped" &&
+                UserNotice.Decide(false,true,1).Status=="skipped" && UserNotice.Decide(true,true,1).Status=="attempted");
+        });
         yield return Test("FIX-15 CopyFromCache active memberships, indeterminate role, and SID mismatch",() =>
         {
             var req = new Request(ActionId.Export,Section.Applications){Ids=[OfferKey.Format(Key)]};
