@@ -10,6 +10,9 @@ namespace WuMgr.Core.Management;
 public sealed record SessionIdentity(string ActorSid, string? InitiatingSid, int SessionId, string ElevationType,
     bool Elevated, bool Administrator, string Role)
 {
+    public string AdministratorMembership { get; init; } = "Unknown";
+    public string PowerUserMembership { get; init; } = "Unknown";
+    public int? MembershipReadError { get; init; }
     public bool? PowerUser { get; init; }
     internal Reply? ExportAccess(Request request)
     {
@@ -30,17 +33,56 @@ public sealed record SessionIdentity(string ActorSid, string? InitiatingSid, int
         using var identity = openToken(Caller.MembershipAccess);
         string sid = identity.User?.Value ?? throw new InvalidOperationException("Missing token SID.");
         bool admin = Caller.IsAdministrator(identity);
+        bool power = new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.PowerUser);
+        var groups = ReadGroups(identity.AccessToken);
         return FromToken(sid, initiatingSid, TokenValue(identity.AccessToken, TokenField.SessionId),
-            TokenValue(identity.AccessToken, TokenField.ElevationType), TokenValue(identity.AccessToken, TokenField.Elevation) != 0, admin) with { PowerUser = new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.PowerUser) };
+            TokenValue(identity.AccessToken, TokenField.ElevationType), TokenValue(identity.AccessToken, TokenField.Elevation) != 0, admin,power,groups.Admin,groups.Power) with { MembershipReadError = groups.Error };
     }
 
-    internal static SessionIdentity FromToken(string sid, string? initiator, int session, int elevationType, bool elevated, bool admin)
+    internal static SessionIdentity FromToken(string sid, string? initiator, int session, int elevationType, bool elevated, bool admin, bool? power = null,
+        string adminGroup = "Unknown", string powerGroup = "Unknown")
     {
         var type = elevationType switch { 1 => "Default", 2 => "Full", 3 => "Limited", _ => "Unknown" };
-        var role = sid == "S-1-5-18" ? "SYSTEM" : type == "Limited" ? "FilteredAdministrator" :
-            admin && elevated ? "ElevatedAdministrator" : admin ? "Administrator" : "StandardUser";
-        return new(sid, initiator, session, type, elevated, admin, role);
+        var role = sid == "S-1-5-18" ? "SYSTEM" : admin ? elevated ? "ElevatedAdministrator" : "Administrator" :
+            type == "Limited" && adminGroup == "DenyOnly" ? "FilteredAdministrator" :
+            power == true ? elevated ? "ElevatedPowerUser" : "PowerUser" :
+            type == "Limited" && powerGroup == "DenyOnly" ? "FilteredPowerUser" :
+            type == "Limited" ? "FilteredUser" : "StandardUser";
+        return new(sid,initiator,session,type,elevated,admin,role)
+        { PowerUser = power, AdministratorMembership = adminGroup, PowerUserMembership = powerGroup };
     }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct SidAttributes { public IntPtr Sid; public uint Attributes; }
+
+    private static (string Admin,string Power,int? Error) ReadGroups(SafeAccessTokenHandle token)
+    {
+        const int groupsClass = 2, insufficientBuffer = 122;
+        GetTokenGroups(token,groupsClass,IntPtr.Zero,0,out int length);
+        int error = Marshal.GetLastWin32Error();
+        if (error != insufficientBuffer || length < IntPtr.Size) return ("Unknown","Unknown",error);
+        IntPtr buffer = Marshal.AllocHGlobal(length);
+        try
+        {
+            if (!GetTokenGroups(token,groupsClass,buffer,length,out int used))
+                return ("Unknown","Unknown",Marshal.GetLastWin32Error());
+            int count = Marshal.ReadInt32(buffer), stride = Marshal.SizeOf<SidAttributes>();
+            if (count < 0 || used < IntPtr.Size || count > (used-IntPtr.Size)/stride) return ("Unknown","Unknown",13);
+            string admin = "Absent", power = "Absent";
+            for (int i=0; i<count; i++)
+            {
+                var group = Marshal.PtrToStructure<SidAttributes>(buffer+IntPtr.Size+i*stride);
+                var sid = new SecurityIdentifier(group.Sid);
+                string state = (group.Attributes & 0x10) != 0 ? "DenyOnly" : (group.Attributes & 4) != 0 ? "Enabled" : "Disabled";
+                if (sid.IsWellKnown(WellKnownSidType.BuiltinAdministratorsSid)) admin=state;
+                if (sid.IsWellKnown(WellKnownSidType.BuiltinPowerUsersSid)) power=state;
+            }
+            return (admin,power,null);
+        }
+        finally { Marshal.FreeHGlobal(buffer); }
+    }
+    [DllImport("advapi32.dll",EntryPoint="GetTokenInformation",SetLastError=true)]
+    private static extern bool GetTokenGroups(SafeAccessTokenHandle token,int field,IntPtr data,int size,out int required);
 
     public static bool ValidSid(string? sid)
     {

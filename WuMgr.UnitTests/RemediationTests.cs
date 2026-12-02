@@ -93,7 +93,8 @@ internal static class RemediationTests
                 step.Report(new(1,50,1,50,"selected leaf"));
                 if (key == Key) { step.Move("Reading metadata"); return Reply.Ok(key); }
                 step.Move("Canceling"); return new Reply(130,"canceled","fixture");
-            },default,progress);
+            },default,progress,new Dictionary<string,string> { [OfferKey.Format(Key)] = "Selected row" });
+            Check(progress.Events[0].Title == "Selected row" && progress.Events.Any(e=>e.Phase=="Resolving" && e.Revision==2 && e.Title.Contains(second.UpdateId.ToString())));
             var items = (List<PayloadItem>)result.Data!;
             Check(items.Count == 2 && items[0].Result.ExitCode == 0 && items[1].Phase == "Canceling" && items[1].NativeJobStarted && result.ExitCode == 130);
             Check(progress.Events.Any(p=>p.Revision==2 && p.Count==2 && p.Index==2 && p.Percent==75 && p.ItemPercent==50));

@@ -54,10 +54,18 @@ internal static class ScopeTests
         });
         yield return Case("Token roles distinguish filtered admin, full admin, standard and SYSTEM", () =>
         {
-            Check(SessionIdentity.FromToken(Actor,null,2,3,false,false).Role == "FilteredAdministrator");
+            Check(SessionIdentity.FromToken(Actor,null,2,3,false,false,false,"DenyOnly","Absent").Role == "FilteredAdministrator");
             Check(SessionIdentity.FromToken(Actor,Actor,2,2,true,true).Role == "ElevatedAdministrator");
             Check(SessionIdentity.FromToken(Actor,null,2,1,false,false).Role == "StandardUser");
             Check(SessionIdentity.FromToken("S-1-5-18",null,0,1,true,true).Role == "SYSTEM");
+        });
+        yield return Case("FIX-15 Windows Power Users role follows enabled and deny-only groups independently of UAC type",() =>
+        {
+            var filtered = SessionIdentity.FromToken(Actor,null,2,3,false,false,false,"Absent","DenyOnly");
+            var full = SessionIdentity.FromToken(Actor,Actor,2,2,true,false,true,"Absent","Enabled");
+            Check(filtered.Role=="FilteredPowerUser" && filtered.PowerUser==false && !filtered.Administrator);
+            Check(full.Role=="ElevatedPowerUser" && full.PowerUser==true && !full.Administrator && full.Elevated);
+            Check(SessionIdentity.FromToken(Actor,null,2,3,false,false,false,"Unknown","Unknown").Role=="FilteredUser");
         });
         yield return Case("Changed credentials block user scans and combined scans before native calls", () =>
         {

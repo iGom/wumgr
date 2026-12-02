@@ -11,6 +11,8 @@ Otwarte FAIL: 10-network i 10-notice. PENDING_MANUAL_VALIDATION: 10-uninstall (W
 
 ### Checkpointy poprawek r7/r3
 
+- FIX-05/15 · dodano tytuł wybranej rewizji od pierwszego Resolving oraz jawne atrybuty grup Administrators/Power Users. Uprawnienia nadal pochodzą z IsInRole aktywnego tokenu; deny-only służy klasyfikacji. Dodano regresje dla tytułu, Limited/Full Power Users i nieznanej grupy. Natywnie pozostają tylko odczyt ról i tytułu nowych binariów. Stan właściciela r3 opublikowano w f76ed7a.
+
 - Przyjęto r3. Kolejne grupy: tytuł Resolving i rozpoznanie Power Users, FIX-06–09/12/13/16/17, konfiguracja JSON, połączenie walidatora Defender z CI oraz kontrolowane porównanie zapytań DCAT. Nowe pomiary wymagające Windows zbiera właściciel.
 
 - FIX-01/14 · predykaty dowodów Defendera i regresje dla AV/AS, jawny CreateProcessW z pełną ścieżką EXE, kod Win32 i HRESULT, host diagnostyczny porównujący identyczny whoami.exe. Do wykonania CI i próba właściciela na dwu długościach ścieżek. FIX-04/05/10/11/15 i capture R1 są na 859dcc9.

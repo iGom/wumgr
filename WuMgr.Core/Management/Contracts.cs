@@ -60,6 +60,8 @@ public enum ActionId
 
 public sealed record Request(ActionId Action, Section Section = Section.Overview)
 {
+    [JsonIgnore] public IReadOnlyDictionary<string,string>? SelectedTitles { get; init; }
+
     public SearchAudience? Audience { get; init; }
     public string? ExpectedUser { get; init; }
     public string? TargetUser { get; init; }

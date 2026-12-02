@@ -54,21 +54,21 @@ internal static class PayloadOperations
                 return new(3,"context_mismatch","Use the actor SID of the selected revision.");
             selection.Add(key);
         }
-        return RunSelection(selection,(key,step) => One(r,key,workspace,context,step,token),token,progress);
+        return RunSelection(selection,(key,step) => One(r,key,workspace,context,step,token),token,progress,r.SelectedTitles);
     }
 
     internal static Reply RunSelection(IEnumerable<UpdateIdentity> selection, Func<UpdateIdentity,Reply> execute, CancellationToken token)
         => RunSelection(selection,(key,_) => execute(key),token,null);
 
     internal static Reply RunSelection(IEnumerable<UpdateIdentity> selection, Func<UpdateIdentity,SelectionProgress,Reply> execute,
-        CancellationToken token, IProgress<UpdateProgress>? output)
+        CancellationToken token, IProgress<UpdateProgress>? output, IReadOnlyDictionary<string,string>? titles = null)
     {
         var keys = selection.ToArray();
         var items = new List<PayloadItem>();
         foreach (var key in keys)
         {
             var step = new SelectionProgress(items.Count+1,keys.Length,key,output);
-            step.Move("Resolving");
+            step.Move("Resolving",titles?.GetValueOrDefault(OfferKey.Format(key)) ?? $"{key.UpdateId:D}.r{key.Revision}");
             Reply result;
             try
             {

@@ -71,7 +71,9 @@ internal sealed partial class ManagerScreen
         }
         bool eula = action is ActionId.Download or ActionId.Renew or ActionId.Install &&
             Choose("Required WUA licence terms", ["Do not accept new terms", "Accept terms for these revisions"]) == 1;
-        Apply(new(action,Section.Applications) { Ids = ids, Payload = options, AcceptEula = eula });
+        var titles = ids.Distinct(StringComparer.Ordinal).ToDictionary(id=>id,id=>appSelection.Contains(id)
+            ? appSelection.Title(id) : Current?.Id == id ? Current.Title : id,StringComparer.Ordinal);
+        Apply(new(action,Section.Applications) { Ids = ids, SelectedTitles = titles, Payload = options, AcceptEula = eula });
     }
 
     private void LocalPackage(ActionId action)
