@@ -52,7 +52,7 @@ public sealed record Inventory(ImmutableArray<MsUpdate> Offers, ImmutableArray<M
 public enum UpdateAction { Download, Install, ManualDownload, ManualInstall, Uninstall, Hide, Unhide }
 public enum Outcome { Succeeded, Partial, Failed, Canceled, Skipped, Busy }
 public sealed record ItemResult(UpdateIdentity? Identity, Outcome Status, int? HResult = null,
-    string? Detail = null, bool Reboot = false, int? ExitCode = null);
+    string? Detail = null, bool Reboot = false, int? ExitCode = null, int? NativeErrorCode = null);
 public sealed record OperationResult(Outcome Status, ImmutableArray<ItemResult> Items,
     string? Detail = null, int? HResult = null, bool Reboot = false)
 {

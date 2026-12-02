@@ -47,6 +47,10 @@ internal sealed class ManualPackages(string root, PackageTransfer transfer)
             ItemResult result;
             try { result = await InstallFile(file, id, token).ConfigureAwait(false); }
             catch (OperationCanceledException) when (token.IsCancellationRequested) { return new(id, Outcome.Canceled, Reboot: reboot, ExitCode: lastExit); }
+            catch (System.ComponentModel.Win32Exception e)
+            {
+                return new(id,Outcome.Failed,e.HResult,e.Message,reboot,lastExit,e.NativeErrorCode);
+            }
             catch (Exception e) { return new(id, Outcome.Failed, e.HResult, e.Message, reboot, lastExit); }
             reboot |= result.Reboot;
             if (result.Status != Outcome.Succeeded) return result with { Reboot = reboot };
@@ -90,7 +94,16 @@ internal sealed class ManualPackages(string root, PackageTransfer transfer)
                 case ".exe":
                     string name = Path.GetFileNameWithoutExtension(file);
                     bool known = new[] { "ndp","OFV","2553065" }.Any(p => name.StartsWith(p,StringComparison.OrdinalIgnoreCase));
-                    exit = await Run(file, ["/q", known ? "/norestart" : "/z"], token); break;
+                    using (var lease = new FileStream(file,FileMode.Open,FileAccess.Read,FileShare.Read))
+                    {
+                        string digest = Convert.ToHexStringLower(SHA256.HashData(lease));
+                        try { exit = await InstallerProcess.Run(file,["/q", known ? "/norestart" : "/z"],token); }
+                        catch (System.ComponentModel.Win32Exception e)
+                        {
+                            return new(id,Outcome.Failed,e.HResult,$"CreateProcessW {Path.GetFileName(file)}, pathLength={file.Length}, sha256={digest}: {e.Message}",NativeErrorCode:e.NativeErrorCode);
+                        }
+                    }
+                    break;
                 default: return new(id, Outcome.Skipped, Detail: "Unsupported installer format.");
             }
             return ProcessResult(id, exit);

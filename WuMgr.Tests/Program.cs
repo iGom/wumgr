@@ -56,6 +56,7 @@ internal static class Program
     [MTAThread]
     private static int Main(string[] args)
     {
+        if (args is ["--owner-stage10-installer-paths"]) return InstallerPathProbe.Run();
         if (args.Length > 0 && args[0] == "--owner-stage10-policy-fault") return PolicyFaultProbe.Run(args);
         if (args is ["--stage04", var output]) return BackendValidation.Run(output).GetAwaiter().GetResult();
         if (args.Length != 1)
