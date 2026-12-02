@@ -154,11 +154,11 @@ internal static class RemediationTests
         });
         yield return Test("FIX-16 clipboard serializes all ordered rows, multi-line TSV, JSON, full IDs and values",() =>
         {
-            ViewRow[] rows=[new("b","hidden","Pending"),new("a","quoted\\t\\\"value\\\"\\nnext","Pending"),new("c","third","Pending")];
+            ViewRow[] rows=[new("b","hidden","Pending"),new("a","quoted\t\"value\"\nnext","Pending"),new("c","third","Pending")];
             var selection = new OfferSelection(displayOnly:true); selection.Add(rows[1]); selection.Add(rows[2]);
             var shown = TableLayout.Sort(rows.Where(r=>r.Id!="b"),"title",true).ToArray();
             string tsv = TableLayout.Export(Section.History,shown,false);
-            Check(tsv.StartsWith("id\\ttitle") && tsv.Contains("quoted\\t\\\"\\\"value\\\"\\\"\\nnext") && !tsv.Contains("hidden"));
+            Check(tsv.StartsWith("id\ttitle", StringComparison.Ordinal) && tsv.Contains("quoted\t\"\"value\"\"\nnext") && !tsv.Contains("hidden"));
             using var json = JsonDocument.Parse(TableLayout.Export(Section.History,shown.Where(r=>selection.Contains(r.Id)),true));
             Check(json.RootElement.EnumerateArray().Select(e=>e.GetProperty("id").GetString()).SequenceEqual(shown.Select(r=>r.Id)) && selection.Count==2);
         });
