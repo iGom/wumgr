@@ -173,7 +173,6 @@ internal static class TerminalContracts
         {
             Check(Reply.From(new(Outcome.Partial, [], Reboot: true))is { ExitCode: 5, RebootRequired: true } && Reply.From(new(Outcome.Busy, [])).ExitCode == 6 && Reply.Error(new OperationCanceledException()).ExitCode == 130 && Reply.From(new(Outcome.Failed, [new(Id, Outcome.Failed, unchecked((int)0x80070005))])).ExitCode == 3 && Reply.Error(new Win32Exception(1060)).ExitCode == 4 && Reply.Error(new Win32Exception(1223)).ExitCode == 130 && Reply.From(new(Outcome.Skipped, [new(Id, Outcome.Skipped, Detail: "EULA acceptance is required.")])).Code == "eula_required");
         });
-        yield return Case("Legacy source, CAB and hook aliases map to typed requests", () => Check(Parse("-online", "Windows Update")is { Action: ActionId.Search, Source: "Windows Update" } && Parse("-offline", "download")is { Action: ActionId.Search, Offline: true, RefreshCab: true } && Parse("-onclose")is { Action: ActionId.RunHook, Name: "OnClose" }));
         yield return Case("Confirmation policy covers all mutation families and leaves cached reads unprompted", () =>
         {
             foreach (var op in new[]

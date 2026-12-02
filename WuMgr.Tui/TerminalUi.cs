@@ -221,29 +221,18 @@ internal sealed partial class ManagerScreen : IDisposable
         app.AddTimeout(TimeSpan.Zero, () =>
         {
             table.SetFocus();
-            Open();
+            if (openJobs) Run(new(ActionId.Jobs),r => Note("Scheduled job history",JsonSerializer.Serialize(r.Data,OutputFormat.Pretty)),false);
+            else Open();
             return false;
         });
     }
 
-    private string SectionName(Section area, string fallback)
-    {
-        string key = area switch
-        {
-            Section.Updates => "lbl_fnd_upd",
-            Section.Installed => "lbl_inst_upd",
-            Section.Hidden => "lbl_block_upd",
-            Section.History => "lbl_old_upd",
-            Section.Settings => "lbl_opt",
-            Section.Policies => "lbl_au",
-            _ => "section_" + area
-        };
-        return backend.Workspace.Text(key, fallback).Replace("({0})", "").Replace("{0}", "").Trim();
-    }
+    private string SectionName(Section area,string fallback) =>
+        backend.Workspace.Text("section."+area.ToString().ToLowerInvariant(),fallback);
 
     private void Open()
     {
-        if (backend.Workspace.Get("hooks") == "1")
+        if (!historyActivation && backend.Workspace.Get("hooks") == "1")
         {
             var configured = backend.ExecuteAsync(new(ActionId.Tools)).GetAwaiter().GetResult();
             if (configured.Data is IReadOnlyList<ViewRow> tools && tools.Any(t => t.Id == "hook/OnStart"))
@@ -860,11 +849,7 @@ internal sealed partial class ManagerScreen : IDisposable
                 if (Current is { } row && Input(row.Title + " · " + row.Kind, row.State)is { } v)
                     Apply(new(ActionId.SetSetting, section) { Name = row.Id, Value = v });
             });
-            Add("Import legacy wumgr.ini", () =>
-            {
-                if (Input("Path to wumgr.ini")is { Length: > 0 } v)
-                    Apply(new(ActionId.ImportSettings) { Name = v });
-            });
+
         }
 
         Add("Choose update source", PickSource);

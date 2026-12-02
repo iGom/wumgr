@@ -1,5 +1,20 @@
 # WuMgr · architektura docelowa
 
+## Obowiązujące formaty workspace · Stage 10 r3
+
+Program bez jawnego workspace używa `%LOCALAPPDATA%\WuMgr`. Opcja `--workspace` i zmienna `WUMGR_WORKSPACE` wskazują inny katalog. Właściciel zatwierdził wycofanie importerów INI, wspólnej migracji cache i dawnych aliasów CLI. Pomiar starego mechanizmu w r7 pozostaje dowodem historycznym. Aktualny cache WUA to `Updates/Accounts/<SID>/inventory.v1.json`.
+
+Pliki konfiguracji używają UTF-8 i obiektu z `schemaVersion: 1` oraz `entries`. Polecenie `settings set NAZWA WARTOŚĆ --yes` atomowo aktualizuje settings.v1.json. Translacje, reguły KB i Tools mają odrębne schematy.
+
+| Plik | Przykład wartości entries |
+|---|---|
+| settings.v1.json | `{"language":"pl","group":"1","hooks":"0"}` |
+| translations.v1.json | `{"pl":{"section.updates":"Aktualizacje Windows","section.history":"Historia"}}` |
+| kb-rules.v1.json | `{"KB2267602":{"select":true,"color":"Cyan"},"KB0000002":{"blackList":true,"remove":false}}` |
+| tools.v1.json | `[{"id":"local","name":"Katalog narzędzia","command":"%ComSpec% /d /c cd","directory":"Tools","silent":true}]` |
+
+Identyfikatory `hook/OnStart` i `hook/OnClose` w tools.v1.json wskazują hooki cyklu TUI. Ścieżki względne directory liczone są od workspace. Konfiguracja narzędzi właściciela działa na jego niepodniesionym koncie. Reguła blackList ma pierwszeństwo przed select, a remove dotyczy ofert zainstalowanych.
+
 **Decyzje projektowe Stage 01.** Użytkownik uruchamia jeden program `wumgr.exe`. Bez argumentów otwiera się TUI. Argumenty wybierają CLI, również dla `--help` i poleceń automatyzacji. Wspólny backend tworzy ten sam plan operacji, dobiera kontekst Windows i zwraca ten sam wynik dla obu interfejsów. Implementacja obejmuje terminale Stage 05 i mechanizmy odczytu aplikacji Stage 06. Rozszerzenia kontekstu, transfery i CSP opisano zgodnie z etapami 07–09.
 
 ## Projekty i granice zależności

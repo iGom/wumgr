@@ -1,36 +1,36 @@
-using System.Diagnostics;
+using System.Text.Json;
 using System.Globalization;
 using System.Security.Principal;
 
 namespace WuMgr.Core.Management;
 public sealed class Workspace
 {
-    public sealed record Option(string Name, string IniKey, string Fallback, string Values);
-    public static readonly Option[] Options = [new("source", "Source", "Windows Update", "Registered WUA name or GUID"), new("offline", "Offline", "0", "0 or 1"), new("superseded", "IncludeOld", "0", "0 or 1"), new("manual", "Manual", "0", "0 or 1"), new("language", "Lang", "en", "Translation.ini section"), new("load-lists", "LoadLists", "1", "0 or 1"), new("idle-minutes", "IdleDelay", "20", "0 to 1440"), new("cab-url", "OfflineCab", "https://go.microsoft.com/fwlink/p/?LinkID=74689", "HTTP(S) catalogue URL"), new("notify", "Notify", "1", "0 or 1"), new("hooks", "RunHooks", "0", "0 or 1"), new("group", "GroupUpdates", "0", "0 or 1")];
+    public sealed record Option(string Name, string Fallback, string Values);
+    public static readonly Option[] Options = [new("source", "Windows Update", "Registered WUA name or GUID"), new("offline", "0", "0 or 1"), new("superseded", "0", "0 or 1"), new("manual", "0", "0 or 1"), new("language", "en", "Translation language key"), new("load-lists", "1", "0 or 1"), new("idle-minutes", "20", "0 to 1440"), new("cab-url", "https://go.microsoft.com/fwlink/p/?LinkID=74689", "HTTP(S) catalogue URL"), new("notify", "1", "0 or 1"), new("hooks", "0", "0 or 1"), new("group", "0", "0 or 1")];
     public string Root { get; }
-    private string Ini => Path.Combine(Root, "wumgr.ini");
-
+    private string Settings => Path.Combine(Root,"settings.v1.json");
+    internal sealed record Config<T>(int SchemaVersion, T Entries);
+    internal static T ReadConfig<T>(string path, T empty)
+    {
+        if (!File.Exists(path)) return empty;
+        using var stream = new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.Read | FileShare.Delete);
+        var doc = JsonSerializer.Deserialize<Config<T>>(stream,OutputFormat.Json);
+        if (doc == null || doc.SchemaVersion != 1 || doc.Entries == null)
+            throw new InvalidDataException("Invalid versioned configuration: " + path);
+        return doc.Entries;
+    }
     public Workspace(string? path)
     {
         path ??= Environment.GetEnvironmentVariable("WUMGR_WORKSPACE");
-        if (string.IsNullOrWhiteSpace(path))
-        {
-            string older = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads", "WuMgr");
-            path = new[]
-            {
-                AppContext.BaseDirectory,
-                older
-            }.FirstOrDefault(d => File.Exists(Path.Combine(d, "wumgr.ini")) || Directory.Exists(Path.Combine(d, "Updates"))) ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WuMgr");
-        }
-
-        Root = Path.GetFullPath(path);
+        Root = Path.GetFullPath(string.IsNullOrWhiteSpace(path)
+            ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"WuMgr") : path);
     }
 
     public static Option Find(string name) => Options.FirstOrDefault(o => o.Name.Equals(name, StringComparison.OrdinalIgnoreCase)) ?? throw new ArgumentException("Unknown setting: " + name);
     public string Get(string name)
     {
         var o = Find(name);
-        return File.Exists(Ini) ? ProfileSettings.Get(Ini, "Options", o.IniKey, o.Fallback) : o.Fallback;
+        return ReadConfig(Settings,new Dictionary<string,string>()).GetValueOrDefault(o.Name,o.Fallback);
     }
 
     public static void Validate(string name, string value)
@@ -43,49 +43,26 @@ public sealed class Workspace
     public void Set(string name, string value)
     {
         Validate(name, value);
-        Change(temp => ProfileSettings.Set(temp, "Options", Find(name).IniKey, value));
-    }
-
-    public void Import(string source)
-    {
-        source = Path.GetFullPath(source);
-        if (!File.Exists(source))
-            throw new ArgumentException("The source wumgr.ini does not exist.");
-        var entries = Options.Select(o => (Option: o, Value: ProfileSettings.Get(source, "Options", o.IniKey, ""))).Where(x => x.Value.Length > 0).ToArray();
-        foreach (var x in entries)
-            Validate(x.Option.Name, x.Value);
-        Change(temp =>
-        {
-            foreach (var x in entries)
-                ProfileSettings.Set(temp, "Options", x.Option.IniKey, x.Value);
-        });
-    }
-
-    private void Change(Action<string> edit)
-    {
         Directory.CreateDirectory(Root);
-        using var lease = new FileStream(Ini + ".lock", FileMode.OpenOrCreate, FileAccess.Write, FileShare.None);
-        string temp = Path.Combine(Root, ".settings-" + Guid.NewGuid().ToString("N") + ".ini");
+        using var lease = new FileStream(Settings+".lock",FileMode.OpenOrCreate,FileAccess.Write,FileShare.None);
+        var values = ReadConfig(Settings,new Dictionary<string,string>());
+        values[Find(name).Name] = value;
+        string pending = Settings+"."+Guid.NewGuid().ToString("N")+".tmp";
         try
         {
-            if (File.Exists(Ini))
-                File.Copy(Ini, temp);
-            else
-                File.WriteAllText(temp, "", System.Text.Encoding.Unicode);
-            edit(temp);
-            File.Move(temp, Ini, true);
+            using (var stream = new FileStream(pending,FileMode.CreateNew,FileAccess.Write,FileShare.None))
+            {
+                JsonSerializer.Serialize(stream,new Config<Dictionary<string,string>>(1,values),OutputFormat.Pretty);
+                stream.Flush(true);
+            }
+            File.Move(pending,Settings,true);
         }
-        finally
-        {
-            File.Delete(temp);
-        }
+        finally { File.Delete(pending); }
     }
 
-    public string Text(string key, string fallback)
-    {
-        string file = Asset("Translation.ini");
-        return File.Exists(file) ? ProfileSettings.Get(file, Get("language"), key, fallback) : fallback;
-    }
+    public string Text(string key, string fallback) =>
+        ReadConfig(Asset("translations.v1.json"),new Dictionary<string,Dictionary<string,string>>())
+            .GetValueOrDefault(Get("language"))?.GetValueOrDefault(key) ?? fallback;
 
     public string Asset(string relative)
     {
@@ -93,30 +70,23 @@ public sealed class Workspace
         return File.Exists(local) || Directory.Exists(local) ? local : Path.Combine(AppContext.BaseDirectory, relative);
     }
 
+    internal sealed record KbRule(bool BlackList = false, bool Select = false, bool Remove = false, string? Color = null);
     public IReadOnlyList<ViewRow> Rules(IReadOnlyList<ViewRow> rows)
     {
-        string file = Path.Combine(Root, "Updates.ini");
-        if (!File.Exists(file))
-            return rows;
-        var rules = new Dictionary<string, (bool Black, bool Select, bool Remove, string Color)>(StringComparer.OrdinalIgnoreCase);
-        foreach (var kb in rows.Select(r => r.KB).OfType<string>().Where(k => k.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase))
-        {
-            string GetRule(string k) => ProfileSettings.Get(file, kb, k, "");
-            rules[kb] = (GetRule("BlackList") == "1", GetRule("Select") == "1", GetRule("Remove") == "1", GetRule("Color"));
-        }
-
+        var rules = new Dictionary<string,KbRule>(ReadConfig(Path.Combine(Root,"kb-rules.v1.json"),new Dictionary<string,KbRule>()),
+            StringComparer.OrdinalIgnoreCase);
         return rows.Select(r =>
         {
             if (r.KB == null || !rules.TryGetValue(r.KB, out var v))
                 return r;
             var flags = new List<string>();
-            if (r.State == "Pending" && v.Black)
+            if (r.State == "Pending" && v.BlackList)
                 flags.Add("BlackList");
             else if (r.State == "Pending" && v.Select)
                 flags.Add("Select");
             if (r.State == "Installed" && v.Remove)
                 flags.Add("Remove");
-            if (v.Color.Length > 0)
+            if (!string.IsNullOrEmpty(v.Color))
                 flags.Add("Color=" + v.Color);
             return r with
             {

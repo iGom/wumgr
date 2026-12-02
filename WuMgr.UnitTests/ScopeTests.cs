@@ -106,15 +106,6 @@ internal static class ScopeTests
             Check(PackageStates.Subject(Parse("apps","registered","--user",Other),Actor) == Other &&
                 PackageStates.Subject(Parse("apps","users"),Actor) == "all");
         });
-        yield return Case("Per-account legacy migration omits another caller's rows and unattributed history", () =>
-        {
-            var identity = new UpdateIdentity("default",Guid.NewGuid(),1,Actor,"Default");
-            var own = new MsUpdate { Identity = identity };
-            var foreign = new MsUpdate { Identity = identity with { UserSid = Other } };
-            var mixed = UpdateManager.ForAccount(new([own,foreign,new()],[new()]), Actor);
-            Check(mixed.Offers.SequenceEqual([own]) && mixed.History.IsEmpty);
-            Check(UpdateManager.ForAccount(new([own],[new()]),Actor).History.Length == 1);
-        });
         yield return Case("Machine and user DCAT caches keep separate identities and graph provenance", () =>
         {
             var directory = Directory.CreateTempSubdirectory();

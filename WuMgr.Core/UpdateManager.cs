@@ -26,36 +26,18 @@ public sealed class UpdateManager
     public bool HasLiveInventory => hasLiveInventory;
     public bool Busy => gate.Busy;
 
-    private readonly string? cacheSid;
     public string InventoryDirectory { get; }
     public UpdateManager(string workingDirectory, string clientName, string? cacheSid = null)
     {
         this.clientName = clientName;
         DownloadDirectory = Path.Combine(Path.GetFullPath(workingDirectory), "Updates");
         if (cacheSid != null && !SessionIdentity.ValidSid(cacheSid)) throw new ArgumentException("Invalid cache owner SID.");
-        this.cacheSid = cacheSid;
         InventoryDirectory = cacheSid == null ? DownloadDirectory : Path.Combine(DownloadDirectory, "Accounts", cacheSid);
         cache = new(InventoryDirectory);
         manual = new(DownloadDirectory, transfer);
     }
 
-    [DllImport("kernel32.dll")] private static extern uint GetACP();
-
-    public Inventory ReadSavedInventory()
-    {
-        Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
-        var encoding = Encoding.GetEncoding((int)GetACP());
-        if (cacheSid == null || File.Exists(Path.Combine(InventoryDirectory, "inventory.v1.json")))
-            return cache.Read(encoding, CultureInfo.CurrentCulture).Inventory;
-        var old = new InventoryCache(DownloadDirectory).Read(encoding, CultureInfo.CurrentCulture).Inventory;
-        return ForAccount(old, cacheSid);
-    }
-
-    internal static Inventory ForAccount(Inventory old, string sid)
-    {
-        bool foreign = old.Offers.Any(o => o.Identity is {} key && key.UserSid != sid);
-        return new([.. old.Offers.Where(o => o.Identity?.UserSid == sid || o.Identity == null && !foreign)], foreign ? [] : old.History);
-    }
+    public Inventory ReadSavedInventory() => cache.Read().Inventory;
 
     public Task<OperationResult> InitializeAsync(bool loadCache, CancellationToken token = default) => gate.Run(() =>
     {

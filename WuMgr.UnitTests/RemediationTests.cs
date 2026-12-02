@@ -171,5 +171,14 @@ internal static class RemediationTests
             selection.Range(rows[2..],"c",rows[3],true); Check(selection.Anchor=="c" && selection.Count==4);
             var offers=new OfferSelection(); offers.Range(rows,null,rows[0],false); Check(offers.Count==0);
         });
+        yield return Test("Native JSON settings, workspace translation, KB priorities and tool/hook definitions",() => Temp(dir =>
+        {
+            var w=new Workspace(dir); w.Set("group","1"); w.Set("language","fixture");
+            File.WriteAllText(Path.Combine(dir,"translations.v1.json"),"""{"schemaVersion":1,"entries":{"fixture":{"section.updates":"Updates fixture"}}}""");
+            File.WriteAllText(Path.Combine(dir,"kb-rules.v1.json"),"""{"schemaVersion":1,"entries":{"KB1":{"select":true,"blackList":true,"color":"Red"}}}""");
+            File.WriteAllText(Path.Combine(dir,"tools.v1.json"),"""{"schemaVersion":1,"entries":[{"id":"hook/OnStart","name":"Start","directory":"Tools","command":"echo","silent":true}]}""");
+            Check(w.Get("group")=="1" && w.Text("section.updates","fallback")=="Updates fixture" && w.Rules([new("r","t","Pending",KB:"KB1")])[0].Rule=="BlackList, Color=Red");
+            Check(UserTools.Read(w).Single().Directory==Path.Combine(dir,"Tools"));
+        }));
     }
 }

@@ -33,7 +33,6 @@ public enum ActionId
     RemoveSource,
     SetPolicy,
     SetSetting,
-    ImportSettings,
     ServiceStatus,
     EnableService,
     DisableService,

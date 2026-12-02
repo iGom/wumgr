@@ -11,6 +11,8 @@ Otwarte FAIL: 10-network i 10-notice. PENDING_MANUAL_VALIDATION: 10-uninstall (W
 
 ### Checkpointy poprawek r7/r3
 
+- FIX-01–17 · zmiana zakresu wspólnego dla CLI/TUI: natywne wersjonowane JSON ustawień, tłumaczeń, reguł KB i Tools/hooków; usunięte aktywne importery starego cache/INI i ich dedykowane testy. Historyczny PASS 10-legacy pozostaje w r7/r3; aktualny następca 10-native-settings ma osobne kryterium. Dodane testy formatu. Bezokienkowy launcher i notyfikacje są na 72fbae4.
+
 - FIX-12/13 · harmonogram uruchamia osobny apphost Windows GUI pod tym samym tokenem. Powiadomienia ToastGeneric z AUMID i aktywacją do historii workspace zapisują attempted/submitted/failed/skipped obok wyniku skanu. Dodano test decyzji o wysłaniu. Naturalny trigger, widoczna notyfikacja i aktywacja w WT/conhost pozostają PENDING_MANUAL_VALIDATION. FIX-16/17 są na e3a5a9a.
 
 - FIX-16/17 · F7/F6 eksportuje pełny przefiltrowany widok lub zaznaczone rekordy jako TSV/JSON. Nagłówki grup są poza eksportem i zakresem. Shift+klik/strzałki używa kotwicy ID; Ctrl+Shift+klik dodaje zakres. Dodano regresje kolejności, pól wieloliniowych i filtrowania. Retest interakcji WT/conhost pozostaje PENDING_MANUAL_VALIDATION. FIX-06–09 opublikowano w bb59494.

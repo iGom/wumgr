@@ -23,9 +23,7 @@ internal static class Program
         if (args is ["--journal-unit-child",var directory,var action,var phase]) return JournalCrashTests.Child(directory,action,phase);
         if (args.Length != 0) return 2;
         var tests = new (string Name, Func<Task> Run)[] {
-            ("Legacy fixture includes all four states", LegacyFixture),
-            ("Legacy repeated KB, encoding, long metadata, large size and HRESULT", LegacyVariants),
-            ("Cache preserves revisions, sources, users, history and original INI", CacheRoundTrip),
+            ("Cache preserves revisions, sources, users, history and account IDs", CacheRoundTrip),
             ("Competing and stale writers preserve complete snapshots", CompetingWriters),
             ("Failed, aborted and skipped WUA indices map to submitted identities", PartialBatch),
             ("Exclusive installations preserve selection order in separate batches", ExclusiveBatch),
@@ -47,47 +45,16 @@ internal static class Program
         return failed == 0 ? 0 : 1;
     }
 
-    private static Task LegacyFixture()
+    private static Task CacheRoundTrip() => WithDirectory(dir =>
     {
-        using var reader = File.OpenText(Path.Combine(AppContext.BaseDirectory,"fixtures","updates.ini"));
-        var result = InventoryCache.Import(reader,CultureInfo.InvariantCulture);
-        Assert(result.Offers.Length == 3 && result.History.Single().KB == "KBUnknown" && result.History[0].ResultCode == 2);
-        Assert(result.Offers[0].Size == 1024 && result.Offers[0].Downloads.Length == 2 && result.Offers.All(r => r.Identity == null));
-        Assert(result.Offers.Select(o => (int)o.State).SequenceEqual([1,2,3]));
-        return Task.CompletedTask;
-    }
-
-    private static Task LegacyVariants() => WithDirectory(async dir =>
-    {
-        var title = "Łódź" + new string('a', 10000);
-        var text = $"[KBUnknown]\nTITLE={title}\nState=1\nSize=8589934592,5\nDate=29.11.2026\n[KBUnknown]\nState=4\nHResult=-2147024891\n";
-        Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
-        var enc = Encoding.GetEncoding(1250);
-        var file = Path.Combine(dir,"updates.ini");
-        foreach (var encoding in new[] { enc, Encoding.Unicode })
-        {
-            await File.WriteAllTextAsync(file,text,encoding);
-            var inventory = new InventoryCache(dir).Read(enc,CultureInfo.GetCultureInfo("pl-PL")).Inventory;
-            Assert(inventory.Offers.Single().Title == title && inventory.Offers[0].Size == 8589934592.5m);
-            Assert(inventory.Offers[0].Date == new DateTime(2026,11,29) && inventory.History.Single().HResult == -2147024891);
-        }
-    });
-
-    private static Task CacheRoundTrip() => WithDirectory(async dir =>
-    {
-        var legacy = Path.Combine(dir,"updates.ini");
-        await File.WriteAllTextAsync(legacy,"[KBUnknown]\nState=1\n");
-        var before = await File.ReadAllBytesAsync(legacy);
         var cache = new InventoryCache(dir);
-        var imported = cache.Read(Encoding.UTF8,CultureInfo.InvariantCulture);
-        Assert(imported.Version == null && imported.Inventory.Offers.Single().Identity == null);
         var ids = new[] { Id, Id with { Revision = 2 }, Id with { Service = "other" }, Id with { UserSid = "other" }, Id with { Scope = "other" } };
         var inventory = new Inventory([.. ids.Select(Offer)], [Offer(Id) with { State = MsUpdate.UpdateState.History, ApplicationID = "client" }]);
-        var version = cache.Write(inventory, imported.Version);
-        var loaded = cache.Read(Encoding.UTF8,CultureInfo.InvariantCulture);
+        var version = cache.Write(inventory,null);
+        var loaded = cache.Read();
         Assert(loaded.Version == version && loaded.Inventory.Offers.Select(o => o.Identity).SequenceEqual(ids));
-        var after = await File.ReadAllBytesAsync(legacy);
-        Assert(loaded.Inventory.History.Single().ApplicationID == "client" && before.SequenceEqual(after));
+        Assert(loaded.Inventory.History.Single().ApplicationID == "client");
+        return Task.CompletedTask;
     });
 
     private static Task CompetingWriters() => WithDirectory(async dir =>
@@ -103,7 +70,7 @@ internal static class Program
         });
         var a = Writer(2); var b = Writer(3); go.Set();
         Assert((await Task.WhenAll(a,b)).Count(won => won) == 1);
-        var saved = cache.Read(Encoding.UTF8,CultureInfo.InvariantCulture);
+        var saved = cache.Read();
         Assert(saved.Inventory.Offers.Single().Identity!.Revision is 2 or 3);
         await Throws<IOException>(() => Task.FromResult(cache.Write(Inventory.Empty,initial)));
         Assert(cache.Version() == saved.Version && !Directory.EnumerateFiles(dir,"*.tmp").Any());

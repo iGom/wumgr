@@ -16,7 +16,7 @@ internal static class Arguments
     internal static bool CanPrompt(Invocation call, bool terminal) => terminal && !call.Json && !call.NonInteractive;
 
     internal static StartupMode Route(int count, bool terminal) => count > 0 ? StartupMode.Cli : terminal ? StartupMode.Tui : StartupMode.TerminalRequired;
-    internal static readonly string[] Usage = ["apps urls ID... [--show-urls] | apps download ID... [--force] | apps renew ID... [--show-urls] | apps export ID... --out DIRECTORY | apps install ID...", "apps verify --file PACKAGE | apps deploy --file PACKAGE [--dependency FILE ...]", "verify/deploy/export: --sha256 HEX --size BYTES --block-map XML. Export/verify: --no-network. Mutations: --yes; WUA licence: --accept-eula.", "context | apps registered [--user SID] | apps users [--user SID] | apps provisioned", "updates|drivers|apps search [--scope machine|current|both] | apps graph [--scope machine|current]", "--expect-user SID checks the executing token", "overview | diagnostics | sources list | sources register/remove GUID", "updates|drivers|installed|hidden|history|apps list | search | show ID", "apps list | apps show ID [--raw] | apps graph [--raw] [selector] | apps search [--local] [--category GUID ... | --update-id GUID [--revision N] | --pfn PFN | --product-id ID]", "download|install|uninstall|hide|unhide ID [ID ...] [--id ID] [--manual] [--accept-eula]", "policies list | get NAME | plan/apply NAME VALUE | history | restore JOURNAL-GUID", "policies get pfn --pfn FAMILY | policies plan/apply pfn block|allow --pfn FAMILY", "settings get [NAME] | set NAME VALUE | import PATH", "service status|enable|disable | jobs list | schedule daily|weekly|monthly|logon | clear | check", "tools list | run ID | hook OnStart|OnClose | session elevate", "--json --verbose --dry-run --non-interactive --yes --workspace PATH", "--source NAME_OR_GUID --local --cab --refresh-cab --superseded --cached", "--filter TEXT --sort title|date|size|kb|state|kind|source|current|available|category --desc --group", "No arguments open the TUI. A full offer ID includes source/update/revision/scope/SID."];
+    internal static readonly string[] Usage = ["apps urls ID... [--show-urls] | apps download ID... [--force] | apps renew ID... [--show-urls] | apps export ID... --out DIRECTORY | apps install ID...", "apps verify --file PACKAGE | apps deploy --file PACKAGE [--dependency FILE ...]", "verify/deploy/export: --sha256 HEX --size BYTES --block-map XML. Export/verify: --no-network. Mutations: --yes; WUA licence: --accept-eula.", "context | apps registered [--user SID] | apps users [--user SID] | apps provisioned", "updates|drivers|apps search [--scope machine|current|both] | apps graph [--scope machine|current]", "--expect-user SID checks the executing token", "overview | diagnostics | sources list | sources register/remove GUID", "updates|drivers|installed|hidden|history|apps list | search | show ID", "apps list | apps show ID [--raw] | apps graph [--raw] [selector] | apps search [--local] [--category GUID ... | --update-id GUID [--revision N] | --pfn PFN | --product-id ID]", "download|install|uninstall|hide|unhide ID [ID ...] [--id ID] [--manual] [--accept-eula]", "policies list | get NAME | plan/apply NAME VALUE | history | restore JOURNAL-GUID", "policies get pfn --pfn FAMILY | policies plan/apply pfn block|allow --pfn FAMILY", "settings get [NAME] | set NAME VALUE", "service status|enable|disable | jobs list | schedule daily|weekly|monthly|logon | clear | check", "tools list | run ID | hook OnStart|OnClose | session elevate", "--json --verbose --dry-run --non-interactive --yes --workspace PATH", "--source NAME_OR_GUID --local --cab --refresh-cab --superseded --cached", "--filter TEXT --sort title|date|size|kb|state|kind|source|current|available|category --desc --group", "No arguments open the TUI. A full offer ID includes source/update/revision/scope/SID."];
     internal static Invocation Parse(string[] args)
     {
         var words = new List<string>();
@@ -25,7 +25,7 @@ internal static class Arguments
         var categories = new List<Guid>();
         var flags = new HashSet<string>(StringComparer.Ordinal);
         var values = new Dictionary<string, string>(StringComparer.Ordinal);
-        bool legacySearch = false, positional = false;
+        bool positional = false;
         for (int i = 0; i < args.Length; i++)
         {
             string part = args[i];
@@ -52,40 +52,9 @@ internal static class Arguments
             switch (flag)
             {
                 case "-h":
-                case "-help":
                 case "/?":
                 case "--help":
                     flags.Add("--help");
-                    break;
-                case "-console":
-                    break;
-                case "-update":
-                    legacySearch = true;
-                    break;
-                case "-manual":
-                    flags.Add("--manual");
-                    break;
-                case "-online":
-                    legacySearch = true;
-                    if (i + 1 < args.Length && !args[i + 1].StartsWith('-'))
-                        values["--source"] = Take();
-                    break;
-                case "-offline":
-                    legacySearch = true;
-                    flags.Add("--cab");
-                    if (i + 1 < args.Length && args[i + 1].Equals("download", StringComparison.OrdinalIgnoreCase))
-                    {
-                        i++;
-                        flags.Add("--refresh-cab");
-                    }
-                    else if (i + 1 < args.Length && args[i + 1].Equals("no_download", StringComparison.OrdinalIgnoreCase))
-                        i++;
-                    break;
-                case "-tray":
-                    words.AddRange(["jobs", "check"]);
-                    break;
-                case "-onclose":
-                    words.AddRange(["tools", "hook", "OnClose"]);
                     break;
                 case "--dependency":
                     dependencies.Add(Take());
@@ -150,8 +119,6 @@ internal static class Arguments
         Invocation Make(Request? request, bool help = false) => new(request, Val("--workspace"), Has("--json"), Has("--verbose"), Has("--non-interactive"), help);
         if (Has("--help") || words.SequenceEqual(["help"]))
             return Make(null, true);
-        if (legacySearch && words.Count == 0)
-            words.AddRange(["updates", "search"]);
         if (words.Count == 0)
             throw new ArgumentException("A CLI command is required. Try --help.");
         string command = words[0].ToLowerInvariant();
@@ -278,18 +245,12 @@ internal static class Arguments
                 {
                     "" or "get" or "list" => rest.Length == 0 ? ActionId.List : ActionId.Show,
                     "set" => ActionId.SetSetting,
-                    "import" => ActionId.ImportSettings,
                     _ => throw Bad()};
                 if (action == ActionId.SetSetting)
                 {
                     Arity(2, 2);
                     name = rest[0].ToLowerInvariant();
                     value = rest[1];
-                }
-                else if (action == ActionId.ImportSettings)
-                {
-                    Arity(1, 1);
-                    name = rest[0];
                 }
                 else if (action == ActionId.Show)
                 {

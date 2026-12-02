@@ -28,7 +28,7 @@ public sealed class ManagementSession : IAsyncDisposable
     }
 
     public static bool IsUpdateAction(ActionId action) => action is ActionId.Download or ActionId.Install or ActionId.Uninstall or ActionId.Hide or ActionId.Unhide;
-    public static bool IsChange(Request r) => IsUpdateAction(r.Action) || r.Action is ActionId.Export or ActionId.Renew or ActionId.DeployPackage || r.RefreshCab || r.Action is ActionId.SetPolicy or ActionId.RestorePolicy or ActionId.SetSetting or ActionId.ImportSettings or ActionId.RegisterSource or ActionId.RemoveSource or ActionId.EnableService or ActionId.DisableService or ActionId.Schedule or ActionId.CancelSchedule or ActionId.RunTool or ActionId.RunHook or ActionId.Elevate;
+    public static bool IsChange(Request r) => IsUpdateAction(r.Action) || r.Action is ActionId.Export or ActionId.Renew or ActionId.DeployPackage || r.RefreshCab || r.Action is ActionId.SetPolicy or ActionId.RestorePolicy or ActionId.SetSetting or ActionId.RegisterSource or ActionId.RemoveSource or ActionId.EnableService or ActionId.DisableService or ActionId.Schedule or ActionId.CancelSchedule or ActionId.RunTool or ActionId.RunHook or ActionId.Elevate;
     private static bool NeedsAdmin(Request r) => !PayloadCommands.Handles(r) && (r.Action is ActionId.Install or ActionId.Uninstall or ActionId.Hide or ActionId.Unhide or ActionId.RegisterSource or ActionId.RemoveSource or ActionId.SetPolicy or ActionId.EnableService or ActionId.DisableService || (r.Action == ActionId.Download && !r.Manual));
     public static Reply? Check(Request r)
     {
@@ -61,7 +61,7 @@ public sealed class ManagementSession : IAsyncDisposable
                 return Reply.Invalid("Application search uses the native DCAT service; --local selects its local WUA metadata.");
             if (r.Action is ActionId.AppGraph or ActionId.Show && (r.Filter.Length != 0 || r.Sort != "title" || r.Descending || r.Group))
                 return Reply.Invalid("Row filters and sorting apply to apps list and apps search.");
-            try { ApplicationCatalog.Plan(r.Apps, r.Local, r.Superseded); }
+            try { ApplicationCatalog.Plan(r.Apps,r.Local,r.Superseded); }
             catch (UnknownProductException e) { return Reply.Unavailable("product_mapping_unknown", e.Message); }
             catch (ArgumentException e) { return Reply.Invalid(e.Message); }
         }
@@ -103,7 +103,7 @@ public sealed class ManagementSession : IAsyncDisposable
             }
         }
 
-        if (r.Action is ActionId.ImportSettings or ActionId.RunTool or ActionId.RunHook && string.IsNullOrWhiteSpace(r.Name))
+        if (r.Action is ActionId.RunTool or ActionId.RunHook && string.IsNullOrWhiteSpace(r.Name))
             return Reply.Invalid("A name or path is required.");
         if (r.Action == ActionId.Schedule && r.Name is not ("daily" or "weekly" or "monthly" or "logon"))
             return Reply.Invalid("Choose daily, weekly, monthly or logon.");
@@ -313,9 +313,6 @@ public sealed class ManagementSession : IAsyncDisposable
                 case ActionId.SetSetting:
                     Workspace.Set(r.Name!, r.Value!);
                     return Reply.Ok(new { r.Name, r.Value }, "Setting saved");
-                case ActionId.ImportSettings:
-                    Workspace.Import(r.Name!);
-                    return Reply.Ok(Workspace.Root, "Settings imported");
                 case ActionId.Jobs:
                     return Reply.Ok(jobs.List());
                 case ActionId.Schedule:
