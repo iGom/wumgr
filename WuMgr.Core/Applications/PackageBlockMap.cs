@@ -15,11 +15,37 @@ internal static class PackageBlockMap
         return crc;
     }).ToArray();
 
+    internal static string Canonical(string raw, bool zip)
+    {
+        var segments = raw.Replace('\\','/').Split('/');
+        for (int i = 0; i < segments.Length; i++)
+        {
+            string part = segments[i];
+            if (zip)
+            {
+                for (int j = 0; j < part.Length; j++)
+                    if (part[j] == '%' && (j + 2 >= part.Length || !Uri.IsHexDigit(part[++j]) || !Uri.IsHexDigit(part[++j])))
+                        throw new InvalidDataException("Invalid percent encoding in ZIP entry " + raw);
+                part = Uri.UnescapeDataString(part);
+            }
+            if (part is "" or "." or ".." || part.IndexOfAny(['/', '\\', ':']) >= 0 || part.Any(char.IsControl))
+                throw new InvalidDataException("Unsafe package path " + raw);
+            segments[i] = part;
+        }
+        return string.Join('/',segments);
+    }
+
     internal static ArchiveIntegrity Verify(Stream file, CancellationToken token)
     {
         file.Position = 0;
         using var zip = new ZipArchive(file,ZipArchiveMode.Read,true);
-        var entries = zip.Entries.ToDictionary(e => e.FullName.Replace('\\','/'),StringComparer.OrdinalIgnoreCase);
+        var entries = new Dictionary<string, ZipArchiveEntry>(StringComparer.OrdinalIgnoreCase);
+        foreach (var entry in zip.Entries)
+        {
+            string name = Canonical(entry.FullName,true);
+            if (!entries.TryAdd(name,entry))
+                throw new InvalidDataException($"Ambiguous ZIP entries {entries[name].FullName} and {entry.FullName} map to {name}.");
+        }
         using var stream = entries["AppxBlockMap.xml"].Open();
         var root = PackageInspection.Xml(stream).Root ?? throw new InvalidDataException("Empty internal block map.");
         XNamespace ns = "http://schemas.microsoft.com/appx/2010/blockmap";
@@ -31,8 +57,15 @@ internal static class PackageBlockMap
             "http://www.w3.org/2001/04/xmlenc#sha512" => HashAlgorithmName.SHA512,
             _ => throw new InvalidDataException("Unsupported internal block-map digest.")
         };
-        var mapped = root.Elements(ns+"File").ToDictionary(e => ((string?)e.Attribute("Name") ?? "").Replace('\\','/'),StringComparer.OrdinalIgnoreCase);
-        if (mapped.Count == 0 || mapped.Keys.Any(k => !entries.ContainsKey(k))) throw new InvalidDataException("Internal block map refers to missing entries.");
+        var mapped = new Dictionary<string,XElement>(StringComparer.OrdinalIgnoreCase);
+        foreach (var element in root.Elements(ns+"File"))
+        {
+            string raw = (string?)element.Attribute("Name") ?? "";
+            string name = Canonical(raw,false);
+            if (!entries.ContainsKey(name)) throw new InvalidDataException($"Missing ZIP entry for BlockMap file {raw} ({name}).");
+            if (!mapped.TryAdd(name,element)) throw new InvalidDataException("Duplicate BlockMap file " + raw);
+        }
+        if (mapped.Count == 0) throw new InvalidDataException("Empty internal block map.");
         byte[] buffer = new byte[65536];
         int blocks = 0;
         foreach (var (name,entry) in entries)

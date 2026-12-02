@@ -28,14 +28,16 @@ internal static class NativeCatalog
                 }
                 catch (Exception e) when (MetadataError(e))
                 { issues.Add(new("Package.Dependencies", id.FullName + ": " + e.Message, e.HResult)); }
-                string kind = package.IsBundle ? "Bundle" : package.IsFramework ? "Framework" :
-                    package.IsResourcePackage ? "Resource" : package.IsOptional ? "Optional" : "Main";
+                string kind = Kind(package);
                 packages[id.FullName] = new(id, package.Id.Publisher, kind, [.. dependencies]);
             }
             catch (Exception e) when (MetadataError(e)) { issues.Add(new("PackageManager", e.Message, e.HResult)); }
         }
         return new(sid, DateTimeOffset.UtcNow, [.. packages.Values], [.. issues]);
     }
+
+    internal static string Kind(Package package) => package.IsBundle ? "Bundle" : package.IsFramework ? "Framework" :
+        package.IsResourcePackage ? "Resource" : package.IsOptional ? "Optional" : "Main";
 
     internal static PackageIdentityInfo PackageId(Windows.ApplicationModel.PackageId id)
     {

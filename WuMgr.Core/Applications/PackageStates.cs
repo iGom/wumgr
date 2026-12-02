@@ -14,10 +14,10 @@ internal static class PackageStates
         _ => r.TargetUser ?? actor
     };
 
-    internal static ViewRow Row(PackageIdentityInfo id, string subject, string state, string api, string? nativeState)
+    internal static ViewRow Row(PackageIdentityInfo id, string subject, string state, string api, string? nativeState, string? kind = null)
     {
         var scope = state == "Provisioned" ? "MachineOnly" : "UserRegistration";
-        return new("state/" + subject + "/" + id.FullName, id.Name, state, nativeState, api,
+        return new("state/" + subject + "/" + id.FullName, id.Name, state, kind ?? nativeState, api,
             CurrentVersion: id.Version, Context: subject, VersionSource: "Package.Id")
             { Family = id.Family, Scope = scope, NativeInstallState = nativeState, PackageIdentity = id, AppDetail = id };
     }
@@ -63,10 +63,10 @@ internal static class PackageStates
                         {
                             token.ThrowIfCancellationRequested();
                             if (target == "all" || target == user.UserSecurityId)
-                                rows.Add(Row(id, user.UserSecurityId, InstallState(user.InstallState), api, user.InstallState.ToString()));
+                                rows.Add(Row(id, user.UserSecurityId, InstallState(user.InstallState), api, user.InstallState.ToString(),NativeCatalog.Kind(package)));
                         }
                     }
-                    else rows.Add(Row(id, target, r.PackageView == PackageView.Provisioned ? "Provisioned" : "Registered", api, null));
+                    else rows.Add(Row(id, target, r.PackageView == PackageView.Provisioned ? "Provisioned" : "Registered", api, null,NativeCatalog.Kind(package)));
                 }
                 catch (Exception e) when (e is not OperationCanceledException)
                 { issues.Add(new(api, (full ?? "Package identity") + ": " + e.Message, e.HResult)); }

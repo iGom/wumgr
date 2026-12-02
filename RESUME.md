@@ -4,6 +4,8 @@
 
 ### Checkpointy poprawek r7
 
+- FIX-02/03 · rejestracja według typu i dokładnej wersji Bundle/Main, jednokrotne dekodowanie segmentów ZIP i wykrywanie kolizji BlockMap. Dodano przypadki jednostkowe. Wynik wspólnego CI i ponowne Deploy/Resolution właściciela są jeszcze otwarte. Dowody poprzedniego buildu: 28f1009.
+
 - Dowody właściciela i wejście testu `13-r1-resource-metadata` zapisane. Pozostałe zadania obejmują FIX-01–15, natywne ustawienia, testy i certyfikację nowego pakietu. Brak pomiarów Windows dla nowego kodu.
 
 

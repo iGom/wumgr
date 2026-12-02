@@ -5,6 +5,12 @@ namespace WuMgr.Core.Applications;
 
 internal static class LocalDeployment
 {
+    internal static bool Matches(ManifestIdentity expected, bool bundle, PackageIdentityInfo actual, string publisher, bool isBundle) =>
+        bundle == isBundle && ApplicationCatalog.Equal(actual.Name,expected.Name) &&
+        ApplicationCatalog.Equal(actual.Family,expected.Family) && ApplicationCatalog.Equal(publisher,expected.Publisher) &&
+        actual.Version == expected.Version && (bundle || ApplicationCatalog.Equal(actual.Architecture,expected.Architecture ?? "neutral") &&
+        ApplicationCatalog.Equal(actual.ResourceId,expected.ResourceId ?? ""));
+
     internal static async Task<Reply> Execute(Request r, IProgress<UpdateProgress>? progress, CancellationToken token)
     {
         var paths = new[] { r.Payload.File! }.Concat(r.Payload.Dependencies).Select(Path.GetFullPath).ToArray();
@@ -44,18 +50,22 @@ internal static class LocalDeployment
             }
             var identity = checks[0].Structure.Identity!;
             var registered = new List<PackageIdentityInfo>();
+            bool bundle = checks[0].Structure.Kind == "Bundle", observed = false;
             string? readError = null;
             try
             {
-                foreach (var package in manager.FindPackagesForUser("", identity.Family))
-                    registered.Add(NativeCatalog.PackageId(package.Id));
+                var types = bundle ? PackageTypes.Bundle : PackageTypes.Main | PackageTypes.Framework | PackageTypes.Resource | PackageTypes.Optional;
+                foreach (var package in manager.FindPackagesForUserWithPackageTypes("", types))
+                {
+                    if (!ApplicationCatalog.Equal(package.Id.FamilyName,identity.Family)) continue;
+                    var candidate = NativeCatalog.PackageId(package.Id);
+                    registered.Add(candidate);
+                    observed |= Matches(identity,bundle,candidate,package.Id.Publisher,package.IsBundle);
+                }
             }
             catch (Exception e) { readError = e.Message; }
             int? hr = result?.ExtendedErrorCode?.HResult;
             bool success = failure == null && result != null && hr is (null or 0);
-            bool observed = registered.Any(p => ApplicationCatalog.Equal(p.Family,identity.Family) && p.Version == identity.Version &&
-                (checks[0].Structure.Kind == "Bundle" || ApplicationCatalog.Equal(p.Architecture,identity.Architecture ?? "neutral") &&
-                 ApplicationCatalog.Equal(p.ResourceId,identity.ResourceId ?? "")));
             var data = new { checks, activityId = result?.ActivityId, extendedError = hr, errorText = result?.ErrorText,
                 operationHResult = failure?.HResult, operationError = failure?.Message, registered, registrationReadError = readError, observed };
             return failure is OperationCanceledException ? new(130,"canceled","Deployment canceled.",data) :
