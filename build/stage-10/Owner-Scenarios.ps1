@@ -317,6 +317,58 @@ function Schedule-Probe {
         }
     }
 }
+function Invoke-DefenderInstallEvidence($target,$identity,$opts,$switches) {
+    $before=Get-DefenderObservation { Get-Signatures }
+    Evidence 'defender-before' $before
+    Assert ($before.status -eq 'ok' -and $before.value.AntiVirus -and $before.value.AntiSpyware) 'Cannot measure both initial signatures.'
+
+    $started=[datetimeoffset]::UtcNow
+    $install=Get-DefenderObservation { Wu 'classic-install' (@('install',$OfferId)+$switches) }
+    $ended=[datetimeoffset]::UtcNow
+    Evidence 'defender-window' @{from=$started;processReturned=$ended;target=$target.ToString();offer=$OfferId;phase=$Phase}
+    Evidence 'defender-installer-result' $install
+    $immediate=Get-DefenderObservation { Get-Signatures }
+    Evidence 'defender-after-immediate' $immediate
+    $eventRead=Get-DefenderObservation { Wait-DefenderEvents $target $before.value $started $ended }
+    Evidence 'defender-events' $eventRead
+    $after=Get-DefenderObservation { Get-Signatures }
+    Evidence 'defender-after' $after
+    $history=Get-DefenderObservation {
+        Reference-History | Where-Object { $_.updateId -eq $identity[1] -and $_.revision -eq [int]$identity[2] }
+    }
+    Evidence 'classic-reference' $history
+    $rescan=Get-DefenderObservation { Wu 'classic-rescan' (@('updates','search','--local')+$opts) }
+    Evidence 'defender-rescan' $rescan
+    $pending=Get-DefenderObservation { Wu 'pending-after' @('updates','list','--cached') }
+    Evidence 'defender-pending' $pending
+
+    foreach ($read in $install,$rescan,$pending) {
+        Assert ($read.status -eq 'ok') "CLI evidence could not be collected: $($read.error)"
+        Success $read.value
+    }
+    $items=@($install.value.data.items | Where-Object {
+        $_.identity.updateId -eq $identity[1] -and $_.identity.revision -eq [int]$identity[2] -and
+        $_.identity.service -eq $identity[0] -and $_.status -eq 'Succeeded'
+    })
+    Assert ($items.Count -eq 1) 'Missing successful exact installer item.'
+    if ($Phase -eq 'ManualClassic') {
+        Assert ($null -ne $items[0].exitCode -and $items[0].exitCode -eq 0) 'Missing EXE exit 0.'
+    } else {
+        Assert ($null -ne $items[0].hResult -and $items[0].hResult -eq 0) 'Missing exact successful WUA item with HRESULT 0.'
+        Assert ($history.status -eq 'ok') "Cannot read WUA history: $($history.error)"
+        $matching=@($history.value | Where-Object {
+            $_.at -ge $started.AddSeconds(-1) -and $_.at -le $ended -and $_.service -eq $identity[0] -and
+            $_.action -eq 'Installation' -and $_.client -eq 'WuMgr' -and $_.resultCode -eq 2 -and $_.hResult -eq 0
+        })
+        Assert ($matching.Count -gt 0) 'Exact successful WuMgr WUA history missing.'
+    }
+    Assert ($after.status -eq 'ok') "Cannot read final signatures: $($after.error)"
+    Assert ($eventRead.status -eq 'ok' -and $eventRead.value.state -eq 'matched') "Event 2000 collection: $($eventRead.value.state) $($eventRead.error). See defender-events.json."
+    $events=@($eventRead.value.records | ForEach-Object { $_.event })
+    Assert (Test-DefenderEvidence $target $before.value $after.value $events $started $ended ($OfferId -in $pending.value.data.id)) 'No independent exact AV/AS transition or revision remains pending.'
+    "Defender signatures advanced to $target. Exact installer, rescan and Event 2000 verified."
+}
+
 function Classic-Probe([bool]$uninstall) {
     $label=if ($uninstall) { '10-uninstall' } elseif ($Phase -eq 'ManualClassic') { '10-classic-manual' } else { '10-classic-install' }
     Probe $label {
@@ -340,32 +392,11 @@ function Classic-Probe([bool]$uninstall) {
         if (!$uninstall) { Success (Wu 'classic-download' (@('download',$OfferId)+$switches)) }
         $op=$uninstall ? 'uninstall' : 'install'
         $target=if (!$uninstall) { Get-DefenderTarget ($initial.data | Where-Object id -eq $OfferId | Select-Object -First 1) }
-        if ($target) { $signatures=Get-Signatures; Evidence 'defender-before' $signatures }
-        $started=[datetimeoffset]::UtcNow
-        $r=Wu "classic-$op" (@($op,$OfferId)+$switches)
-        $ended=[datetimeoffset]::UtcNow
-        Success $r
-        if ($target) { $afterSig=Get-Signatures; $events=@(Get-DefenderUpdates $started $ended) }
+        if ($target) { return (Invoke-DefenderInstallEvidence $target $k $opts $switches) }
+        $r=Wu "classic-$op" (@($op,$OfferId)+$switches);Success $r
         $after=Wu 'classic-rescan' (@('updates','search','--local')+$opts);Success $after
-        $ref=@()
-        if (!$target -or $Phase -ne 'ManualClassic') {
-            $ref=@(Reference-History | Where-Object { $_.updateId -eq $k[1] -and $_.revision -eq [int]$k[2] })
-            Evidence 'classic-reference' $ref
-        }
-        if ($target) {
-            $pending=Wu 'pending-after' @('updates','list','--cached');Success $pending
-            Evidence 'defender-after' $afterSig;Evidence 'defender-events' $events
-            Assert (Test-DefenderEvidence $target $signatures $afterSig $events $started $ended ($OfferId -in $pending.data.id)) 'No independent exact AV/AS signature transition.'
-            $item=@($r.data.items | Where-Object { $_.identity.updateId -eq $k[1] -and $_.identity.revision -eq [int]$k[2] -and $_.identity.service -eq $k[0] -and $_.status -eq 'Succeeded' })
-            Assert ($item.Count -eq 1) 'Missing successful exact installer item.'
-            if ($Phase -eq 'ManualClassic') { Assert ($null -ne $item[0].exitCode -and $item[0].exitCode -eq 0) 'Missing EXE exit 0.' }
-            else {
-                Assert ($null -ne $item[0].hResult -and $item[0].hResult -eq 0 -and @($ref | Where-Object {
-                    $_.at -ge $started.AddSeconds(-1) -and $_.at -le $ended -and $_.service -eq $k[0] -and $_.action -eq 'Installation' -and
-                    $_.client -eq 'WuMgr' -and $_.resultCode -eq 2 -and $_.hResult -eq 0 }).Count -gt 0) 'Exact successful WuMgr WUA history missing.'
-            }
-            return "Defender signatures advanced to $target; exact pending offer cleared."
-        }
+        $ref=@(Reference-History | Where-Object { $_.updateId -eq $k[1] -and $_.revision -eq [int]$k[2] })
+        Evidence 'classic-reference' $ref
         $installed=Wu 'installed-after' @('installed','list','--cached');Success $installed
         if ($r.rebootRequired -and (($OfferId -in $installed.data.id) -eq $uninstall)) { Pending 'Reboot requested; record a later independent installed-state check.' }
         Assert (($OfferId -in $installed.data.id) -ne $uninstall) 'Installed-state transition missing.'

@@ -23,7 +23,7 @@ function Get-DefenderUpdates($from,$to) {
     foreach ($event in Get-WinEvent -FilterHashtable $filter -ErrorAction Stop) {
         $fields=@{}
         foreach ($entry in ([xml]$event.ToXml()).Event.EventData.Data) {
-            $name=($entry.Name -replace '[^A-Za-z]','').ToLowerInvariant()
+            $name=($entry.GetAttribute('Name') -replace '[^A-Za-z]','').ToLowerInvariant()
             $fields[$name]=$entry.InnerText
         }
         $type=$fields['signaturetype']
@@ -33,4 +33,59 @@ function Get-DefenderUpdates($from,$to) {
         if (!$previous) { $previous=$fields['previoussecurityintelligenceversion'] }
         [pscustomobject]@{record=$event.RecordId;at=[datetimeoffset]$event.TimeCreated;type=$type;previous=$previous;current=$current;fields=$fields}
     }
+}
+
+# Preserve every independently measurable channel, including its original provider error.
+function Get-DefenderObservation([scriptblock]$probeAction) {
+    try {
+        $value=& $probeAction
+        return [ordered]@{status='ok';value=$value}
+    } catch {
+        return [ordered]@{status='error';errorId=$_.FullyQualifiedErrorId;error=$_.Exception.Message;
+            hResult=('0x{0:X8}' -f $_.Exception.HResult);exception=$_.Exception.GetType().FullName}
+    }
+}
+
+function Wait-DefenderEvents($target,$before,[datetimeoffset]$from,[datetimeoffset]$ended,
+    [scriptblock]$Read={ param($a,$b) Get-DefenderUpdates $a $b },
+    [scriptblock]$Now={ [datetimeoffset]::UtcNow },[scriptblock]$Pause={ Start-Sleep -Seconds 2 }) {
+    # Event creation time and event visibility are different clocks. The 5s tail is diagnostic only.
+    $cutoff=$ended.AddSeconds(5)
+    $deadline=$ended.AddSeconds(30)
+    $targetState=@{AntiVirus=$target.ToString();AntiSpyware=$target.ToString()}
+    $records=[ordered]@{}
+    $attempts=[Collections.Generic.List[object]]::new()
+    $state='incomplete'
+    for ($i=1;$i -le 16;$i++) {
+        $seen=& $Now
+        $upper=if ($seen -lt $cutoff) { $seen } else { $cutoff }
+        $sample=Get-DefenderObservation { & $Read $from $upper }
+        $detail=[ordered]@{observedAt=$seen;queryEnd=$upper}
+        if ($sample.status -eq 'error') {
+            if (($sample.errorId -split ',',2)[0] -cne 'NoMatchingEventsFound') {
+                $detail.query=$sample
+                $attempts.Add($detail)
+                $state='read_error'
+                break
+            }
+            $detail.query='empty'
+        } else {
+            $detail.query='ok'
+            foreach ($event in @($sample.value)) {
+                if ($null -eq $event) { continue }
+                $id=[string]$event.record
+                if (!$records.Contains($id)) { $records[$id]=@{firstSeen=$seen;event=$event} }
+            }
+        }
+        $attempts.Add($detail)
+        $observedEvents=@($records.Values | ForEach-Object { $_.event })
+        if (Test-DefenderEvidence $target $before $targetState $observedEvents $from $ended $false) { $state='matched';break }
+        if ($seen -ge $deadline -or $i -eq 16) {
+            if (Test-DefenderEvidence $target $before $targetState $observedEvents $from $cutoff $false) { $state='post_exit_only' }
+            break
+        }
+        & $Pause
+    }
+    [ordered]@{state=$state;operationStart=$from;operationEnd=$ended;diagnosticEventCutoff=$cutoff;
+        visibilityDeadline=$deadline;attempts=$attempts.ToArray();records=@($records.Values)}
 }

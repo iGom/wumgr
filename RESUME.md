@@ -24,6 +24,8 @@ Otwarte FAIL: 10-network i 10-notice. PENDING_MANUAL_VALIDATION: 10-uninstall (W
 
 ### Checkpointy poprawek r7/r3
 
+- FIX-01 · kolektor zapisuje osobno wynik instalacji, oba odczyty sygnatur, historię WUA, reskan, Pending i zdarzenia. Dodano ograniczone próbkowanie i testy z kontrolowanym zegarem, błędami oraz opóźnioną dostępnością. git diff --check bez uwag. Wykonanie jednostkowe w zbiorczym CI, odczyty Windows na kolejnej rewizji: PENDING_MANUAL_VALIDATION.
+
 - FIX-01/07/13/17 · zapisano dowody r5 dla 0f5454d9, w tym Event 2000 #1534/#1535 i miejsce błędu WPN. Do przygotowania są poprawka kolektora, pomiar wejścia Canary i wspólny pakiet. Osobne wyniki r5 nie zmieniają bilansu 42 przypadków.
 
 - FIX-01/07/10/11/13/17 · checkpoint certyfikacji pakietu 0f5454d. Run 47098306511 zakończony SUCCESS. Testy 113/113 oraz osobne predykaty PowerShell PASS, 254/254 CRC/SHA, 7 PE/AMD64. Nowe zachowania oczekują na właściciela według RETEST.md. Dalsza decyzja odbiorowa pozostaje w Stage 10.
