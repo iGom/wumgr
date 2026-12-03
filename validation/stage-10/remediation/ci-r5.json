@@ -1,0 +1,54 @@
+{
+  "source": "765b12627f32befde48b86c52ee84c16b08a28c8",
+  "package": "WuMgr-Stage10-remediation-win-x64.zip",
+  "packageSha256": "f2760947cadafb96091d2e1c55a2e7e42351f824ca36a081aa3e04d9da007f84",
+  "packageBytes": 49533492,
+  "payloadFiles": 255,
+  "zipEntriesVerified": 256,
+  "crc": "PASS",
+  "manifestComparison": "PASS",
+  "staticPE": [
+    "wumgr.exe",
+    "wumgr.dll",
+    "WuMgr.Core.dll",
+    "WuMgr.Tui.dll",
+    "wumgr-jobs.exe",
+    "WuMgr.Tests.exe",
+    "WuMgr.Tests.dll"
+  ],
+  "unitTests": "114/114 passed",
+  "sdk": "11.0.100",
+  "identityFilesSha256": {
+    "app/wumgr.exe": "f04094770dd18f354abd60ae1683dcb68d09f3e210a7a93c53a5326b1d5a4060",
+    "app/wumgr.dll": "c21609e1b568239b2556bb2759aed3b6573b9f6e77695b5698d28a69dfc90528",
+    "app/WuMgr.Core.dll": "1a1f5aad56c5f88a4b86a438f506c500a13c79aca54da0a2abc56f23548f7d73",
+    "app/WuMgr.Tui.dll": "c9b488957addc4cfffb429667fb02405b6da39f454dc08fb643e4eaeb618da6d"
+  },
+  "manual": "PENDING_MANUAL_VALIDATION",
+  "workflowRun": 47159664899,
+  "job": 144443303014,
+  "conclusion": "success",
+  "buildWarnings": 0,
+  "buildErrors": 0,
+  "defenderTests": [
+    "PASS Defender evidence: identity, AV/AS transitions, time window, pending and supersedence controls",
+    "PASS Defender collector: delayed visibility, localized empty, denial, bounded timeout, post-exit evidence and independent channels"
+  ],
+  "artifacts": [
+    {
+      "id": 15752239290,
+      "name": "stage10-remediation-evidence",
+      "outerDigest": "sha256:e1d0bb94b53639f37909dd75dd2678002e823aed9f7dea4c8e6b4ac5181df003",
+      "bytes": 19689,
+      "url": "https://github.com/iGom/wumgr/actions/runs/47159664899/artifacts/15752239290"
+    },
+    {
+      "id": 15751999827,
+      "name": "WuMgr-Stage10-remediation-win-x64",
+      "outerDigest": "sha256:5e13d2b01c1aae73290c1720d001e7f8ca1a399491263f87e35a17214b3746fe",
+      "bytes": 49533905,
+      "url": "https://github.com/iGom/wumgr/actions/runs/47159664899/artifacts/15751999827"
+    }
+  ],
+  "finishedUtc": "2026-12-03T17:13:55Z"
+}

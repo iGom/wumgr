@@ -1,5 +1,9 @@
 # WuMgr · plan migracji
 
+## Bieżący checkpoint Stage 10
+
+Pakiet po r5 jest gotowy do pomiaru właściciela. Najpierw HostInput w Canary. Classic i ManualClassic można wykonać przy pojawieniu się nowych ofert. Dalsze decyzje dla sortowania i kolektora zależą od tych wyników. [Instrukcja](build/stage-10/RETEST.md) · [Raport CI](validation/stage-10/remediation/ci-r5.json)
+
 ## Stage 10 OPEN · obserwacje właściciela r5
 
 Priorytety po r5 to kolektor instalacji Defender oraz pomiar F3 na granicy hosta i Terminal.Gui. FIX-17 zachowuje dotychczasowe gesty. Debug WPN prowadzi właściciel. Po zakończeniu A/B/A2 i rollbacku pozostają próba bez sieci i DCAT CatalogCompare. Historyczna macierz 42 przypadków pozostaje na poziomie 38 PASS, 2 FAIL i 2 PENDING_MANUAL_VALIDATION. [Pomiary r5](validation/stage-10/remediation/owner-r5.md) · [Raport WPN](validation/stage-10/remediation/owner-fix13-wpn.md)

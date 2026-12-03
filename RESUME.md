@@ -1,5 +1,11 @@
 # WuMgr · punkt wznowienia
 
+## Pakiet odbiorowy po r5
+
+Źródła `765b12627f32befde48b86c52ee84c16b08a28c8`. [CI 47159664899](https://github.com/iGom/wumgr/actions/runs/47159664899) zakończyło się powodzeniem z SDK 11.0.100. Wewnętrzny ZIP ma SHA-256 `f2760947cadafb96091d2e1c55a2e7e42351f824ca36a081aa3e04d9da007f84`. [Pakiet win-x64](https://github.com/iGom/wumgr/actions/runs/47159664899/artifacts/15751999827) · [Mały artefakt dowodowy](https://github.com/iGom/wumgr/actions/runs/47159664899/artifacts/15752239290) · [Instrukcja właściciela](build/stage-10/RETEST.md)
+
+CI wykonało 114/114 testów jednostkowych i dwa zestawy asercji PowerShell, sprawdziło CRC i SHA wszystkich 256 wpisów oraz siedem PE/AMD64. Do odbioru pozostaje jedna sesja HostInput w Canary oraz pomiar kolektora na dwóch osobnych przyszłych ofertach Defender (WUA i EXE). Te próby mają status `PENDING_MANUAL_VALIDATION`. Okno A/B/A2 pozostaje na dotychczasowym pakiecie, debug WPN prowadzi właściciel. [Raport CI](validation/stage-10/remediation/ci-r5.json)
+
 ## Stage 10 OPEN · obserwacje właściciela r5
 
 Na buildzie 26300.10075 instalacja KB2267602 rev 200 przez WUA ma funkcjonalny PASS. Kolektor przerwał się przed historią i reskanem. Dalsza praca obejmuje niezależne zebranie tych dowodów oraz ślad F3 w Canary. Właściciel prowadzi debug WPN i kontynuuje rozpoczęte okno A na poprzednim pakiecie. Historyczna macierz 42 przypadków pozostaje na poziomie 38 PASS, 2 FAIL i 2 PENDING_MANUAL_VALIDATION. [Pomiary r5](validation/stage-10/remediation/owner-r5.md) · [Raport WPN](validation/stage-10/remediation/owner-fix13-wpn.md)
@@ -23,6 +29,8 @@ Otwarte FAIL: 10-network i 10-notice. PENDING_MANUAL_VALIDATION: 10-uninstall (W
 **Historyczny punkt wejścia r7 na `feature/stage-10`.** Walidacja poprzedniego builda `aee06dd` obejmuje 34 PASS, 4 FAIL i 4 PENDING na 42 przypadki. Raport, 42-wierszowa macierz i historyczny capture R1 mają własny checkpoint. SHA-256 raportu `3c4689a7261826ec709326b4d7133afb74e0c4b49c2d77d415b96ca2be4af569`. Właściciel nadal prowadzi eksperyment `10-effect`. Dla `10-uninstall` wykazał WU 12/0 i MU 17/0 po ResetBase. Oba pozostają PENDING_MANUAL_VALIDATION. [Raport](validation/stage-10/remediation/owner-r7.md) · [Macierz wyników](validation/stage-10/remediation/owner-r7.csv)
 
 ### Checkpointy poprawek r7/r3
+
+- FIX-01/07 · CI 47159664899 SUCCESS dla 765b12627f32befde48b86c52ee84c16b08a28c8. Raport i wyniki jednostkowe zapisane. Otwarte próby właściciela obejmują Canary, dwie nowe rewizje Defender, WPN i trwające A/B/A2. Stage 10 OPEN.
 
 - FIX-01/07 · wspólny pakiet r5 obejmuje HostInput w Canary, nowe rewizje Classic i ManualClassic oraz oba raporty właściciela. Sprawdzono unikalność 42+14 ID, składnię XML projektów, JSON lockfile i zgodność profilu skryptu z pakowaniem. Źródła przygotowano do certyfikacji Windows CI. Natywne próby właściciela pozostają PENDING_MANUAL_VALIDATION.
 

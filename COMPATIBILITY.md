@@ -1,5 +1,9 @@
 # WuMgr · zgodność i procedury weryfikacji
 
+## Pakiet do pomiaru po r5
+
+Build win-x64 z `765b12627f32befde48b86c52ee84c16b08a28c8` przeszedł 114/114 testów zarządzanych i obie grupy asercji PowerShell. Kompilacja Release zakończyła się bez ostrzeżeń i błędów. F3 w Canary oraz rzeczywiste odczyty kolektora po instalacji mają status `PENDING_MANUAL_VALIDATION` dla tych binariów. [Macierz prób](build/stage-10/MATRIX.md) · [Raport CI](validation/stage-10/remediation/ci-r5.json)
+
 ## Stage 10 OPEN · obserwacje właściciela r5
 
 Na LTSC 26300.10075 z systemowym ReFS potwierdzono instalację WUA KB2267602 rev 200. Odczyt Event 2000 potwierdził obie sygnatury. Automatyczny kolektor FAIL. W Canary właściciel potwierdził brak reakcji F3/Ctrl+F3 oraz przejęcie gestów z Shift przez host. W conhost oba skróty i gesty działały. Odczyt ToastNotifier.Setting zakończył się 0x80070490 przed utworzeniem i wysłaniem powiadomienia. Historyczna macierz 42 przypadków pozostaje na poziomie 38 PASS, 2 FAIL i 2 PENDING_MANUAL_VALIDATION. [Pomiary r5](validation/stage-10/remediation/owner-r5.md) · [Raport WPN](validation/stage-10/remediation/owner-fix13-wpn.md)

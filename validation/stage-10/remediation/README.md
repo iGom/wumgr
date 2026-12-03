@@ -2,6 +2,16 @@
 
 [Pomiary właściciela r5](owner-r5.md) dokumentują funkcjonalny sukces instalacji Defender, awarię kolektora, różnice między hostami i miejsce awarii powiadomień. [Osobny raport WPN](owner-fix13-wpn.md) wskazuje ostatni zakończony krok i zakres badany przez właściciela.
 
+## Certyfikacja pakietu po r5
+
+| Pomiar | Wynik |
+|---|---|
+| Źródło i CI | `765b12627f32befde48b86c52ee84c16b08a28c8`, SDK 11.0.100, Release win-x64, 0 ostrzeżeń i 0 błędów. [Job](https://github.com/iGom/wumgr/actions/runs/47159664899/job/144443303014) |
+| Testy | 114/114 PASS. Dwie grupy przenośnych asercji PowerShell PASS. Testy obejmują rozpoznawanie sekwencji klawiszy oraz kolektor z niedostępnym, spóźnionym lub pustym logiem. [Wyniki jednostkowe](ci-r5-unit-tests.txt) |
+| ZIP | 49533492 B. SHA-256 `f2760947cadafb96091d2e1c55a2e7e42351f824ca36a081aa3e04d9da007f84`. [Pakiet dla właściciela](https://github.com/iGom/wumgr/actions/runs/47159664899/artifacts/15751999827) |
+| Kontrole | 255 plików oraz manifest, 256 wpisów odczytanych z kontrolą CRC i porównaniem SHA-256. Siedem plików PE/AMD64. [Metadane i sumy](ci-r5.json) · [Małe dowody CI](https://github.com/iGom/wumgr/actions/runs/47159664899/artifacts/15752239290) |
+| Próby Windows | `PENDING_MANUAL_VALIDATION` dla tego źródła. Jedna sesja w Canary i dwie odrębne, nowe okazje do instalacji Defender. [Instrukcja](../../../build/stage-10/RETEST.md) |
+
 ## Raport implementacji po r4
 
 ## Certyfikacja pakietu po r4
