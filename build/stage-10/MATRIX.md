@@ -1,5 +1,12 @@
 # Macierz regresji Stage 10
 
+W r5 właściciel potwierdził instalację WUA KB2267602 rev 200. Regresja kolektora i osobny pomiar F3 w Canary mają osobne wpisy. FIX-17 i WPN zachowują zmierzone wyniki. Dowody, źródło binariów oraz środowisko opisuje [raport właściciela r5](../../validation/stage-10/remediation/owner-r5.md).
+
+| ID | Źródło, kontekst, wolumin | Oczekiwane i rzeczywiste | Dowód |
+|---|---|---|---|
+| fix07-host-input | build.json#source, standardowy użytkownik, Canary, LTSC 26300.10075, C: ReFS | Dwie zmiany kierunku i selektor Ctrl+F3. PENDING_MANUAL_VALIDATION. | manual.json, raw/host-input.jsonl, raw/host-input-summary.json |
+| 10-classic-install / 10-classic-manual · r5 | build.json#source, właściciel nowej oferty, LTSC 26300.10075, C: ReFS | Dokładna instalacja, oba Event 2000, AV/AS, udany reskan i zniknięcie z Pending. PENDING_MANUAL_VALIDATION. | manual.json, raw/defender-*.json, raw/classic-reference.json, stdout i stderr CLI |
+
 Stan właściciela r4 wynosi 38 PASS / 2 FAIL / 2 PENDING przy 42 historycznych ID. `10-legacy` zachowuje pierwotny PASS. Osobną próbę następczą `10-native-settings` właściciel odebrał 9/9 na b37a16c. Regresja R1 jest przenośna. Obserwacje FIX oraz diagnostyka DCAT mają osobne identyfikatory w `supplemental.json`. [Aktualne retesty](RETEST.md) · [Macierz źródeł i dowodów](../../validation/stage-10/remediation/owner-r4.csv)
 
 Pełny rejestr przypadków zawiera [scenarios.json](scenarios.json). `Plan` tworzy arkusz z identyfikatorem, konkretnym źródłem, buildem, rolą i SID, woluminem, oczekiwaniem, wynikiem oraz dowodem. Każda faza ma własny katalog wyników. Przy scalaniu użyj klucza źródło + ID + build + SID + czas próby. Poniżej wyniki historyczne pochodzą z binariów wskazanego etapu. Wszystkie integracje bieżącego pakietu mają status `PENDING_MANUAL_VALIDATION`.

@@ -1,4 +1,4 @@
-# Stage 10 · retesty po checkpoincie r4
+# Stage 10 · próby po wynikach r5
 
 Na głównym LTSC/ReFS 26300.10075 właściciel uzyskał **38 PASS, 2 FAIL, 2 PENDING**. Osobny retest konfiguracji natywnej ma wynik 9/9. W pakiecie `owner-r4.csv` przypisuje historyczne pomiary do właściwych binariów. Każdy nowy pomiar ma własny source w `build.json`. Próby Windows poniżej mają status `PENDING_MANUAL_VALIDATION`.
 
@@ -19,17 +19,31 @@ Set-Location $kit
 
 Jedyną trwającą próbą pozostaje `10-effect` na poprzednim pakiecie. Właściciel odłożył zamknięcie A 3 grudnia. Zmianę okna wyznacza jego decyzja oraz odczyt rzeczywistych polityk. Target, kontrola, wspólne zależności, usługi, sieć oraz aktywne transakcje zachowują warunki tego eksperymentu. Przed B sprawdź stan WpnService oraz polityk. Po A2 lub przerwaniu stosuj ustaloną procedurę odtworzenia globalnego dziennika `bedbd6ff-ce89-4a16-b489-318767630bea` do 2 i obu PFN do 0.
 
-## Po wdrożeniu nowego pakietu
+## FIX-07 · jedna sesja w Windows Terminal Canary
 
-| Przypadek | Wykonanie | Warunek odbioru |
-|---|---|---|
-| FIX-07 · F3 | W Windows Terminal i conhost otwórz `app\wumgr.exe`. W widoku z co najmniej trzema różnymi wartościami wybierz nagłówek, ustaw fokus na środkowym rekordzie i naciśnij F3 dwukrotnie. Ctrl+F3 wybiera inny klucz. | Przy każdym F3 odwraca się kolejność w aktualnej grupie oraz strzałka nagłówka. Wskaźnik klucza i aktywny ID są zgodne z sortowaniem nagłówkiem. |
-| FIX-17 · mysz | Kliknij A, następnie z wciśniętym Shift kliknij D. Zmień kotwicę zwykłym kliknięciem E, następnie kliknij G z Ctrl+Shift. Powtórz na przefiltrowanej i pogrupowanej tabeli. | Po pierwszym geście zaznaczone A–D, po drugim również E–G. Nagłówki grup są pomijane. Porównaj ID przez F7. Zapisz host i obserwację, jeśli modyfikator uruchomi zaznaczanie tekstu samego terminala. |
-| FIX-13 · widoczność i aktywacja | Na interaktywnym koncie ze znaną oczekującą aktualizacją, przy braku istniejącego zadania tej nazwy, uruchom `.\Invoke-Validation.ps1 -Phase Scheduler -ObserveNotice -Notify on -Apply -TimeoutSeconds 900`. Zamknij TUI przed wyzwoleniem. Odpowiedz na pytania kolektora przed usunięciem rejestracji. | Wymagane są pending > 0, `submitted`, faktycznie widoczny toast i kliknięcie otwierające Jobs we właściwym workspace. Skrypt koreluje identyfikator z `Jobs/Activations`. Zachowuje przebieg faz, stan WPN i HRESULT także przy odmowie. Nie wymaga zmiany usług ani ponownego odbioru FIX-12. |
-| FIX-01 · WUA | Dla nowej, kwalifikującej się KB2267602 podaj pełny ID z konta właściciela oferty. Uruchom `.\Invoke-Validation.ps1 -Phase Classic -OfferId $id -Apply -AcceptEula`. | Dokładny item WUA i historia instalacji od WuMgr z HRESULT 0. Niezależne AV i AS osiągają wersję z tytułu, dwa eventy 2000 mieszczą się w oknie operacji, dokładna oferta opuściła Pending. |
-| FIX-01 · manualny EXE | Przy kolejnej kwalifikującej się rewizji uruchom `.\Invoke-Validation.ps1 -Phase ManualClassic -OfferId $id -Apply -AcceptEula`. | Dokładny item ręcznego instalatora, kod EXE 0 oraz ta sama niezależna kontrola AV/AS, eventów i Pending. Przy braku kandydata pozostaw przypadek otwarty. |
+W PowerShell uruchom `./Invoke-Validation.ps1 -Phase HostInput` i podaj wersję Canary z okna **About**. Użyj konsoli na pierwszym planie i zwykłego konta. Przez trzy sześciusekundowe okna naciśnij raz klawisz wskazany w bieżącym komunikacie: F2, F3, Ctrl+F3. Zaczekaj na otwarcie właściwego ekranu WuMgr Overview w nowym workspace. Na tabeli użyj kolejno F2, Esc, dwukrotnie F3, następnie Ctrl+F3. Zamknij selektor przez Esc, jeżeli się pojawił. F10 kończy sesję. Potwierdź wykonanie gestów w skrypcie. Do analizy wystarczy wygenerowany ZIP wyników.
 
-Dla gestów uruchom `.\Invoke-Validation.ps1 -Phase Interactive`. Wygenerowany `observations.csv` zawiera identyfikatory prób. Wpisz host, klucz, porządek i wybrane ID, wynik i dowód. Zwróć zaktualizowany CSV wraz z małymi ZIP-ami wyników. Dla powiadomienia wystarcza jedna naturalna próba po zmianie. Ustawienia, role, eksport, anulowanie, R1 i odczyt/plan DISM mają już dowody właściciela.
+| Dowód | Interpretacja |
+|---|---|
+| `raw/host-input.jsonl` · console-vk / console-vt | Odrębna próba klawiszy w tym samym terminalu. Skrypt zapisuje rozpoznane rekordy F2/F3 albo nazwy dozwolonych sekwencji VT. Sekwencja CSI 1;5R może również oznaczać raport pozycji kursora. Okno i gest właściciela pomagają w interpretacji. |
+| driver-key, app-key i manager-table / manager-main / manager-modal | Pokazują, które warstwy zobaczyły klawisz w drugiej próbie. Modalne okno może opóźnić dostarczenie kolejnego callbacku obserwatora. Analizuj obecność zdarzeń i aktywny widok. |
+| f3-rendered i sort-chooser w `raw/host-input-summary.json` oraz śladzie | Dwa przeciwne kierunki dla tego samego pola i jedno otwarcie selektora potwierdzają wykonanie poleceń. F2 jest kontrolą. Brak klawisza w jednym z pomiarów pozostaje obserwacją na tej granicy. |
+
+W r5 F3 i Ctrl+F3 działały w conhost. Gesty z Shift w Canary pozostają osobną obserwacją FIX-17. Debug WPN prowadzi właściciel na podstawie `owner-fix13-wpn.md`. Ostatni zmierzony etap to odczyt `ToastNotifier.Setting`, HRESULT `0x80070490`.
+
+## FIX-01 · kolejne kwalifikujące się oferty
+
+Na właściwym koncie użyj pełnego pięcioczęściowego ID nowej oczekującej oferty KB2267602. Rewizja 200 ma już potwierdzoną instalację WUA. Każda z poniższych prób wymaga osobnej dostępnej rewizji. `-AcceptEula` oznacza świadomą zgodę na wymaganą przez ofertę licencję.
+
+~~~powershell
+./Invoke-Validation.ps1 -Phase Classic -OfferId $idWua -Apply -AcceptEula
+# Przy następnej kwalifikującej się ofercie
+./Invoke-Validation.ps1 -Phase ManualClassic -OfferId $idExe -Apply -AcceptEula
+~~~
+
+Skrypt zapisuje wynik pozycji, oba odczyty AV/AS, historię WUA, reskan, listę Pending i próbki logu. Dla ścieżki WUA wymagane są HRESULT 0 i zgodny niezależny wpis historii WuMgr. Dla lokalnego EXE wymagany jest kod instalatora 0. W obu przypadkach obie sygnatury mają przejść z konkretnych wersji początkowych do wersji oferty, a dokładna rewizja opuścić Pending po udanym reskanie.
+
+Kolektor czeka na dostępność zdarzeń do 30 sekund po powrocie instalatora, najwyżej 16 odczytów. Zachowuje godzinę utworzenia zdarzenia i godzinę pierwszego odczytu. Para z okresu operacji może zostać odczytana później. Dodatkowe pięć sekund czasu utworzenia służy wyłącznie diagnozie. Stan `post_exit_only`, brak pary oraz odmowa odczytu mają własne wyniki. Zwróć ZIP wyników także po FAIL.
 
 ## Po oknach A/B/A2 i przywróceniu ustawień
 

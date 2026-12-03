@@ -24,6 +24,8 @@ Otwarte FAIL: 10-network i 10-notice. PENDING_MANUAL_VALIDATION: 10-uninstall (W
 
 ### Checkpointy poprawek r7/r3
 
+- FIX-01/07 · wspólny pakiet r5 obejmuje HostInput w Canary, nowe rewizje Classic i ManualClassic oraz oba raporty właściciela. Sprawdzono unikalność 42+14 ID, składnię XML projektów, JSON lockfile i zgodność profilu skryptu z pakowaniem. Źródła przygotowano do certyfikacji Windows CI. Natywne próby właściciela pozostają PENDING_MANUAL_VALIDATION.
+
 - FIX-07 · nowa faza HostInput zapisuje dwa pomiary w wybranym terminalu: rekordy Win32 oraz przejście klawiszy przez Terminal.Gui i właściwy ekran Overview. Tryb właściciela zapisuje wyłącznie rozpoznane sekwencje funkcyjne i wynik sortowania. Dodano przenośny test dekodowania. Ręczny wynik Canary pozostaje PENDING_MANUAL_VALIDATION. Następny checkpoint obejmuje instrukcję r5 i certyfikację CI.
 
 - FIX-01 · kolektor zapisuje osobno wynik instalacji, oba odczyty sygnatur, historię WUA, reskan, Pending i zdarzenia. Dodano ograniczone próbkowanie i testy z kontrolowanym zegarem, błędami oraz opóźnioną dostępnością. git diff --check bez uwag. Wykonanie jednostkowe w zbiorczym CI, odczyty Windows na kolejnej rewizji: PENDING_MANUAL_VALIDATION.

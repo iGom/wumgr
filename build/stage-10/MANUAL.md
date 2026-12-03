@@ -1,6 +1,6 @@
 # Stage 10 · walidacja właściciela
 
-Instrukcję dla aktualnego pakietu zawiera [RETEST.md](RETEST.md). Dalsze sekcje są referencją dla indywidualnie wybranych faz. Plan eksportuje otwarte przypadki wraz z warunkiem wykonania. Historyczne wyniki 42 scenariuszy zachowano w `owner-r4.csv` w pakiecie. Właściciel ukończył m.in. natywną konfigurację 9/9, bezokienkowy trigger i odczyt/plan DISM. W trwającym A/B/A2 nadal używa dotychczasowego kitu.
+Instrukcję dla aktualnego pakietu zawiera [RETEST.md](RETEST.md). Dalsze sekcje są referencją dla indywidualnie wybranych faz. Plan eksportuje otwarte przypadki wraz z warunkiem wykonania. Pomiary r5 zawiera `owner-r5.md`, a dane dla debugowania WPN są w `owner-fix13-wpn.md`. Historyczne wyniki 42 scenariuszy zachowano w `owner-r4.csv` w pakiecie. Właściciel ukończył m.in. natywną konfigurację 9/9, bezokienkowy trigger i odczyt/plan DISM. W trwającym A/B/A2 nadal używa dotychczasowego kitu.
 
 Punktem odniesienia jest LTSC 2024 x64 z eKB 26H2, build 26300.10075, systemowy ReFS, bez Microsoft Store i Store Purchase App. Zacznij od pakietu Actions `WuMgr-Stage10-remediation-win-x64`. Po wypakowaniu zewnętrznego artefaktu sprawdź wewnętrzny ZIP przed uruchomieniem z niego plików.
 

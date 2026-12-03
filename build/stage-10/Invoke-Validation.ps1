@@ -13,16 +13,16 @@ param(
 $ErrorActionPreference='Stop'
 $kit=$PSScriptRoot
 $m=Get-Content -LiteralPath (Join-Path $kit 'build.json') -Raw | ConvertFrom-Json -AsHashtable
-if ($m.stage -ne 10 -or $m.validationProfile -ne 'stage10-remediation-r4' -or $m.rid -ne 'win-x64') { throw 'Expected the Stage 10 win-x64 kit.' }
+if ($m.stage -ne 10 -or $m.validationProfile -ne 'stage10-remediation-r5' -or $m.rid -ne 'win-x64') { throw 'Expected the Stage 10 win-x64 kit.' }
 # The owner script and the collector share this manifest. Bind executable, script and fixture identities before use.
 foreach ($f in 'app/wumgr.exe','app/wumgr.dll','app/WuMgr.Core.dll','app/WuMgr.Tui.dll','diagnostics/WuMgr.Tests.exe',
-    'diagnostics/WuMgr.Tests.dll','diagnostics/layout.json','scenarios.json','supplemental.json','owner-r4.csv','DefenderEvidence.ps1','Test-DefenderEvidence.ps1','CatalogComparison.ps1','app/wumgr-jobs.exe','Invoke-Validation.ps1','Owner-Scenarios.ps1') {
+    'diagnostics/WuMgr.Tests.dll','diagnostics/layout.json','scenarios.json','supplemental.json','owner-r4.csv','owner-r5.md','owner-fix13-wpn.md','DefenderEvidence.ps1','Test-DefenderEvidence.ps1','CatalogComparison.ps1','app/wumgr-jobs.exe','Invoke-Validation.ps1','Owner-Scenarios.ps1') {
     if ((Get-FileHash -LiteralPath (Join-Path $kit $f)).Hash -ne $m.files[$f]) { throw "Kit identity mismatch: $f" }
 }
 $cases=@(Get-Content -LiteralPath (Join-Path $kit 'scenarios.json') -Raw | ConvertFrom-Json -AsHashtable)
 $cases+=@(Get-Content -Raw (Join-Path $kit 'supplemental.json') | ConvertFrom-Json | ForEach-Object { $_ })
-$focus=@('10-classic-install','10-classic-manual','fix07-f3','fix17-mouse','10-notice','10-network','dcat-selector-diagnostic','fix09-storage-rollback','10-uninstall')
-$prerequisites=@{'10-network'='after A/B/A2 and rollback';'dcat-selector-diagnostic'='after A/B/A2 and rollback';'fix09-storage-rollback'='after Stage 10 validation, A/B/A2 and owner approval';'10-uninstall'='only when an eligible revision is available'}
+$focus=@('10-classic-install','10-classic-manual','fix07-host-input','10-effect','10-network','dcat-selector-diagnostic','fix09-storage-rollback','10-uninstall')
+$prerequisites=@{'fix07-host-input'='one foreground session in Windows Terminal Canary';'10-classic-install'='new eligible pending Defender revision, never rev 200';'10-classic-manual'='a separate newer eligible Defender revision';'10-effect'='continue the existing A/B/A2 kit and workspace';'10-network'='after A/B/A2 and rollback';'dcat-selector-diagnostic'='after A/B/A2 and rollback';'fix09-storage-rollback'='after Stage 10 validation, A/B/A2 and owner approval';'10-uninstall'='only when an eligible revision is available'}
 . (Join-Path $kit 'DefenderEvidence.ps1')
 . (Join-Path $kit 'CatalogComparison.ps1')
 $stamp=(Get-Date -Format 'yyyyMMdd-HHmmss-fff')+'-'+[guid]::NewGuid().ToString('N').Substring(0,6)
@@ -120,7 +120,7 @@ try {
     Save 'manual.json' $report
     $obs=@(foreach ($case in $cases) {
         if (($Phase -eq 'Plan' -and $case.id -in $focus) -or
-            (($case.phase -eq $Phase -or $case.id -in $rows.id) -and ($Phase -ne 'Interactive' -or $case.id -in $focus))) {
+            (($case.phase -eq $Phase -or $case.id -in $rows.id) -and ($Phase -ne 'Interactive' -or $case.id -in 'fix07-f3','fix17-mouse'))) {
             if ($Phase -eq 'Scheduler' -and $ObserveNotice -and $case.id -eq '10-schedule') { continue }
             $measurement=$rows | Where-Object id -eq $case.id | Select-Object -Last 1
             [pscustomobject]@{id=$case.id;source=$m.source;build=$envInfo.windowsBuild;context=$envInfo.role;actorSid=$sid;
