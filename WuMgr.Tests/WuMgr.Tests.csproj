@@ -5,6 +5,7 @@
   <Import Project="../interop/WuMgr.Interop.props" />
   <ItemGroup>
     <ProjectReference Include="../WuMgr.Core/WuMgr.Core.csproj" />
+    <ProjectReference Include="../WuMgr.Tui/WuMgr.Tui.csproj" />
     <PackageReference Include="Terminal.Gui" Version="2.6.0" />
     <PackageReference Include="Spectre.Console" Version="0.57.2" />
   </ItemGroup>

@@ -86,5 +86,11 @@
     "status": "PENDING_MANUAL_VALIDATION",
     "actual": null,
     "evidence": "manual.json and raw/<probe>.* or observations.csv with owner evidence"
+  },
+  {
+    "id": "fix07-host-input",
+    "phase": "HostInput",
+    "expected": "Owner confirms gestures in the named host. Compare foreground console records, Terminal.Gui driver and keyboard events, main-view dispatch, two opposite F3 sorts and the Ctrl+F3 chooser.",
+    "status": "PENDING_MANUAL_VALIDATION"
   }
 ]

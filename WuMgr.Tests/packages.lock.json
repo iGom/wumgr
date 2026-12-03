@@ -167,6 +167,13 @@
         "dependencies": {
           "System.ServiceProcess.ServiceController": "[11.0.0, )"
         }
+      },
+      "wumgr.tui": {
+        "type": "Project",
+        "dependencies": {
+          "Terminal.Gui": "[2.6.0, )",
+          "WuMgr.Core": "[1.0.0, )"
+        }
       }
     },
     "net11.0-windows10.0.28000/win-x64": {

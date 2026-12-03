@@ -441,6 +441,46 @@ function Missing-Frameworks([string]$path) {
         }
     } finally { $zip.Dispose() }
 }
+function Measure-HostInput {
+    Probe 'fix07-host-input' {
+        $hostLabel=Read-Host 'Enter the host name and version (for example Windows Terminal Canary and its About version)'
+        if ([string]::IsNullOrWhiteSpace($hostLabel)) { Pending 'Host not identified.' }
+        Evidence 'host-input-environment' @{hostLabel=$hostLabel;wtSessionPresent=[bool]$env:WT_SESSION}
+        $tmp=Join-Path ([IO.Path]::GetTempPath()) ('WuMgrHostInput-'+[guid]::NewGuid().ToString('N'))
+        [void][IO.Directory]::CreateDirectory($tmp)
+        try {
+            Expand-DiagnosticHost $tmp
+            $psi=[Diagnostics.ProcessStartInfo]::new((Join-Path $tmp 'WuMgr.Tests.exe'))
+            $psi.UseShellExecute=$false
+            foreach ($arg in '--owner-stage10-host-input',$raw,(Join-Path $Workspace ('HostInput-'+[guid]::NewGuid().ToString('N')))) {
+                $psi.ArgumentList.Add($arg)
+            }
+            Write-Host 'First follow the three six-second console prompts. In Overview press F2, Esc, F3 twice, Ctrl+F3, Esc if a chooser opened, then F10.'
+            $child=[Diagnostics.Process]::Start($psi)
+            try { $child.WaitForExit();$exit=$child.ExitCode } finally { $child.Dispose() }
+            $file=Join-Path $raw 'host-input.jsonl'
+            if (Test-Path -LiteralPath $file) { $script:proof.Add('raw/host-input.jsonl') }
+            Assert ($exit -eq 0) "Interactive diagnostic exited with $exit. Preserve partial trace."
+            $trace=@(Get-Content -LiteralPath $file | ForEach-Object { $_ | ConvertFrom-Json })
+            $confirmed=Read-Host 'Did you press all requested keys during the console prompts and then on the main Overview table? yes / no'
+            $directions=@($trace | Where-Object layer -eq 'f3-rendered' | ForEach-Object { $_.value })
+            $opened=@($trace | Where-Object { $_.layer -eq 'sort-chooser' -and $_.value -eq 'opened' }).Count
+            $keys=[ordered]@{}
+            foreach ($layer in 'console-vk','console-vt','swallowed-sequence','driver-key','app-key','manager-main','manager-table') {
+                $keys[$layer]=@($trace | Where-Object layer -eq $layer | ForEach-Object { $_.value })
+            }
+            Evidence 'host-input-summary' @{ownerConfirmed=$confirmed;layers=$keys;sorts=$directions;chooserOpened=$opened}
+            if ($confirmed -ne 'yes' -or @($trace | Where-Object layer -eq 'console-end').Count -ne 3 -or
+                !($trace | Where-Object { $_.layer -eq 'tui-exit' -and !$_.capped }) -or !('F2' -in $keys['app-key'])) {
+                Pending 'Incomplete input control or observation. See host-input.jsonl.'
+            }
+            Assert ($directions.Count -eq 2 -and $directions[0].Split('/')[0] -eq $directions[1].Split('/')[0] -and
+                $directions[0] -ne $directions[1] -and $opened -eq 1) 'F3 reversal pair or Ctrl+F3 chooser missing. Inspect per-layer observations.'
+            "Owner confirmed both reversals and chooser on $hostLabel. See the separate native and TUI samples."
+        } finally { [IO.Directory]::Delete($tmp,$true) }
+    }
+}
+
 function Invoke-OwnerPhase {
     switch ($Phase) {
         'Plan' { Write-Host "Selected retests in observations.csv. Conditions and historical results are in RETEST.md." }
@@ -534,6 +574,7 @@ function Invoke-OwnerPhase {
                 } finally { [IO.Directory]::Delete($tmp,$true) }
             }
         }
+        'HostInput' { Measure-HostInput }
         'Scheduler' { Schedule-Probe }
         'PolicyFault' { if (!$Apply -or $envInfo.role -notin 'ElevatedAdministrator','SYSTEM') { Write-Host 'PolicyFault requires -Apply and administrator.' } else { Policy-Faults } }
         'Interactive' { Write-Host 'Follow MANUAL.md, edit observations.csv and return the edited file with evidence.' }

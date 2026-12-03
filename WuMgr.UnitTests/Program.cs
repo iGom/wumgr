@@ -23,6 +23,7 @@ internal static class Program
         if (args is ["--journal-unit-child",var directory,var action,var phase]) return JournalCrashTests.Child(directory,action,phase);
         if (args.Length != 0) return 2;
         var tests = new (string Name, Func<Task> Run)[] {
+            ("Owner input diagnostic retains only allowlisted complete function-key sequences", OwnerKeySequences),
             ("Cache preserves revisions, sources, users, history and account IDs", CacheRoundTrip),
             ("Competing and stale writers preserve complete snapshots", CompetingWriters),
             ("Failed, aborted and skipped WUA indices map to submitted identities", PartialBatch),
@@ -43,6 +44,17 @@ internal static class Program
         }
         Console.WriteLine($"{tests.Length - failed}/{tests.Length} passed");
         return failed == 0 ? 0 : 1;
+    }
+
+    private static Task OwnerKeySequences()
+    {
+        var parser = new WuMgr.Tui.OwnerSortKeySequence();
+        var seen = new List<string>();
+        foreach (char ch in "private input\u001b[7;3R\u001bOR\u001b[13~\u001b[1;5R\u001b[incomplete\u001bOQ\u001b\u001b[13;5~")
+            if (parser.Feed(ch) is {} token) seen.Add(token);
+        Assert(seen.SequenceEqual(["SS3-R", "CSI-13~", "CSI-1;5R", "SS3-Q", "CSI-13;5~"]));
+        Assert(WuMgr.Tui.OwnerSortKeySequence.Identify("private input") == null);
+        return Task.CompletedTask;
     }
 
     private static Task CacheRoundTrip() => WithDirectory(dir =>

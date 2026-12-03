@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
+    <InternalsVisibleTo Include="WuMgr.Tests" />
     <ProjectReference Include="../WuMgr.Core/WuMgr.Core.csproj" />
     <PackageReference Include="Terminal.Gui" Version="2.6.0" />
   </ItemGroup>

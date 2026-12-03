@@ -14,6 +14,12 @@ namespace WuMgr.Tui;
 public static class TerminalUi
 {
     public static int Run(string? initiatingSid = null,string? workspace = null,bool openJobs = false)
+        => Run(initiatingSid, workspace, openJobs, null);
+
+    internal static int RunOwnerInputTrace(string workspace, Action<string, string> record)
+        => Run(null, workspace, false, record);
+
+    private static int Run(string? initiatingSid, string? workspace, bool openJobs, Action<string, string>? record)
     {
         using var app = Application.Create();
         app.Init(DriverRegistry.Names.WINDOWS);
@@ -41,7 +47,8 @@ public static class TerminalUi
         window.Title = $"WuMgr · {backend.Context.Role} · {backend.Context.ActorSid}" + (backend.Context.DifferentAccount ? $" · initiated by {initiatingSid}" : "");
         try
         {
-            using var screen = new ManagerScreen(app, window, backend,openJobs);
+            using var trace = record == null ? null : new OwnerSortTrace(app, record);
+            using var screen = new ManagerScreen(app, window, backend,openJobs,trace);
             app.Run(window);
         }
         finally
@@ -56,6 +63,7 @@ public static class TerminalUi
 internal sealed partial class ManagerScreen : IDisposable
 {
     private static readonly (Section Id, string Name)[] Sections = [(Section.Overview, "Overview"), (Section.Updates, "Windows Updates"), (Section.Drivers, "Drivers"), (Section.Applications, "Applications"), (Section.Installed, "Installed"), (Section.Hidden, "Hidden"), (Section.History, "History"), (Section.Policies, "Policies"), (Section.Settings, "Settings")];
+    private readonly OwnerSortTrace? inputTrace;
     private readonly IApplication app;
     private readonly Window window;
     private readonly ManagementSession backend;
@@ -104,8 +112,9 @@ internal sealed partial class ManagerScreen : IDisposable
     private ViewRow? Current => table.Value?.SelectedCell.Y is int y && y >= 0 && y < lines.Count ? lines[y].Record : null;
 
     private static string Safe(string s) => new(s.Select(c => char.IsControl(c) ? ' ' : c).ToArray());
-    internal ManagerScreen(IApplication app, Window window, ManagementSession backend,bool openJobs)
+    internal ManagerScreen(IApplication app, Window window, ManagementSession backend,bool openJobs,OwnerSortTrace? inputTrace)
     {
+        this.inputTrace = inputTrace;
         this.app = app;
         this.window = window;
         this.backend = backend;
@@ -371,7 +380,9 @@ internal sealed partial class ManagerScreen : IDisposable
     private void ChooseSortColumn()
     {
         var fields = TableLayout.Columns(section);
+        inputTrace?.Record("sort-chooser", "opened");
         int index = Choose("Sort by column", fields);
+        inputTrace?.Record("sort-chooser", index < 0 ? "canceled" : "selected");
         if (index >= 0) SetSort(fields[index]);
     }
 
@@ -393,6 +404,8 @@ internal sealed partial class ManagerScreen : IDisposable
 
     private void OnKey(object? sender, Key key)
     {
+        inputTrace?.KeyAt(closing ? "manager-closing" : app.TopRunnable != window ? "manager-modal" :
+            table.HasFocus ? "manager-table" : "manager-main", key);
         if (closing || app.TopRunnable != window)
             return;
         if (key == Key.F1)
@@ -411,6 +424,7 @@ internal sealed partial class ManagerScreen : IDisposable
         {
             key.Handled = true;
             SetSort(sort);
+            inputTrace?.Record("f3-rendered", $"{sort}/{(descending ? "descending" : "ascending")}");
             return;
         }
         else if (key == Key.F3.WithCtrl)
