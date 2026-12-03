@@ -1,6 +1,10 @@
 # WuMgr · punkt wznowienia
 
-## Stage 10 OPEN · walidacja właściciela r4
+## Stage 10 OPEN · obserwacje właściciela r5
+
+Na buildzie 26300.10075 instalacja KB2267602 rev 200 przez WUA ma funkcjonalny PASS. Kolektor przerwał się przed historią i reskanem. Dalsza praca obejmuje niezależne zebranie tych dowodów oraz ślad F3 w Canary. Właściciel prowadzi debug WPN i kontynuuje rozpoczęte okno A na poprzednim pakiecie. Historyczna macierz 42 przypadków pozostaje na poziomie 38 PASS, 2 FAIL i 2 PENDING_MANUAL_VALIDATION. [Pomiary r5](validation/stage-10/remediation/owner-r5.md) · [Raport WPN](validation/stage-10/remediation/owner-fix13-wpn.md)
+
+## Wcześniejsza walidacja właściciela r4
 
 Na `b37a16c67f882719b69b432cbc102c7e460649d8` właściciel potwierdził grupy, dane History, tytuł w Resolving, role Power Users, kopiowanie, zakresy z klawiatury, zadanie bez okna i 9/9 kryteriów natywnej konfiguracji. Odczyt i plan DISM były zgodne na systemowym ReFS. W TUI zawiodły F3 oraz zakresy myszy. Trzy skany z pending=1 zakończyły się powodzeniem, a powiadomienia błędem 0x80070490. Etap pozostaje otwarty z **38 PASS, 2 FAIL i 2 PENDING na 42**. `10-effect` jest jedyną aktywną próbą. Właściciel odłożył zakończenie A. Oddzielne wyniki napraw oraz `10-native-settings` nie zwiększają mianownika. [Raport r4](validation/stage-10/remediation/owner-r4.md) · [Macierz z przypisaniem źródeł](validation/stage-10/remediation/owner-r4.csv)
 
@@ -19,6 +23,8 @@ Otwarte FAIL: 10-network i 10-notice. PENDING_MANUAL_VALIDATION: 10-uninstall (W
 **Historyczny punkt wejścia r7 na `feature/stage-10`.** Walidacja poprzedniego builda `aee06dd` obejmuje 34 PASS, 4 FAIL i 4 PENDING na 42 przypadki. Raport, 42-wierszowa macierz i historyczny capture R1 mają własny checkpoint. SHA-256 raportu `3c4689a7261826ec709326b4d7133afb74e0c4b49c2d77d415b96ca2be4af569`. Właściciel nadal prowadzi eksperyment `10-effect`. Dla `10-uninstall` wykazał WU 12/0 i MU 17/0 po ResetBase. Oba pozostają PENDING_MANUAL_VALIDATION. [Raport](validation/stage-10/remediation/owner-r7.md) · [Macierz wyników](validation/stage-10/remediation/owner-r7.csv)
 
 ### Checkpointy poprawek r7/r3
+
+- FIX-01/07/13/17 · zapisano dowody r5 dla 0f5454d9, w tym Event 2000 #1534/#1535 i miejsce błędu WPN. Do przygotowania są poprawka kolektora, pomiar wejścia Canary i wspólny pakiet. Osobne wyniki r5 nie zmieniają bilansu 42 przypadków.
 
 - FIX-01/07/10/11/13/17 · checkpoint certyfikacji pakietu 0f5454d. Run 47098306511 zakończony SUCCESS. Testy 113/113 oraz osobne predykaty PowerShell PASS, 254/254 CRC/SHA, 7 PE/AMD64. Nowe zachowania oczekują na właściciela według RETEST.md. Dalsza decyzja odbiorowa pozostaje w Stage 10.
 

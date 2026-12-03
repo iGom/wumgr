@@ -1,6 +1,10 @@
 # WuMgr · plan migracji
 
-## Stage 10 OPEN · walidacja właściciela r4
+## Stage 10 OPEN · obserwacje właściciela r5
+
+Priorytety po r5 to kolektor instalacji Defender oraz pomiar F3 na granicy hosta i Terminal.Gui. FIX-17 zachowuje dotychczasowe gesty. Debug WPN prowadzi właściciel. Po zakończeniu A/B/A2 i rollbacku pozostają próba bez sieci i DCAT CatalogCompare. Historyczna macierz 42 przypadków pozostaje na poziomie 38 PASS, 2 FAIL i 2 PENDING_MANUAL_VALIDATION. [Pomiary r5](validation/stage-10/remediation/owner-r5.md) · [Raport WPN](validation/stage-10/remediation/owner-fix13-wpn.md)
+
+## Wcześniejsza walidacja właściciela r4
 
 Na `b37a16c67f882719b69b432cbc102c7e460649d8` właściciel potwierdził grupy, dane History, tytuł w Resolving, role Power Users, kopiowanie, zakresy z klawiatury, zadanie bez okna i 9/9 kryteriów natywnej konfiguracji. Odczyt i plan DISM były zgodne na systemowym ReFS. W TUI zawiodły F3 oraz zakresy myszy. Trzy skany z pending=1 zakończyły się powodzeniem, a powiadomienia błędem 0x80070490. Etap pozostaje otwarty z **38 PASS, 2 FAIL i 2 PENDING na 42**. `10-effect` jest jedyną aktywną próbą. Właściciel odłożył zakończenie A. Oddzielne wyniki napraw oraz `10-native-settings` nie zwiększają mianownika. [Raport r4](validation/stage-10/remediation/owner-r4.md) · [Macierz z przypisaniem źródeł](validation/stage-10/remediation/owner-r4.csv)
 

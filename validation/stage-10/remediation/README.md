@@ -1,4 +1,8 @@
-# Stage 10 · raport implementacji po r4
+# Stage 10 · wyniki i poprawki
+
+[Pomiary właściciela r5](owner-r5.md) dokumentują funkcjonalny sukces instalacji Defender, awarię kolektora, różnice między hostami i miejsce awarii powiadomień. [Osobny raport WPN](owner-fix13-wpn.md) wskazuje ostatni zakończony krok i zakres badany przez właściciela.
+
+## Raport implementacji po r4
 
 ## Certyfikacja pakietu po r4
 
