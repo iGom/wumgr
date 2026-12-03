@@ -1,6 +1,11 @@
 # WuMgr · plan migracji
 
-## Stage 10 OPEN · odbiór r3
+## Stage 10 OPEN · walidacja właściciela r4
+
+Na `b37a16c67f882719b69b432cbc102c7e460649d8` właściciel potwierdził grupy, dane History, tytuł w Resolving, role Power Users, kopiowanie, zakresy z klawiatury, zadanie bez okna i 9/9 kryteriów natywnej konfiguracji. Odczyt i plan DISM były zgodne na systemowym ReFS. W TUI zawiodły F3 oraz zakresy myszy. Trzy skany z pending=1 zakończyły się powodzeniem, a powiadomienia błędem 0x80070490. Etap pozostaje otwarty z **38 PASS, 2 FAIL i 2 PENDING na 42**. `10-effect` jest jedyną aktywną próbą. Właściciel odłożył zakończenie A. Oddzielne wyniki napraw oraz `10-native-settings` nie zwiększają mianownika. [Raport r4](validation/stage-10/remediation/owner-r4.md) · [Macierz z przypisaniem źródeł](validation/stage-10/remediation/owner-r4.csv)
+
+
+## Wcześniejszy odbiór Stage 10 · r3
 
 38 PASS, 2 FAIL, 2 PENDING na 42 scenariusze. Próby Windows wykonał właściciel na `3027874593c854f9be77bb4fbd4a885cc4ac7089`, LTSC/ReFS 26300.10075. Osobny build `8a7fcd4efd6c586c9e5e1f8adaf004ea8a0669e7` ma identyczny kod aplikacji i własną certyfikację CI (107/107). Zaliczono R1 portable, deploy z zależnością, rozpoznanie brakującego frameworka po BlockMap i natywne anulowanie drugiej pozycji. 10-disk zachowuje PASS. Wykonane próby FIX-02–05/11/14/15 są odebrane w zmierzonym zakresie.
 

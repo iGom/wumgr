@@ -1,6 +1,11 @@
 # WuMgr · punkt wznowienia
 
-## Stage 10 OPEN · odbiór r3
+## Stage 10 OPEN · walidacja właściciela r4
+
+Na `b37a16c67f882719b69b432cbc102c7e460649d8` właściciel potwierdził grupy, dane History, tytuł w Resolving, role Power Users, kopiowanie, zakresy z klawiatury, zadanie bez okna i 9/9 kryteriów natywnej konfiguracji. Odczyt i plan DISM były zgodne na systemowym ReFS. W TUI zawiodły F3 oraz zakresy myszy. Trzy skany z pending=1 zakończyły się powodzeniem, a powiadomienia błędem 0x80070490. Etap pozostaje otwarty z **38 PASS, 2 FAIL i 2 PENDING na 42**. `10-effect` jest jedyną aktywną próbą. Właściciel odłożył zakończenie A. Oddzielne wyniki napraw oraz `10-native-settings` nie zwiększają mianownika. [Raport r4](validation/stage-10/remediation/owner-r4.md) · [Macierz z przypisaniem źródeł](validation/stage-10/remediation/owner-r4.csv)
+
+
+## Wcześniejszy odbiór Stage 10 · r3
 
 38 PASS, 2 FAIL, 2 PENDING na 42 scenariusze. Próby Windows wykonał właściciel na `3027874593c854f9be77bb4fbd4a885cc4ac7089`, LTSC/ReFS 26300.10075. Osobny build `8a7fcd4efd6c586c9e5e1f8adaf004ea8a0669e7` ma identyczny kod aplikacji i własną certyfikację CI (107/107). Zaliczono R1 portable, deploy z zależnością, rozpoznanie brakującego frameworka po BlockMap i natywne anulowanie drugiej pozycji. 10-disk zachowuje PASS. Wykonane próby FIX-02–05/11/14/15 są odebrane w zmierzonym zakresie.
 
@@ -10,6 +15,8 @@ Otwarte FAIL: 10-network i 10-notice. PENDING_MANUAL_VALIDATION: 10-uninstall (W
 **Historyczny punkt wejścia r7 na `feature/stage-10`.** Walidacja poprzedniego builda `aee06dd` obejmuje 34 PASS, 4 FAIL i 4 PENDING na 42 przypadki. Raport, 42-wierszowa macierz i historyczny capture R1 mają własny checkpoint. SHA-256 raportu `3c4689a7261826ec709326b4d7133afb74e0c4b49c2d77d415b96ca2be4af569`. Właściciel nadal prowadzi eksperyment `10-effect`. Dla `10-uninstall` wykazał WU 12/0 i MU 17/0 po ResetBase. Oba pozostają PENDING_MANUAL_VALIDATION. [Raport](validation/stage-10/remediation/owner-r7.md) · [Macierz wyników](validation/stage-10/remediation/owner-r7.csv)
 
 ### Checkpointy poprawek r7/r3
+
+- FIX-05–09/12–17 · zapisano dowody r4 dla b37a16c i wyników CI 111/111. Następna grupa obejmuje F3, mysz z modyfikatorami, powiadomienia z rozpoznaniem fazy oraz integrację kolektora Defender/DCAT. Aktywne okno A pozostaje na dotychczasowych binariach.
 
 - DCAT · odseparowano selektor dokładnej rewizji od IncludePotentiallySupersededUpdates w CLI i TUI, zachowując dotychczasowe wartości domyślne. Dodano test planu i porównanie ośmiu komórek WUA z surową migawką oraz projekcją. Diagnostyka właściciela po A/B/A2 pozostaje PENDING_MANUAL_VALIDATION. Nadal brak dowodu utraty cache.
 
