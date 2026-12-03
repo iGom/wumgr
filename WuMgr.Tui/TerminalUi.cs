@@ -91,6 +91,7 @@ internal sealed partial class ManagerScreen : IDisposable
     private readonly Dictionary<Section,string?> groupFields = [];
     private readonly Dictionary<Section,string> activeIds = [];
     private bool updatingTable;
+    private readonly TableRangeGesture rangeGesture = new();
     private Section section = Section.Overview;
     private string sort = "title", source = "", lastMessage = "";
     private bool descending, narrow, medium, queued, grouped;
@@ -167,26 +168,45 @@ internal sealed partial class ManagerScreen : IDisposable
         };
         table.MouseEvent += (_, mouse) =>
         {
-            if (mouse.Position is not {} pos || !mouse.Flags.HasFlag(MouseFlags.LeftButtonClicked)) return;
+            if (mouse.Position is not {} pos) return;
+            var flags = mouse.Flags;
             var cell = table.ScreenToCell(pos,out int? header);
+            var row = cell is {} hit && hit.Y >= 0 && hit.Y < lines.Count ? lines[hit.Y].Record : null;
+            bool shift = flags.HasFlag(MouseFlags.Shift), ctrl = flags.HasFlag(MouseFlags.Ctrl);
+            if (flags.HasFlag(MouseFlags.LeftButtonPressed) && !flags.HasFlag(MouseFlags.PositionReport))
+            {
+                rangeGesture.Press(row?.Id,shift,ctrl);
+                if (rangeGesture.Tracking) { table.SetFocus(); mouse.Handled = true; }
+                return;
+            }
+            if (flags.HasFlag(MouseFlags.LeftButtonReleased) && rangeGesture.Tracking)
+            {
+                bool commit = rangeGesture.Release(row?.Id,out bool additive);
+                if (commit && row != null && cell is {} target) SelectMouseRange(row,target.Y,additive);
+                mouse.Handled = true;
+                return;
+            }
+            if (!flags.HasFlag(MouseFlags.LeftButtonClicked) && !flags.HasFlag(MouseFlags.LeftButtonDoubleClicked)
+                && !flags.HasFlag(MouseFlags.LeftButtonTripleClicked)) return;
+            if (rangeGesture.ConsumeClick(row?.Id)) { mouse.Handled = true; return; }
+            if (!flags.HasFlag(MouseFlags.LeftButtonClicked)) return;
             if (header is > 0 && header <= columns.Length)
             {
                 SetSort(columns[header.Value-1]);
                 mouse.Handled = true;
             }
-            else if (cell is {} hit && hit.Y >= 0 && hit.Y < lines.Count)
+            else if (cell is {} clicked)
             {
-                if (lines[hit.Y].Record is not {} row) { mouse.Handled = true; return; }
-                bool shift = mouse.Flags.HasFlag(MouseFlags.Shift), ctrl = mouse.Flags.HasFlag(MouseFlags.Ctrl);
-                if (shift) ActiveSelection.Range(DisplayedRecords(),Current?.Id,row,ctrl);
-                else if (ctrl) ActiveSelection.Toggle(row);
-                else ActiveSelection.AnchorAt(row);
-                if (ctrl || shift)
+                if (row == null) { mouse.Handled = true; return; }
+                if (shift) { SelectMouseRange(row,clicked.Y,ctrl); mouse.Handled = true; }
+                else if (ctrl)
                 {
-                    table.SetSelection(1,hit.Y,false);
+                    ActiveSelection.Toggle(row);
+                    table.SetSelection(1,clicked.Y,false);
                     Render();
                     mouse.Handled = true;
                 }
+                else ActiveSelection.AnchorAt(row);
             }
         };
         table.Style.ShowVerticalCellLines = false;
@@ -253,7 +273,7 @@ internal sealed partial class ManagerScreen : IDisposable
         int left = narrow ? 0 : 20;
         heading.X = searchLabel.X = table.X = left;
         filter.X = left + 7;
-        keys.Text = narrow ? "F1 Help  F2 Sections  F5 Refresh  F6 Actions  F10 Quit" : "F1 Help   F2 Sections   Ctrl+F Filter   F3 Sort   F5 Refresh   F6 Actions   F8 Result   F9 Cancel   F10 Quit";
+        keys.Text = narrow ? "F1 Help  F2 Sections  F5 Refresh  F6 Actions  F10 Quit" : "F1 Help   F2 Sections   Ctrl+F Filter   F3 Reverse sort   F5 Refresh   F6 Actions   F8 Result   F9 Cancel   F10 Quit";
         Render();
     }
 
@@ -262,6 +282,7 @@ internal sealed partial class ManagerScreen : IDisposable
         if (next == section)
             return;
         if (Current is {} active) activeIds[section] = active.Id;
+        rangeGesture.Press(null,false,false);
         lines = [];
         section = next;
         filter.Text = "";
@@ -340,10 +361,25 @@ internal sealed partial class ManagerScreen : IDisposable
         badge.Text = $"{ActiveSelection.Count} selected   Source: {provider}   Space selects · Enter shows details";
     }
 
+    private void SelectMouseRange(ViewRow row,int index,bool additive)
+    {
+        ActiveSelection.Range(DisplayedRecords(),Current?.Id,row,additive);
+        table.SetSelection(1,index,false);
+        Render();
+    }
+
+    private void ChooseSortColumn()
+    {
+        var fields = TableLayout.Columns(section);
+        int index = Choose("Sort by column", fields);
+        if (index >= 0) SetSort(fields[index]);
+    }
+
     private void SetSort(string field)
     {
         descending = field == sort ? !descending : field == "date";
         sort = field;
+        lastMessage = $"Sorted by {field} {(descending ? "descending" : "ascending")}";
         Render();
     }
 
@@ -360,7 +396,7 @@ internal sealed partial class ManagerScreen : IDisposable
         if (closing || app.TopRunnable != window)
             return;
         if (key == Key.F1)
-            Note("Keyboard", "Tab / Shift+Tab: move focus\nF2: sections    Ctrl+F: filter    F3 or click a header: sort    Ctrl+G: choose grouping\nShift+click / Shift+Up/Down: range    Ctrl+Shift+click: add range    Ctrl+click / Space: toggle    Ctrl+A: select visible    Ctrl+D: clear selection\nEnter: full package or policy details    Ctrl+C: copy record ID\nF4: choose source or application query    F5: refresh this section    F6: operations\nF7: copy filtered or selected records (TSV/JSON)    F8: last result and log    F9: cancel    F10: quit");
+            Note("Keyboard", "Tab / Shift+Tab: move focus\nF2: sections    Ctrl+F: filter    F3: reverse current sort    Ctrl+F3: choose column    click a header: sort    Ctrl+G: choose grouping\nShift+click / Shift+Up/Down: range    Ctrl+Shift+click: add range    Ctrl+click / Space: toggle    Ctrl+A: select visible    Ctrl+D: clear selection\nEnter: full package or policy details    Ctrl+C: copy record ID\nF4: choose source or application query    F5: refresh this section    F6: operations\nF7: copy filtered or selected records (TSV/JSON)    F8: last result and log    F9: cancel    F10: quit");
         else if (key == Key.F2)
         {
             int i = Choose("Sections", Sections.Select(s => SectionName(s.Id, s.Name)).ToArray());
@@ -373,10 +409,12 @@ internal sealed partial class ManagerScreen : IDisposable
         }
         else if (key == Key.F3)
         {
-            var fields = TableLayout.Columns(section);
-            int i = Choose("Sort · select current field to reverse", fields);
-            if (i >= 0) SetSort(fields[i]);
+            key.Handled = true;
+            SetSort(sort);
+            return;
         }
+        else if (key == Key.F3.WithCtrl)
+            ChooseSortColumn();
         else if (key == Key.G.WithCtrl)
         {
             string[] groups = ["Off",..TableLayout.Groups(section)];
@@ -752,6 +790,7 @@ internal sealed partial class ManagerScreen : IDisposable
 
         var options = new List<(string Name, Action Run)>();
         void Add(string name, Action action) => options.Add((name, action));
+        Add("Choose sort column (Ctrl+F3)",ChooseSortColumn);
         Add("Copy table or selected records (F7)",CopyTable);
         void Selected(ActionId op, bool manual = false)
         {

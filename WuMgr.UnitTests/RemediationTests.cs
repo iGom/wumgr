@@ -162,6 +162,20 @@ internal static class RemediationTests
             using var json = JsonDocument.Parse(TableLayout.Export(Section.History,shown.Where(r=>selection.Contains(r.Id)),true));
             Check(json.RootElement.EnumerateArray().Select(e=>e.GetProperty("id").GetString()).SequenceEqual(shown.Select(r=>r.Id)) && selection.Count==2);
         });
+        yield return Test("FIX-07/17 reverse active field and consume modified mouse release only once",() =>
+        {
+            ViewRow[] rows = [new("b","B","done"),new("a","A","done")];
+            var ascending = InventoryView.Arrange(rows,"","title",false);
+            Check(ascending.Select(r=>r.Id).SequenceEqual(["a","b"]) &&
+                InventoryView.Arrange(ascending,"","title",true).Select(r=>r.Id).SequenceEqual(["b","a"]));
+            var click = new WuMgr.Tui.TableRangeGesture();
+            click.Press("b",true,true);
+            Check(click.Tracking && click.Release("b",out bool add) && add && click.ConsumeClick("b") && !click.ConsumeClick("b"));
+            click.Press("b",true,false);
+            Check(!click.Release("a",out _) && !click.ConsumeClick("a"));
+            click.Press(null,true,false); Check(!click.Tracking);
+            click.Press("a",false,true); Check(!click.Tracking);
+        });
         yield return Test("FIX-17 stable ID anchor, sorted and filtered ranges, additive selection and non-selectable rows",() =>
         {
             ViewRow[] rows=[new("a","A",""),new("b","B",""),new("c","C",""),new("d","D","")];

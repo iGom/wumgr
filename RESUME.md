@@ -16,6 +16,8 @@ Otwarte FAIL: 10-network i 10-notice. PENDING_MANUAL_VALIDATION: 10-uninstall (W
 
 ### Checkpointy poprawek r7/r3
 
+- FIX-07/17 po r4 · F3 natychmiast odwraca bieżący klucz, Ctrl+F3 i F6 wybierają kolumnę. Tabela zachowuje modyfikatory z naciśnięcia i zużywa odpowiadający mu syntetyczny klik po zatwierdzeniu zakresu. Testy kolejności ID, nagłówka i sekwencji press/release/click dołączone do najbliższego CI. Natywny odbiór obu gestów pozostaje otwarty.
+
 - FIX-05–09/12–17 · zapisano dowody r4 dla b37a16c i wyników CI 111/111. Następna grupa obejmuje F3, mysz z modyfikatorami, powiadomienia z rozpoznaniem fazy oraz integrację kolektora Defender/DCAT. Aktywne okno A pozostaje na dotychczasowych binariach.
 
 - DCAT · odseparowano selektor dokładnej rewizji od IncludePotentiallySupersededUpdates w CLI i TUI, zachowując dotychczasowe wartości domyślne. Dodano test planu i porównanie ośmiu komórek WUA z surową migawką oraz projekcją. Diagnostyka właściciela po A/B/A2 pozostaje PENDING_MANUAL_VALIDATION. Nadal brak dowodu utraty cache.
