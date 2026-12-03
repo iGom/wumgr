@@ -143,6 +143,23 @@ internal static class RemediationTests
             Check(UserNotice.Decide(true,false,3).Status=="skipped" && UserNotice.Decide(true,true,0).Status=="skipped" &&
                 UserNotice.Decide(false,true,1).Status=="skipped" && UserNotice.Decide(true,true,1).Status=="attempted");
         });
+        yield return Test("FIX-13 preserve the failing native phase and bind protocol activation to its workspace",() =>
+        {
+            var trace = new NoticeAttempt();
+            trace.Step("protocol",() => { });
+            try { trace.Step("Setting",() => { throw new COMException("Element not found",unchecked((int)0x80070490)); }); }
+            catch (COMException ex)
+            {
+                var failed = trace.Failed(ex);
+                Check(failed.Status=="failed" && failed.HResult=="0x80070490" && failed.Phase=="Setting" &&
+                    failed.Phases!.Select(x=>x.Outcome).SequenceEqual(["completed","failed"]));
+            }
+            string route = UserNotice.WorkspaceKey("workspace A");
+            Guid id = Guid.NewGuid();
+            Check(route==UserNotice.WorkspaceKey("Workspace A") && route!=UserNotice.WorkspaceKey("workspace B"));
+            Check(UserNotice.ParseRoute($"wumgr-jobs:history/{route}/{id:N}",out var key,out var nonce) && key==route && nonce==id);
+            Check(!UserNotice.ParseRoute("wumgr-jobs:history/../other",out _,out _) && trace.Submitted(id).ActivationId==id.ToString("N"));
+        });
         yield return Test("FIX-15 CopyFromCache active memberships, indeterminate role, and SID mismatch",() =>
         {
             var req = new Request(ActionId.Export,Section.Applications){Ids=[OfferKey.Format(Key)]};
