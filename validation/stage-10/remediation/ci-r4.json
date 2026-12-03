@@ -1,0 +1,51 @@
+{
+  "source": "0f5454d9f7cc40e75a1f7d54773b7c5a2b9fa8d1",
+  "package": "WuMgr-Stage10-remediation-win-x64.zip",
+  "packageSha256": "9979a01faf3f93609f5b2548bf608304eae130f63491fb87b6d9a45f318b336b",
+  "packageBytes": 49514175,
+  "payloadFiles": 253,
+  "zipEntriesVerified": 254,
+  "crc": "PASS",
+  "manifestComparison": "PASS",
+  "staticPE": [
+    "wumgr.exe",
+    "wumgr.dll",
+    "WuMgr.Core.dll",
+    "WuMgr.Tui.dll",
+    "wumgr-jobs.exe",
+    "WuMgr.Tests.exe",
+    "WuMgr.Tests.dll"
+  ],
+  "unitTests": "113/113 passed",
+  "sdk": "11.0.100",
+  "identityFilesSha256": {
+    "app/wumgr.exe": "70fc1746b3576f6c3fc954b25935576360919177396f4b4dab12379b032538b9",
+    "app/wumgr.dll": "45269ee20c85dfa448ef87472da142da4133ee5c24c272c9d4cc0fc986d15728",
+    "app/WuMgr.Core.dll": "15303a4285c5949803a68095accecc9f5644129d2936c91e448d8aaa3220c103",
+    "app/WuMgr.Tui.dll": "df8b492a7b02cfeab83ff92aa85a2781a0e9e081ca9fdf4586d146e34a16e260"
+  },
+  "manual": "PENDING_MANUAL_VALIDATION",
+  "workflowRun": 47098306511,
+  "job": 144225059352,
+  "conclusion": "success",
+  "buildWarnings": 0,
+  "buildErrors": 0,
+  "defenderPredicates": "PASS Defender evidence: identity, AV/AS transitions, time window, pending and supersedence controls",
+  "artifacts": [
+    {
+      "id": 15715550282,
+      "name": "stage10-remediation-evidence",
+      "outerDigest": "sha256:291b95eeae929d13c2331728a48ad102fddd39ee8afbb5cf20bdde6dae918569",
+      "bytes": 19467,
+      "url": "https://github.com/iGom/wumgr/actions/runs/47098306511/artifacts/15715550282"
+    },
+    {
+      "id": 15713897668,
+      "name": "WuMgr-Stage10-remediation-win-x64",
+      "outerDigest": "sha256:457832eae034dc671784b47d2fdf9992df8ddcc19de1be602fa4f27bcbd35279",
+      "bytes": 49514588,
+      "url": "https://github.com/iGom/wumgr/actions/runs/47098306511/artifacts/15713897668"
+    }
+  ],
+  "finishedUtc": "2026-12-03T11:42:27Z"
+}

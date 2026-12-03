@@ -1,5 +1,18 @@
 # Stage 10 · raport implementacji po r4
 
+## Certyfikacja pakietu po r4
+
+| Pomiar | Wynik |
+|---|---|
+| Źródło pakietu | `0f5454d9f7cc40e75a1f7d54773b7c5a2b9fa8d1` |
+| Windows CI | SUCCESS, run `47098306511`, job `144225059352`. .NET SDK 11.0.100, Release win-x64, 0 ostrzeżeń, 0 błędów. [Job](https://github.com/iGom/wumgr/actions/runs/47098306511/job/144225059352) |
+| Jednostkowe | 113/113 PASS. Oddzielny PowerShell Test-DefenderEvidence PASS. [Lista testów z logu CI](ci-r4-unit-tests.txt) |
+| Wewnętrzny ZIP | `WuMgr-Stage10-remediation-win-x64.zip`, 49 514 175 B. SHA-256 `9979a01faf3f93609f5b2548bf608304eae130f63491fb87b6d9a45f318b336b`. [Pakiet dla właściciela](https://github.com/iGom/wumgr/actions/runs/47098306511/artifacts/15713897668) |
+| Kontrola statyczna i integralność | 253 pliki przed dodaniem manifestu, 254/254 wpisy ZIP sprawdzone przez odczyt CRC i porównanie SHA-256, manifest PASS. Siedem PE/AMD64, w tym osobne podsystemy konsolowy i GUI. Statyczna kontrola wymaganych metod i zależności, parser pięciu skryptów PowerShell. [Małe dowody CI](https://github.com/iGom/wumgr/actions/runs/47098306511/artifacts/15715550282) · [Metadane, SHA i zakres](ci-r4.json) |
+
+Wyniki pochodzą z logu ukończonego joba i metadanych GitHub Actions. Kontrole bajtów wykonał runner CI. Zestaw przeznaczono do odbioru właściciela dla FIX-01, F3, zakresów myszy i powiadomienia.
+
+
 Właściciel zwalidował `b37a16c67f882719b69b432cbc102c7e460649d8` na LTSC 2024 x64, eKB 26H2, 26300.10075, systemowym ReFS, PowerShell 7.7.0, bez Microsoft Store i Store Purchase App. Ten build przeszedł 111/111 przenośnych testów CI. Wcześniejszy wynik 110/111 dotyczył błędnych literałów TSV w asercji. Pełna historia pomiarów i źródła poszczególnych wyników pozostają w [r7](owner-r7.md), [r3](owner-r3.md), [r4](owner-r4.md) i [macierzy r4](owner-r4.csv).
 
 | FIX | Komponent i zmiana | Automatyczny dowód | Wynik właściciela i kolejny pomiar |
