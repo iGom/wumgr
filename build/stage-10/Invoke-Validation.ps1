@@ -1,25 +1,30 @@
 #requires -Version 7.2
 [CmdletBinding()]
 param(
-    [ValidateSet('Plan','Contracts','History','Sources','Cab','Legacy','Scheduler','Interactive','PolicyFault','R1','Transfer','Renew',
-        'Export','Archive','Install','Classic','ManualClassic','Uninstall','Deploy','Dependency','Resolution','Failure','Observe')][string]$Phase='Plan',
+    [ValidateSet('Plan','Contracts','History','Sources','Cab','NativeSettings','Scheduler','Interactive','PolicyFault','R1','Transfer','Renew',
+        'Export','Archive','Install','Classic','ManualClassic','Uninstall','Deploy','Dependency','Resolution','Failure','Observe','StorageRead','ExportAccess','InstallerPaths','CatalogCompare','PowerRoles')][string]$Phase='Plan',
     [string]$Workspace,[string]$SourceId,[string]$Cab,[string]$OfferId,[string]$ArchiveDirectory,
     [string]$Package,[string[]]$Dependency=@(),[ValidateSet('disk','network','service')][string]$Failure='network',
     [string]$Family='Microsoft.GamingServices_8wekyb3d8bbwe',[string]$ControlFamily,
     [ValidateSet('A','B','A2')][string]$Window='A',[ValidateSet('Before','After')][string]$Capture='Before',
     [datetimeoffset]$Since=[datetimeoffset]::UtcNow.AddHours(-2),
-    [ValidateRange(30,14400)][int]$TimeoutSeconds=900,[switch]$Apply,[switch]$AcceptEula,[guid]$RecoverJournal
+    [ValidateRange(30,14400)][int]$TimeoutSeconds=900,[switch]$Apply,[switch]$AcceptEula,[switch]$ObserveNotice,[ValidateSet('on','off')][string]$Notify='on',[guid]$RecoverJournal
 )
 $ErrorActionPreference='Stop'
 $kit=$PSScriptRoot
 $m=Get-Content -LiteralPath (Join-Path $kit 'build.json') -Raw | ConvertFrom-Json -AsHashtable
-if ($m.stage -ne 10 -or $m.validationProfile -ne 'stage10-compatibility' -or $m.rid -ne 'win-x64') { throw 'Expected the Stage 10 win-x64 kit.' }
+if ($m.stage -ne 10 -or $m.validationProfile -ne 'stage10-remediation-r4' -or $m.rid -ne 'win-x64') { throw 'Expected the Stage 10 win-x64 kit.' }
 # The owner script and the collector share this manifest. Bind executable, script and fixture identities before use.
 foreach ($f in 'app/wumgr.exe','app/wumgr.dll','app/WuMgr.Core.dll','app/WuMgr.Tui.dll','diagnostics/WuMgr.Tests.exe',
-    'diagnostics/WuMgr.Tests.dll','diagnostics/layout.json','scenarios.json','legacy-updates.ini','Invoke-Validation.ps1','Owner-Scenarios.ps1') {
+    'diagnostics/WuMgr.Tests.dll','diagnostics/layout.json','scenarios.json','supplemental.json','owner-r4.csv','DefenderEvidence.ps1','Test-DefenderEvidence.ps1','CatalogComparison.ps1','app/wumgr-jobs.exe','Invoke-Validation.ps1','Owner-Scenarios.ps1') {
     if ((Get-FileHash -LiteralPath (Join-Path $kit $f)).Hash -ne $m.files[$f]) { throw "Kit identity mismatch: $f" }
 }
 $cases=@(Get-Content -LiteralPath (Join-Path $kit 'scenarios.json') -Raw | ConvertFrom-Json -AsHashtable)
+$cases+=@(Get-Content -Raw (Join-Path $kit 'supplemental.json') | ConvertFrom-Json | ForEach-Object { $_ })
+$focus=@('10-classic-install','10-classic-manual','fix07-f3','fix17-mouse','10-notice','10-network','dcat-selector-diagnostic','fix09-storage-rollback','10-uninstall')
+$prerequisites=@{'10-network'='after A/B/A2 and rollback';'dcat-selector-diagnostic'='after A/B/A2 and rollback';'fix09-storage-rollback'='after Stage 10 validation, A/B/A2 and owner approval';'10-uninstall'='only when an eligible revision is available'}
+. (Join-Path $kit 'DefenderEvidence.ps1')
+. (Join-Path $kit 'CatalogComparison.ps1')
 $stamp=(Get-Date -Format 'yyyyMMdd-HHmmss-fff')+'-'+[guid]::NewGuid().ToString('N').Substring(0,6)
 $out=(New-Item -ItemType Directory -Path (Join-Path $kit "results-stage10-$Phase-$stamp")).FullName
 $raw=(New-Item -ItemType Directory -Path (Join-Path $out 'raw')).FullName
@@ -114,10 +119,12 @@ try {
 } finally {
     Save 'manual.json' $report
     $obs=@(foreach ($case in $cases) {
-        if ($case.phase -eq $Phase -or $Phase -eq 'Plan') {
+        if (($Phase -eq 'Plan' -and $case.id -in $focus) -or
+            (($case.phase -eq $Phase -or $case.id -in $rows.id) -and ($Phase -ne 'Interactive' -or $case.id -in $focus))) {
+            if ($Phase -eq 'Scheduler' -and $ObserveNotice -and $case.id -eq '10-schedule') { continue }
             $measurement=$rows | Where-Object id -eq $case.id | Select-Object -Last 1
             [pscustomobject]@{id=$case.id;source=$m.source;build=$envInfo.windowsBuild;context=$envInfo.role;actorSid=$sid;
-                systemVolume=$systemDrive.DriveFormat;expected=$case.expected;status=$measurement ? $measurement.status : 'PENDING_MANUAL_VALIDATION';
+                systemVolume=$systemDrive.DriveFormat;when=$prerequisites[$case.id] ?? 'corrected build and owner-selected opportunity';expected=$case.expected;status=$measurement ? $measurement.status : 'PENDING_MANUAL_VALIDATION';
                 actual=$measurement ? $measurement.actual : '';evidence=$measurement ? ($measurement.evidence -join ',') : ''}
         }
     })

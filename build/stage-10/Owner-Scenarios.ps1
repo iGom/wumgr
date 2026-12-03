@@ -1,3 +1,13 @@
+function Expand-DiagnosticHost([string]$directory) {
+        foreach ($f in (Get-Content -LiteralPath (Join-Path $kit 'diagnostics/layout.json') -Raw | ConvertFrom-Json)) {
+            $name="$($f.from)/$($f.name)"
+            $source=Join-Path $kit $name
+            Assert ((Get-FileHash -LiteralPath $source).Hash -eq $m.files[$name]) "Diagnostic dependency $name"
+            $dest=Join-Path $directory $f.name
+            [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($dest))
+            [IO.File]::Copy($source,$dest)
+        }
+}
 # Dot-sourced only by Invoke-Validation.ps1 in the owner's session.
 function Diagnostic([guid]$run,[string]$verb,[string]$point='none',[switch]$Arm) {
     $p=[Diagnostics.ProcessStartInfo]::new((Join-Path $script:diagRoot 'WuMgr.Tests.exe'))
@@ -21,14 +31,7 @@ function Policy-Faults {
     if ($envInfo.role -notin 'ElevatedAdministrator','SYSTEM') { Pending 'Open an administrator terminal.' }
     $script:diagRoot=[IO.Directory]::CreateTempSubdirectory('WuMgr-Stage10-owner-').FullName
     try {
-        foreach ($f in (Get-Content -LiteralPath (Join-Path $kit 'diagnostics/layout.json') -Raw | ConvertFrom-Json)) {
-            $name="$($f.from)/$($f.name)"
-            $source=Join-Path $kit $name
-            Assert ((Get-FileHash -LiteralPath $source).Hash -eq $m.files[$name]) "Diagnostic dependency $name"
-            $dest=Join-Path $script:diagRoot $f.name
-            [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($dest))
-            [IO.File]::Copy($source,$dest)
-        }
+        Expand-DiagnosticHost $script:diagRoot
         if ($RecoverJournal -ne [guid]::Empty -and $RecoverJournal) {
             Probe '10-recover-marker' {
                 $r=Diagnostic $RecoverJournal 'restore';Success $r
@@ -137,36 +140,38 @@ function Renew-Leaf {
         'Same previously expired resource is valid again.'
     }
 }
-function Prep-Legacy {
-    Probe '10-legacy' {
-        Empty-Workspace
-        $updates=Join-Path $Workspace 'Updates'; [void][IO.Directory]::CreateDirectory($updates)
-        Copy-Item -LiteralPath (Join-Path $kit 'legacy-updates.ini') (Join-Path $updates 'updates.ini')
-        $legacy=Join-Path $Workspace 'import.ini'
-        Set-Content $legacy "[Options]\nLang=fixture\nRunHooks=1\nLoadLists=1".Replace('\n',[Environment]::NewLine) -Encoding unicode
-        $ruleFile=Join-Path $Workspace 'Updates.ini'
-        Set-Content $ruleFile "[KB0000001]\nSelect=1\nColor=Red\n[KB0000002]\nRemove=1".Replace('\n',[Environment]::NewLine) -Encoding unicode
-        Set-Content (Join-Path $Workspace 'Translation.ini') "[fixture]\nlbl_fnd_upd=Stage10 Updates\nlbl_old_upd=Stage10 History".Replace('\n',[Environment]::NewLine) -Encoding unicode
-        $hash=(Get-FileHash $legacy).Hash
-        Success (Wu 'import' @('settings','import',$legacy,'--yes'))
+function Prep-Native {
+    Probe '10-native-settings' {
+        if (Test-Path (Join-Path $Workspace 'settings.v1.json')) { Pending 'Use a fresh isolated workspace.' }
+        [void][IO.Directory]::CreateDirectory($Workspace)
+        Success (Wu 'lang' @('settings','set','language','fixture','--yes'))
+        Success (Wu 'hooks' @('settings','set','hooks','1','--yes'))
+        @{schemaVersion=1;entries=@{fixture=@{'section.updates'='Stage10 Updates';'section.history'='Stage10 History'}}} |
+            ConvertTo-Json -Depth 6 | Set-Content (Join-Path $Workspace 'translations.v1.json')
+        @{schemaVersion=1;entries=@{KB0000001=@{select=$true;color='Red'};KB0000002=@{remove=$true}}} |
+            ConvertTo-Json -Depth 5 | Set-Content (Join-Path $Workspace 'kb-rules.v1.json')
+        $cache=Join-Path $Workspace "Updates/Accounts/$sid"
+        [void][IO.Directory]::CreateDirectory($cache)
+        $fixture=@{Version=1;Inventory=@{Offers=@(
+            @{Title='Native pending';KB='KB0000001';State=1},
+            @{Title='Native installed';KB='KB0000002';State=2});History=@()}}
+        $fixture | ConvertTo-Json -Depth 7 | Set-Content (Join-Path $cache 'inventory.v1.json')
         $r=Wu 'cached-rules' @('updates','list','--cached');Success $r
-        Assert (@($r.data | Where-Object { $_.title -eq 'Baseline pending' -and $_.rule -match 'Select' -and $_.rule -match 'Color=Red' }).Count -eq 1) 'Missing fixture Select/Color.'
         $i=Wu 'installed-rules' @('installed','list','--cached');Success $i
-        Assert (@($i.data | Where-Object { $_.title -eq 'Baseline installed' -and $_.rule -match 'Remove' }).Count -eq 1) 'Missing Remove rule.'
-        Set-Content $ruleFile "[KB0000001]\nBlackList=1\nSelect=1\nColor=Red\n[KB0000002]\nRemove=1".Replace('\n',[Environment]::NewLine) -Encoding unicode
-        $b=Wu 'blacklist' @('updates','list','--cached');Success $b
-        Assert (@($b.data | Where-Object { $_.title -eq 'Baseline pending' -and $_.rule -match 'BlackList' -and $_.rule -notmatch 'Select' }).Count -eq 1) 'Incorrect rule precedence.'
-        $lang=Wu 'language' @('settings','get','language');Success $lang
-        Assert ($lang.data.row.state -eq 'fixture' -and (Get-FileHash $legacy).Hash -eq $hash -and
-            (Get-FileHash (Join-Path $updates 'updates.ini')).Hash -eq $m.files['legacy-updates.ini']) 'Import/cache source changed or language missing.'
-        "Imported into $Workspace; retain for TUI."
+        Assert (@($r.data | Where-Object { $_.title -eq 'Native pending' -and $_.rule -eq 'Select, Color=Red' }).Count -eq 1) 'Native pending rules missing.'
+        Assert (@($i.data | Where-Object { $_.title -eq 'Native installed' -and $_.rule -eq 'Remove' }).Count -eq 1) 'Native remove rule missing.'
+        'Fresh JSON settings, cache and KB rules.'
     }
     Probe '10-tools' {
-        if ($envInfo.role -notin 'FilteredAdministrator','StandardUser') { Pending 'Use the non-elevated account.' }
-        if (!($rows | Where-Object { $_.id -eq '10-legacy' -and $_.status -eq 'PASS' })) { Pending 'Isolated legacy fixture not prepared.' }
+        if ($ctx.context.elevated -or $ctx.context.role -eq 'SYSTEM') { Pending 'Use the non-elevated account.' }
+        if (!($rows | Where-Object { $_.id -eq '10-native-settings' -and $_.status -eq 'PASS' })) { Pending 'Prepare the isolated native fixture.' }
         $tools=Join-Path $Workspace 'Tools';$group=Join-Path $tools 'Stage10Echo';[void][IO.Directory]::CreateDirectory($group)
-        Set-Content (Join-Path $group 'Stage10Echo.ini') "[Root]\nName=Stage10 Echo\nSilent=1\nExec=%ComSpec% /d /c cd".Replace('\n',[Environment]::NewLine) -Encoding unicode
-        Set-Content (Join-Path $tools 'Tools.ini') "[OnStart]\nExec=%ComSpec% /d /c echo start>>start.marker\nSilent=1\n[OnClose]\nExec=%ComSpec% /d /c echo close>>close.marker\nSilent=1".Replace('\n',[Environment]::NewLine) -Encoding unicode
+        $defs=@(@{id='Stage10Echo';name='Stage10 Echo';command='%ComSpec% /d /c cd';directory='Tools/Stage10Echo';silent=$true})
+        foreach($hook in 'OnStart','OnClose') {
+            $marker=if ($hook -eq 'OnStart') {'start.marker'} else {'close.marker'}
+            $defs+=@{id="hook/$hook";name=$hook;command="%ComSpec% /d /c echo $hook>>$marker";directory='Tools';silent=$true}
+        }
+        @{schemaVersion=1;entries=$defs} | ConvertTo-Json -Depth 5 | Set-Content (Join-Path $Workspace 'tools.v1.json')
         $toolsList=Wu 'tools' @('tools','list');Success $toolsList
         $r=Wu 'tool-cwd' @('tools','run','Stage10Echo','--yes');Success $r
         Assert ($r.data.stdout.Trim() -ieq $group -and $r.context.actorSid -eq $sid) 'Tool working directory or SID differs.'
@@ -183,11 +188,11 @@ function Reference-History {
         if ($null -eq $h.Title) { continue }
         $svc=$null
         try { if ($h.ServiceID) { $svc=([guid]$h.ServiceID).ToString('D') } } catch {}
-        [pscustomobject]@{updateId=$h.UpdateIdentity.UpdateID;revision=$h.UpdateIdentity.RevisionNumber;service=$svc;
+        [pscustomobject]@{at=[datetimeoffset]([datetime]::SpecifyKind($h.Date,[DateTimeKind]::Utc));unmappedResultCode=[int]$h.UnmappedResultCode;updateId=$h.UpdateIdentity.UpdateID;revision=$h.UpdateIdentity.RevisionNumber;service=$svc;
             action=@('','Installation','Uninstallation')[[int]$h.Operation];client=$h.ClientApplicationID;resultCode=[int]$h.ResultCode;hResult=[int]$h.HResult}
     }
 }
-function HKey($h) { "$($h.updateId)/$($h.revision)/$($h.service)/$($h.action)/$($h.client)/$($h.resultCode)/$($h.hResult)".ToLowerInvariant() }
+function HKey($h) { "$($h.updateId)/$($h.revision)/$($h.service)/$($h.action)/$($h.client)/$($h.resultCode)/$($h.hResult)/$($h.unmappedResultCode)".ToLowerInvariant() }
 function History-Probe {
     Probe '10-history' {
         $ref=@(Reference-History); Evidence 'native-history' $ref
@@ -251,18 +256,21 @@ function Cab-Probe {
     }
 }
 function Schedule-Probe {
-    Probe '10-schedule' {
+    $scenario = if ($ObserveNotice) { '10-notice' } else { '10-schedule' }
+    Probe $scenario {
         Confirm-Apply;Empty-Workspace
-        if ($envInfo.role -notin 'FilteredAdministrator','StandardUser') { Pending 'Use a signed-in non-elevated account.' }
+        if ($ctx.context.elevated -or $ctx.context.role -eq 'SYSTEM') { Pending 'Use a signed-in non-elevated account.' }
         $task="WuMgr Check $sid"
         $folder=(New-Object -ComObject Schedule.Service);$folder.Connect();$root=$folder.GetFolder('\')
         if (@($root.GetTasks(1) | Where-Object Name -eq $task).Count) { Pending 'Existing owner task left intact.' }
         Success (Wu 'idle' @('settings','set','idle-minutes','0','--yes'))
+        $notifyValue=if ($Notify -eq 'on') { '1' } else { '0' }
+        Success (Wu 'notify' @('settings','set','notify',$notifyValue,'--yes'))
         $armed=$false
         try {
             Success (Wu 'schedule' @('jobs','schedule','daily','--yes'));$armed=$true
             $xml=$root.GetTask($task).Xml;Evidence 'task-definition' $xml
-            Assert ($xml -match [regex]::Escape($Workspace) -and $xml -match 'jobs check' -and $xml -notmatch 'HighestAvailable') 'Unexpected scheduled action or token.'
+            Assert ($xml -match [regex]::Escape($Workspace) -and $xml -match 'wumgr-jobs\.exe' -and $xml -match 'jobs check' -and $xml -notmatch 'HighestAvailable') 'Unexpected scheduled action or token.'
             $deadline=[datetime]::UtcNow.AddSeconds($TimeoutSeconds)
             do {
                 $jobsDir=Join-Path $Workspace 'Jobs'
@@ -270,10 +278,35 @@ function Schedule-Probe {
                 if ($files) { break };Start-Sleep -Seconds 3
             } while ([datetime]::UtcNow -lt $deadline)
             Assert $files 'No natural scheduler result by timeout.'
-            $file=@($files)[0];$job=Get-Content -LiteralPath $file.FullName -Raw | ConvertFrom-Json
+            $file=@($files | Sort-Object LastWriteTimeUtc -Descending)[0]
+            do {
+                $job=Get-Content -LiteralPath $file.FullName -Raw | ConvertFrom-Json
+                if ($job.notification.status -ne 'attempted') { break }
+                Start-Sleep -Milliseconds 250
+            } while ([datetime]::UtcNow -lt $deadline)
             Evidence 'scheduled-job' $job
             $list=Wu 'jobs-after' @('jobs','list');Success $list
             Assert ($job.exitCode -eq 0 -and $file.BaseName -in $list.data.id) 'Job result missing or scan failed.'
+            Assert ($job.notification.status -in 'skipped','submitted','failed') 'Notification outcome was not recorded.'
+            if ($Notify -eq 'off' -or $job.pending -eq 0) {
+                Assert ($job.notification.status -eq 'skipped') 'Disabled notifications or zero pending must skip.'
+                if ($ObserveNotice) { Pending 'Skip recorded. Visible-toast case requires enabled notification and pending>0.' }
+            }
+            if ($ObserveNotice) {
+                Evidence 'wpn-services' @(Get-Service -Name WpnService,WpnUserService* -ErrorAction SilentlyContinue | Select-Object Name,Status,StartType)
+                if ($job.notification.status -eq 'failed' -and $job.notification.phase -eq 'Setting' -and !$job.notification.hResult) {
+                    Pending "Windows notification setting: $($job.notification.reason)."
+                }
+                Assert ($job.notification.status -eq 'submitted') "Native toast phase $($job.notification.phase): $($job.notification.reason) $($job.notification.hResult)"
+                $visible=Read-Host 'Was the WuMgr toast visible on this desktop? yes / no / pending'
+                $opened=if ($visible -eq 'yes') { Read-Host 'Click the toast. Did Jobs open in the expected workspace? yes / no / pending' }
+                $where=Join-Path $Workspace "Jobs/Activations/$($job.notification.activationId).json"
+                $activation=if (Test-Path -LiteralPath $where) { Get-Content -Raw -LiteralPath $where | ConvertFrom-Json }
+                Evidence 'owner-desktop' @{visible=$visible;jobsOpened=$opened;receipt=$activation;workspace=$Workspace}
+                if ($visible -eq 'no' -or $opened -eq 'no') { throw 'Owner observed a missing toast or incorrect activation.' }
+                if ($visible -ne 'yes' -or $opened -ne 'yes') { Pending 'Desktop observation incomplete.' }
+                Assert ($activation.phase -eq 'protocol_received' -and ([guid]$activation.activationId).ToString('N') -eq $job.notification.activationId) 'Matching protocol receipt missing.'
+            }
             "Natural task result $($file.BaseName), pending=$($job.pending)."
         } finally {
             if ($armed -or @($root.GetTasks(1) | Where-Object Name -eq $task).Count) {
@@ -306,11 +339,34 @@ function Classic-Probe([bool]$uninstall) {
         if ($Phase -eq 'ManualClassic') { $switches+=@('--manual') }
         if (!$uninstall) { Success (Wu 'classic-download' (@('download',$OfferId)+$switches)) }
         $op=$uninstall ? 'uninstall' : 'install'
+        $target=if (!$uninstall) { Get-DefenderTarget ($initial.data | Where-Object id -eq $OfferId | Select-Object -First 1) }
+        if ($target) { $signatures=Get-Signatures; Evidence 'defender-before' $signatures }
+        $started=[datetimeoffset]::UtcNow
         $r=Wu "classic-$op" (@($op,$OfferId)+$switches)
+        $ended=[datetimeoffset]::UtcNow
         Success $r
+        if ($target) { $afterSig=Get-Signatures; $events=@(Get-DefenderUpdates $started $ended) }
         $after=Wu 'classic-rescan' (@('updates','search','--local')+$opts);Success $after
+        $ref=@()
+        if (!$target -or $Phase -ne 'ManualClassic') {
+            $ref=@(Reference-History | Where-Object { $_.updateId -eq $k[1] -and $_.revision -eq [int]$k[2] })
+            Evidence 'classic-reference' $ref
+        }
+        if ($target) {
+            $pending=Wu 'pending-after' @('updates','list','--cached');Success $pending
+            Evidence 'defender-after' $afterSig;Evidence 'defender-events' $events
+            Assert (Test-DefenderEvidence $target $signatures $afterSig $events $started $ended ($OfferId -in $pending.data.id)) 'No independent exact AV/AS signature transition.'
+            $item=@($r.data.items | Where-Object { $_.identity.updateId -eq $k[1] -and $_.identity.revision -eq [int]$k[2] -and $_.identity.service -eq $k[0] -and $_.status -eq 'Succeeded' })
+            Assert ($item.Count -eq 1) 'Missing successful exact installer item.'
+            if ($Phase -eq 'ManualClassic') { Assert ($null -ne $item[0].exitCode -and $item[0].exitCode -eq 0) 'Missing EXE exit 0.' }
+            else {
+                Assert ($null -ne $item[0].hResult -and $item[0].hResult -eq 0 -and @($ref | Where-Object {
+                    $_.at -ge $started.AddSeconds(-1) -and $_.at -le $ended -and $_.service -eq $k[0] -and $_.action -eq 'Installation' -and
+                    $_.client -eq 'WuMgr' -and $_.resultCode -eq 2 -and $_.hResult -eq 0 }).Count -gt 0) 'Exact successful WuMgr WUA history missing.'
+            }
+            return "Defender signatures advanced to $target; exact pending offer cleared."
+        }
         $installed=Wu 'installed-after' @('installed','list','--cached');Success $installed
-        $ref=@(Reference-History | Where-Object { $_.updateId -eq $k[1] -and $_.revision -eq [int]$k[2] });Evidence 'classic-reference' $ref
         if ($r.rebootRequired -and (($OfferId -in $installed.data.id) -eq $uninstall)) { Pending 'Reboot requested; record a later independent installed-state check.' }
         Assert (($OfferId -in $installed.data.id) -ne $uninstall) 'Installed-state transition missing.'
         "$op exact revision $OfferId; reboot=$($r.rebootRequired)"
@@ -356,7 +412,7 @@ function Missing-Frameworks([string]$path) {
 }
 function Invoke-OwnerPhase {
     switch ($Phase) {
-        'Plan' { Write-Host "$($cases.Count) scenarios in observations.csv. Choose only applicable pending rows." }
+        'Plan' { Write-Host "Selected retests in observations.csv. Conditions and historical results are in RETEST.md." }
         'Contracts' {
             Probe '10-cli' {
                 $base=Wu 'before' @('settings','get','group');Success $base
@@ -376,10 +432,77 @@ function Invoke-OwnerPhase {
                 "Actual token $($envInfo.role), $sid rejected $other."
             }
         }
+        'CatalogCompare' { Compare-DCAT }
+        'PowerRoles' {
+            Probe 'fix15-power-roles' {
+                $identity=[Security.Principal.WindowsIdentity]::GetCurrent()
+                try {
+                    $principal=[Security.Principal.WindowsPrincipal]::new($identity)
+                    $admin=$principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+                    $power=$principal.IsInRole([Security.Principal.WindowsBuiltInRole]::PowerUser)
+                } finally { $identity.Dispose() }
+                $rawGroups=@(& "$env:SystemRoot/System32/whoami.exe" /groups /fo csv /nh)
+                Assert ($LASTEXITCODE -eq 0) 'whoami /groups failed.'
+                $groups=@($rawGroups | ConvertFrom-Csv -Header Name,Type,Sid,Attributes)
+                $p=$groups | Where-Object Sid -eq 'S-1-5-32-547'
+                Evidence 'reference-groups' @{groups=$groups;activeAdministrator=$admin;activePowerUser=$power}
+                $script:proof.Add('raw/identity.stdout.json')
+                if (!$p -or $admin -or $ctx.context.elevationType -notin 'Limited','Full') { Pending 'Use the existing Power Users account with its Limited or Full token.' }
+                Assert ($ctx.context.administrator -eq $admin -and $ctx.context.powerUser -eq $power) 'Effective group flags disagree.'
+                if ($ctx.context.elevationType -eq 'Full') {
+                    Assert ($power -and $ctx.context.role -eq 'ElevatedPowerUser' -and $ctx.context.powerUserMembership -eq 'Enabled') 'Full Power Users role mismatch.'
+                } else {
+                    if ($p.Attributes -notmatch '(?i)deny.only') { Pending 'Record the localized whoami group attributes and confirm deny-only independently.' }
+                    Assert (!$power -and $ctx.context.role -eq 'FilteredPowerUser' -and $ctx.context.powerUserMembership -eq 'DenyOnly') 'Limited Power Users role mismatch.'
+                }
+                "Matched the $($ctx.context.elevationType) token, role $($ctx.context.role) and active flags."
+            }
+        }
         'History' { History-Probe }
         'Sources' { Source-Probe }
         'Cab' { Cab-Probe }
-        'Legacy' { Prep-Legacy }
+        'NativeSettings' { Prep-Native }
+        'StorageRead' {
+            Probe 'fix09-storage-read' {
+                $r=Wu 'storage-read' @('policies','get','reserved-storage')
+                $v=Wu 'volume' @('diagnostics');Evidence 'independent-volume' (Volume $env:SystemDrive)
+                $ref=& "$env:SystemRoot/System32/dism.exe" /English /Online /Get-ReservedStorageState 2>&1
+                $referenceExit=$LASTEXITCODE;Evidence 'dism-reference' @{exit=$referenceExit;lines=@($ref | ForEach-Object ToString)}
+                if ($r.exitCode -ne 0) { Assert ($r.code -in 'access_denied','not_supported','provider_unavailable','native_error','error') 'Unexpected status.'; Pending "DISM read unavailable: $($r.code); reference exit $referenceExit." }
+                if ($referenceExit -ne 0) { Pending "Independent DISM exit $referenceExit." }
+                $state=$r.data.entries[0].configured.value.data
+                Assert ($state -in 'enabled','disabled' -and ($ref -join ' ') -match "reserved storage is $state") 'DISM comparison differs.'
+                Success $v;Assert (($v.data | Where-Object id -eq 'system-volume').state -eq $systemDrive.DriveFormat) 'System file system differs.'
+                "Reserved storage $state."
+            }
+        }
+        'ExportAccess' {
+            Probe 'fix15-export-access' {
+                Offer
+                $path=Join-Path $out 'plan-only'
+                $r=Wu 'copy-preflight' @('apps','export',$OfferId,'--out',$path,'--dry-run')
+                $owner=$OfferId.Split('/')[4]
+                if ($owner -ne $sid) { Assert ($r.code -eq 'context_mismatch') 'Cross-account plan accepted.' }
+                elseif ($ctx.context.administrator -or $ctx.context.powerUser -or $ctx.context.role -eq 'SYSTEM') { Success $r }
+                else { Assert ($r.exitCode -eq 3 -and $r.code -eq 'elevation_required') 'Unprivileged export plan accepted.' }
+                Assert (!(Test-Path $path)) 'Dry-run created an export directory.'
+                "Effective role $($ctx.context.role) preflight $($r.code)."
+            }
+        }
+        'InstallerPaths' {
+            Probe 'fix14-installer-paths' {
+                $tmp=[IO.Directory]::CreateTempSubdirectory('WuMgr-Stage10-path-').FullName
+                try {
+                    Expand-DiagnosticHost $tmp
+                    $result=& (Join-Path $tmp 'WuMgr.Tests.exe') --owner-stage10-installer-paths
+                    Assert ($LASTEXITCODE -eq 0) 'Long-path reference process failed.'
+                    $paths=@($result | ConvertFrom-Json);Evidence 'same-executable' $paths
+                    Assert ($paths.Count -eq 2 -and $paths[0].pathLength -lt 260 -and $paths[1].pathLength -gt 260 -and
+                        $paths[0].sha256 -eq $paths[1].sha256 -and @($paths | Where-Object exit -ne 0).Count -eq 0) 'Paths, bytes or process result differ.'
+                    'Identical trusted bytes launched at two path lengths.'
+                } finally { [IO.Directory]::Delete($tmp,$true) }
+            }
+        }
         'Scheduler' { Schedule-Probe }
         'PolicyFault' { if (!$Apply -or $envInfo.role -notin 'ElevatedAdministrator','SYSTEM') { Write-Host 'PolicyFault requires -Apply and administrator.' } else { Policy-Faults } }
         'Interactive' { Write-Host 'Follow MANUAL.md, edit observations.csv and return the edited file with evidence.' }
@@ -398,7 +521,7 @@ function Invoke-OwnerPhase {
         }
         'Renew' { Renew-Leaf }
         'R1' {
-            Probe '13-r1-resource-metadata' {
+            Probe 'r1-live-optional' {
                 $key="855e8a7c-ecb4-4ca3-b045-1dfa50104289/cff62ecb-d462-49e8-b855-731da2cd6b0b/1/CurrentUserOnly/$sid"
                 $r=Wu 'r1-resources' @('apps','urls',$key);$i=Item $r;$v=$i.data
                 if ($i.code -eq 'partial' -and !$v.resources.Count -and @($v.issues | Where-Object component -eq 'DownloadContents').Count) {
@@ -486,7 +609,9 @@ function Invoke-OwnerPhase {
                 Assert ($verify.data.verified -and $pf -and $version) 'Main file integrity/identity unconfirmed.'
                 $before=Wu 'reg-before' @('apps','registered','--filter',$pf);Success $before
                 $b=@($before.data | Where-Object family -eq $pf)
-                if ($Phase -ne 'Dependency' -and $version -in $b.currentVersion) { Pending 'Select a package version not registered for this SID.' }
+                $bundle=$verify.data.structure.kind -eq 'Bundle'
+                $bExact=@($b | Where-Object { ($_.kind -eq 'Bundle') -eq $bundle -and $_.currentVersion -eq $version })
+                if ($Phase -ne 'Dependency' -and $bExact.Count) { Pending 'Select a package version not registered for this SID.' }
                 $options=@('apps','deploy','--file',$Package,'--yes')
                 if ($Phase -eq 'Dependency') {
                     $missing=Join-Path $Workspace (([guid]::NewGuid()).ToString()+'.msix')
@@ -499,7 +624,9 @@ function Invoke-OwnerPhase {
                 $after=Wu 'reg-after' @('apps','registered','--filter',$pf);Success $after
                 $a=@($after.data | Where-Object family -eq $pf)
                 if ($Phase -eq 'Deploy') {
-                    Success $r;Assert ($r.data.observed -and $version -in $a.currentVersion) 'Exact registration not observed.'
+                    Success $r
+                    $aExact=@($a | Where-Object { ($_.kind -eq 'Bundle') -eq $bundle -and $_.currentVersion -eq $version })
+                    Assert ($r.data.observed -and $aExact.Count -gt 0) 'Exact registration not observed.'
                 } else {
                     Assert ($r.code -eq $(if ($Phase -eq 'Dependency') { 'dependency_file_missing' } else { 'deployment_resolution_failed' })) 'Expected dependency failure not observed.'
                     Assert (($b.id -join ';') -eq ($a.id -join ';')) 'Registration changed during the negative case.'
@@ -530,7 +657,19 @@ function Invoke-OwnerPhase {
                 if ($item.exitCode -eq 0) { Pending 'Requested fault did not occur.' }
                 Assert ($item.code -eq $code) "Observed $($item.code) instead of $code."
                 Success (Wu 'independent-settings' @('settings','get','group'))
+                if ($Failure -eq 'network') {
+                    $native=$item.data.native
+                    if ($null -eq $native) { Pending 'The failure occurred before a native job reported both outcomes.' }
+                    Assert ($native.itemHResult -lt 0 -and $native.overallHResult -lt 0) 'Missing native HRESULT pair.'
+                    if (('{0:X8}' -f [int]$native.itemHResult) -ne '80D03805') { Pending 'Different native network failure. The original Delivery Optimization result was not reproduced.' }
+                    Assert (('{0:X8}' -f [int]$native.overallHResult) -eq '80240022') 'Original aggregate WUA result differs; see raw native pair.'
+                }
                 if ($Failure -eq 'disk') {
+                    $d=$item.data
+                    if ($d.phase -eq 'destination.prepare' -and $null -ne $d.volume.availableBytes -and $d.volume.availableBytes -eq 0) {
+                        Assert ($null -eq $d.hResult -and !$d.stagingCreated -and !$d.destinationWriteProbe -and
+                            $d.preparation.probeBytes -eq 0 -and $d.preparation.cleanupCompleted) 'Incorrect zero-space preflight evidence.'
+                    } else { Assert ($d.hResult -in '0x80070070','0x80070027') 'Unexpected native disk-full outcome.' }
                     Assert (!(Get-ChildItem -LiteralPath $ArchiveDirectory -Recurse -Filter 'archive.v1.json' -File)) 'Unexpected published receipt in the empty test destination.'
                 }
                 "$($item.code); preserve raw HRESULT and independent section."

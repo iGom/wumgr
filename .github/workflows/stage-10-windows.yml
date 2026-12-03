@@ -10,7 +10,6 @@ on:
       - 'build/stage-07/package.py'
       - 'WuMgr.Core/**'
       - 'WuMgr.UnitTests/**'
-      - 'baseline/stage-02/fixtures/updates.ini'
       - 'interop/**'
       - 'WuMgr.Cli/**'
       - 'WuMgr.Tui/**'
@@ -41,15 +40,15 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: stage10-build-evidence
+          name: stage10-remediation-evidence
           path: artifacts/stage-10/evidence/
           if-no-files-found: warn
           retention-days: 90
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: WuMgr-Stage10-win-x64
+          name: WuMgr-Stage10-remediation-win-x64
           path: |
-            artifacts/stage-10/WuMgr-Stage10-win-x64.zip
+            artifacts/stage-10/WuMgr-Stage10-remediation-win-x64.zip
             artifacts/stage-10/SHA256SUMS.txt
           compression-level: 0
           if-no-files-found: error

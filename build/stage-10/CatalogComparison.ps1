@@ -62,14 +62,15 @@ function Compare-DCAT {
             $focused=$OfferId -in @($reply.data.id)
             $cells.Add(@{label=$label;plan=$plan;rawOwner=$native;rawProduct=$product;differences=$difference;
                 rawTarget=$target -in $product.nodes;focusedTarget=$focused;focusedCount=$reply.applications.directMatchCount;
-                cachedProduct=$row.metadata.downloaded;cachedReference=$native.downloaded[$target];issues=$reply.applications.issues})
+                cachedProduct=$row.metadata.downloaded;cachedReference=$(if ($native.downloaded.ContainsKey($target)) { $native.downloaded[$target] });issues=$reply.applications.issues})
         } } }
         Evidence 'selector-cells' $cells
-        if (@($cells | Where-Object { $_.error -or $_.rawOwner.resultCode -ne 2 -or $_.rawOwner.warnings }).Count) { Pending 'Some native reads were unavailable; inspect each recorded cell.' }
+        if (@($cells | Where-Object { $_.error -or $_.rawOwner.resultCode -ne 2 -or $_.rawOwner.warnings -or $_.issues.Count }).Count) { Pending 'Some native reads were unavailable; inspect each recorded cell.' }
         foreach($cell in $cells) {
             foreach ($field in 'roots','nodes','edges') {
                 if ($cell.differences[$field].Count) { Pending "Raw native observations differ at $($cell.label). Compare dates and exact revision sets." }
             }
+            if ($cell.rawTarget -and $cell.cachedProduct -ne $cell.cachedReference) { Pending "Native cache flags differ at $($cell.label). Preserve the timestamped observations." }
             if ($cell.label -like '*-exact-True-*') { Assert ($cell.rawTarget -eq $cell.focusedTarget) 'Focused presence differs from the exact raw match.' }
         }
         'Eight independent cells captured with exact roots, revisions, edges, flags and local cache evidence.'

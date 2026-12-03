@@ -1,7 +1,7 @@
 param([Parameter(Mandatory)][string]$App, [Parameter(Mandatory)][string]$Report,[string]$Diagnostic)
 $ErrorActionPreference = 'Stop'
 $files = @('wumgr.exe','wumgr.dll','WuMgr.Core.dll','WuMgr.Tui.dll')
-if ($Diagnostic) { $files += 'WuMgr.Tests.exe','WuMgr.Tests.dll' }
+if ($Diagnostic) { $files += 'wumgr-jobs.exe','WuMgr.Tests.exe','WuMgr.Tests.dll' }
 $inspected = foreach ($file in $files) {
     $dir = if ($file -like 'WuMgr.Tests.*') { $Diagnostic } else { $App }
     $stream = [IO.File]::OpenRead((Join-Path $dir $file))
@@ -11,7 +11,8 @@ $inspected = foreach ($file in $files) {
         $subsystem = $pe.PEHeaders.PEHeader.Subsystem.ToString()
         if ($machine -ne 'Amd64') { throw "Expected AMD64 in $file ($machine)." }
         if ($file.EndsWith('.exe')) {
-            if ($subsystem -ne 'WindowsCui') { throw "Unexpected apphost subsystem: $subsystem" }
+            $expectedSubsystem = if ($file -eq 'wumgr-jobs.exe') { 'WindowsGui' } else { 'WindowsCui' }
+            if ($subsystem -ne $expectedSubsystem) { throw "Unexpected apphost subsystem: $subsystem" }
             [ordered]@{file=$file;machine=$machine;subsystem=$subsystem}
             continue
         }
@@ -24,7 +25,7 @@ $inspected = foreach ($file in $files) {
         if ($assembly -eq 'WuMgr.Core') {
             if ('Microsoft.Windows.SDK.NET' -notin $refs -or 'Terminal.Gui' -in $refs -or 'Spectre.Console' -in $refs) { throw 'Core assembly reference boundary.' }
             $required = @('GetCurrent','get_AccessToken','IsInRole','GetTokenInformation','FindPackagesForUserWithPackageTypes','FindPackagesWithPackageTypes','FindUsers','FindProvisionedPackages','set_SearchScope','get_BundledUpdates')
-            if ($Diagnostic) { $required += 'WriteChecked','get_IsDownloaded','CopyFromCache','BeginDownload','BeginInstall','AddPackageAsync','WinVerifyTrust' }
+            if ($Diagnostic) { $required += 'WriteChecked','get_IsDownloaded','CopyFromCache','BeginDownload','BeginInstall','AddPackageAsync','WinVerifyTrust','DismGetReservedStorageState','DismSetReservedStorageState','CreateToastNotifier','CreateProcessW' }
             $methods = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
             foreach ($h in $md.MemberReferences) { [void]$methods.Add($md.GetString($md.GetMemberReference($h).Name)) }
             foreach ($h in $md.MethodDefinitions) { [void]$methods.Add($md.GetString($md.GetMethodDefinition($h).Name)) }

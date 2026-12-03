@@ -1,11 +1,13 @@
 # Stage 10 · walidacja właściciela
 
-Punktem odniesienia jest LTSC 2024 x64 z eKB 26H2, build 26300.10075, systemowy ReFS, bez Microsoft Store i Store Purchase App. Zacznij od pakietu Actions `WuMgr-Stage10-win-x64`. Po wypakowaniu zewnętrznego artefaktu sprawdź wewnętrzny ZIP przed uruchomieniem z niego plików.
+Instrukcję dla aktualnego pakietu zawiera [RETEST.md](RETEST.md). Dalsze sekcje są referencją dla indywidualnie wybranych faz. Plan eksportuje otwarte przypadki wraz z warunkiem wykonania. Historyczne wyniki 42 scenariuszy zachowano w `owner-r4.csv` w pakiecie. Właściciel ukończył m.in. natywną konfigurację 9/9, bezokienkowy trigger i odczyt/plan DISM. W trwającym A/B/A2 nadal używa dotychczasowego kitu.
+
+Punktem odniesienia jest LTSC 2024 x64 z eKB 26H2, build 26300.10075, systemowy ReFS, bez Microsoft Store i Store Purchase App. Zacznij od pakietu Actions `WuMgr-Stage10-remediation-win-x64`. Po wypakowaniu zewnętrznego artefaktu sprawdź wewnętrzny ZIP przed uruchomieniem z niego plików.
 
 ~~~powershell
 $expected = (Get-Content .\SHA256SUMS.txt).Split(' ')[0]
-if ((Get-FileHash .\WuMgr-Stage10-win-x64.zip).Hash -ne $expected) { throw 'SHA-256' }
-Expand-Archive .\WuMgr-Stage10-win-x64.zip .\Stage10
+if ((Get-FileHash .\WuMgr-Stage10-remediation-win-x64.zip).Hash -ne $expected) { throw 'SHA-256' }
+Expand-Archive .\WuMgr-Stage10-remediation-win-x64.zip .\Stage10
 Set-Location .\Stage10
 (Get-Content .\build.json -Raw | ConvertFrom-Json).source
 .\Invoke-Validation.ps1 -Phase Plan
@@ -30,15 +32,15 @@ Jeśli zamkniesz sam kontroler, zachowaj GUID z `raw`. Do odtworzenia niedokońc
 ~~~powershell
 .\Invoke-Validation.ps1 -Phase Contracts
 .\Invoke-Validation.ps1 -Phase History
-$ws = Join-Path $env:LOCALAPPDATA ('WuMgr-legacy-' + [guid]::NewGuid())
-.\Invoke-Validation.ps1 -Phase Legacy -Workspace $ws
+$ws = Join-Path $env:LOCALAPPDATA ('WuMgr-native-' + [guid]::NewGuid())
+.\Invoke-Validation.ps1 -Phase NativeSettings -Workspace $ws
 $env:WUMGR_WORKSPACE = $ws
 .\app\wumgr.exe
 Remove-Item Env:WUMGR_WORKSPACE
 .\Invoke-Validation.ps1 -Phase Interactive -Workspace $ws
 ~~~
 
-`Contracts` można rozdzielić na StandardUser, FilteredAdministrator, ElevatedAdministrator i SYSTEM. Każdy pomiar przypisuje wynik do faktycznego tokenu. W `History` skrypt porównuje z COM pełny wielozbiór rewizji i wyników. W fazie `Legacy` utwórz nowy workspace na niepodniesionym koncie. W TUI sprawdź nazwy „Stage10 Updates” i „Stage10 History”, szczegóły pozycji z cache oraz Enter/F8. Po otwarciu powinien istnieć `Tools\start.marker`. Zamknij F10 i sprawdź `Tools\close.marker`. Zapisz daty i zawartość obu plików oraz wynik porównania z `cached-rules.stdout.json`. Właściwy identyfikator hosta i czytelność porównuj tylko dla zmienionego widoku.
+`Contracts` można rozdzielić na StandardUser, FilteredAdministrator, ElevatedAdministrator i SYSTEM. Każdy pomiar przypisuje wynik do faktycznego tokenu. W `History` skrypt porównuje z COM pełny wielozbiór rewizji i wyników. W fazie `NativeSettings` utwórz nowy workspace na niepodniesionym koncie. W TUI sprawdź nazwy „Stage10 Updates” i „Stage10 History”, szczegóły pozycji z cache oraz Enter/F8. Po otwarciu powinien istnieć `Tools\start.marker`. Zamknij F10 i sprawdź `Tools\close.marker`. Zapisz daty i zawartość obu plików oraz wynik porównania z `cached-rules.stdout.json`. Właściwy identyfikator hosta i czytelność porównuj tylko dla zmienionego widoku.
 
 ~~~powershell
 # Podniesiony administrator. GUID dotąd niezarejestrowanej usługi wybranej przez właściciela.

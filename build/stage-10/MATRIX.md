@@ -1,5 +1,7 @@
 # Macierz regresji Stage 10
 
+Stan właściciela r4 wynosi 38 PASS / 2 FAIL / 2 PENDING przy 42 historycznych ID. `10-legacy` zachowuje pierwotny PASS. Osobną próbę następczą `10-native-settings` właściciel odebrał 9/9 na b37a16c. Regresja R1 jest przenośna. Obserwacje FIX oraz diagnostyka DCAT mają osobne identyfikatory w `supplemental.json`. [Aktualne retesty](RETEST.md) · [Macierz źródeł i dowodów](../../validation/stage-10/remediation/owner-r4.csv)
+
 Pełny rejestr przypadków zawiera [scenarios.json](scenarios.json). `Plan` tworzy arkusz z identyfikatorem, konkretnym źródłem, buildem, rolą i SID, woluminem, oczekiwaniem, wynikiem oraz dowodem. Każda faza ma własny katalog wyników. Przy scalaniu użyj klucza źródło + ID + build + SID + czas próby. Poniżej wyniki historyczne pochodzą z binariów wskazanego etapu. Wszystkie integracje bieżącego pakietu mają status `PENDING_MANUAL_VALIDATION`.
 
 | Zakres | Wcześniejszy pomiar | Próby Stage 10 i kryterium |
@@ -11,13 +13,13 @@ Pełny rejestr przypadków zawiera [scenarios.json](scenarios.json). `Plan` twor
 | F05 wybór, WUA download i install | Stage 08 wymuszony transfer i wyniki mieszane | `10-ordinary`, `10-wua-install`, `10-classic-install`, `10-cancel-completed`. Porównaj post-state po instalacji. |
 | F06 ręczny instalator i archiwum | R1 historyczny eksport; weryfikacja oryginału Stage 08 PASS. Eksport dwóch innych liści FAIL. | `10-classic-manual`, `10-cache-probe`, `10-export`, `10-reuse`, `10-content-conflict`. Zapisuj kod instalatora i dowód plikowy niezależnie. |
 | F07 odinstalowanie | Istniejąca ścieżka WUSA | `10-uninstall`. Wyłącznie kwalifikujący się KB, kod procesu i świeży odczyt Installed. |
-| F08 ukrywanie i reguły KB | Stage 09 dokładna rewizja Apple USB i odtworzenie Hidden PASS | `10-legacy`. Reguły BlackList/Select/Remove i kolor na kopii cache. |
+| F08 ukrywanie i reguły KB | Stage 09 dokładna rewizja Apple USB i odtworzenie Hidden PASS | `10-native-settings`. Reguły BlackList/Select/Remove i kolor na kopii cache. |
 | F09 CLI/TUI | Stage 05 klawiatura, Stage 07 hosty, Stage 09 pola wejścia PASS | `10-pair`, `10-history`, `10-hooks`. To samo zdarzenie/oferta, workspace, wynik i plan. |
 | F10 GPO i CSP | Stage 09 12/12 wykonanych prób, 11 przypadków, rzeczywisty konflikt i ponowienie | `10-sharing`, `10-kill-*`, `10-busy`, `10-effect`. Oddziel odczyt skonfigurowanej wartości od wpływu na automatyczny update. |
 | F11 SCM | Częściowe wykonanie 0x80004005 i odzyskanie konfiguracji PASS | `10-scm`, `10-service`. Przy kolejnym rzeczywistym błędzie porównaj kod SCM, zewnętrzny HRESULT, konfigurację i runtime. |
 | F12 zadanie i powiadomienie | Odczyt i plan; trigger po zamknięciu pozostawał otwarty | `10-schedule`, `10-notice`. Rzeczywisty trigger LUA, plik Jobs, odczyt po zamknięciu TUI i obserwacja powiadomienia. |
 | F13 konto i elewacja | Stage 07 cztery role, w tym ochrona różnych SID PASS | `10-account`, `10-schedule`, `10-tools`. Zachowaj faktyczny SID dla nowych prób. |
-| F14 INI, tłumaczenie, cache | Stage 02 fixture i Stage 04 model importu | `10-legacy`, `10-hooks`. Oryginały wejściowe zachowują hash, reguły i tłumaczenie są widoczne. |
+| F14 konfiguracja JSON, tłumaczenie, cache | Stage 02 fixture i Stage 04 model importu | `10-native-settings`, `10-hooks`. Oryginały wejściowe zachowują hash, reguły i tłumaczenie są widoczne. |
 | F15 Tools i hooki | Stage 05 interfejs dotarcia do akcji | `10-tools`, `10-hooks`. Katalog roboczy, rzeczywiste granice sesji i znaczniki. |
 | N1 konteksty | Stage 06 PackageManager 107/107; Stage 07 pięć par staged i 11 rodzin provisioned pod SYSTEM. FAIL porównania DISM administratora zachowany. | `10-account`, `10-pair`. Istniejące dowody obejmują pełny matrix scope/SID. |
 | N2 DCAT i eksport | Stage 06 graf i dokładne dopasowanie PASS; historyczny R1 oraz dwa E_ACCESSDENIED | `13-r1-resource-metadata`, `10-export`, `10-cache-probe`, `10-reuse`, `10-content-conflict`, `10-renew`. |

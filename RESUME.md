@@ -16,6 +16,8 @@ Otwarte FAIL: 10-network i 10-notice. PENDING_MANUAL_VALIDATION: 10-uninstall (W
 
 ### Checkpointy poprawek r7/r3
 
+- FIX-01/07/10/11/13/17 · zestaw r4 łączy walidator Defender, dedykowany test predykatów w CI, diagnostykę DCAT oraz ukierunkowane próby F3, myszy i toastu. RETEST.md wskazuje warunki odroczenia. Kontrola lokalna PASS: 42 historyczne ID zgodne z macierzą, 13 osobnych obserwacji, spójne manifesty skryptów i składnia projektu/YAML/Python. Build, jednostki, CRC, SHA-256 oraz PE publikuje nowy run CI.
+
 - FIX-13 po r4 · śledzenie protocol/process-aumid/app-identity/shortcut-aumid/CreateToastNotifier/Setting/toast.create/Show. Rejestracja HKCU obejmuje jawny AUMID, a zgodny skrót jest ponownie używany. Aktywacja ma identyfikator i przypisanie do właściwego workspace. Powtórzenie trzech wcześniejszych błędów nie jest wymagane. Widoczny toast i kliknięcie nowego buildu PENDING_MANUAL_VALIDATION.
 
 - FIX-07/17 po r4 · F3 natychmiast odwraca bieżący klucz, Ctrl+F3 i F6 wybierają kolumnę. Tabela zachowuje modyfikatory z naciśnięcia i zużywa odpowiadający mu syntetyczny klik po zatwierdzeniu zakresu. Testy kolejności ID, nagłówka i sekwencji press/release/click dołączone do najbliższego CI. Natywny odbiór obu gestów pozostaje otwarty.

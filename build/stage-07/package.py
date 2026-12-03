@@ -21,7 +21,7 @@ def package(output, source, sdk, stage=7):
         7: ('stage07-token-access', 'WuMgr-Stage07-token-fix-win-x64'),
         8: ('stage08-payloads', 'WuMgr-Stage08-win-x64'),
         9: ('stage09-policies', 'WuMgr-Stage09-win-x64'),
-        10: ('stage10-compatibility', 'WuMgr-Stage10-win-x64'),
+        10: ('stage10-remediation-r4', 'WuMgr-Stage10-remediation-win-x64'),
     }[stage]
     kit, evidence = output / "kit", output / "evidence"
     manifest_file = kit / "build.json"
@@ -31,10 +31,15 @@ def package(output, source, sdk, stage=7):
         cases = json.loads((kit / "scenarios.json").read_text("utf-8"))
         coverage = {tag for case in cases for tag in case["coverage"]}
         required = {f"F{i:02}" for i in range(1, 16)} | {f"N{i}" for i in range(1, 7)}
-        if required - coverage or len(cases) != len({c["id"] for c in cases}):
+        if len(cases) != 42 or required - coverage or len(cases) != len({c["id"] for c in cases}):
             raise ValueError("Incomplete matrix or duplicate scenario")
+        supplemental = json.loads((kit / "supplemental.json").read_text("utf-8"))
+        ids = [row["id"] for row in cases + supplemental]
+        if len(ids) != len(set(ids)):
+            raise ValueError("Supplemental observations must use distinct IDs")
+        special = {"13-r1-resource-metadata": "PORTABLE_REGRESSION", "10-legacy": "HISTORICAL_PASS"}
         for case in cases:
-            if case["status"] != "PENDING_MANUAL_VALIDATION" or not all(case.get(k) for k in
+            if case["status"] != special.get(case["id"], "PENDING_MANUAL_VALIDATION") or not all(case.get(k) for k in
                     ("id", "source", "build", "context", "volume", "expected", "evidence", "phase")):
                 raise ValueError("Incomplete scenario: " + str(case))
         for entry in json.loads((kit / "diagnostics/layout.json").read_text("utf-8")):
@@ -68,7 +73,7 @@ def package(output, source, sdk, stage=7):
     if not units.endswith(" passed") or int(passed) == 0 or passed != total:
         raise ValueError("Missing successful unit test summary")
     pe = json.loads((evidence / "pe.json").read_text(encoding="utf-8-sig"))
-    if len(pe) != (6 if stage == 10 else 4):
+    if len(pe) != (7 if stage == 10 else 4):
         raise ValueError("Incomplete static PE report")
     report = dict(source=source, package=archive.name, packageSha256=package_hash, packageBytes=archive.stat().st_size,
                   payloadFiles=len(hashes), zipEntriesVerified=len(entries), crc="PASS", manifestComparison="PASS",

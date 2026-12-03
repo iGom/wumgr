@@ -17,7 +17,7 @@ try {
         }
     }
     $stageFolder = Join-Path $root ('build/stage-{0:d2}' -f $Stage)
-    $ownerScripts = if ($Stage -eq 10) { @('Invoke-Validation.ps1','Owner-Scenarios.ps1') } elseif ($Stage -eq 9) { @('Invoke-PolicyValidation.ps1') } elseif ($Stage -eq 8) { @('Invoke-Validation.ps1','Read-PackageReference.ps1') } else { @('Invoke-ContextValidation.ps1') }
+    $ownerScripts = if ($Stage -eq 10) { @('Invoke-Validation.ps1','Owner-Scenarios.ps1','DefenderEvidence.ps1','Test-DefenderEvidence.ps1','CatalogComparison.ps1') } elseif ($Stage -eq 9) { @('Invoke-PolicyValidation.ps1') } elseif ($Stage -eq 8) { @('Invoke-Validation.ps1','Read-PackageReference.ps1') } else { @('Invoke-ContextValidation.ps1') }
     foreach ($name in $ownerScripts) {
         $tokens = $null
         $syntax = $null
@@ -46,7 +46,9 @@ try {
     $inspect = @{App=$app;Report=(Join-Path $logs 'pe.json')}
     if ($Stage -eq 10) {
         Copy-Item (Join-Path $stageFolder 'scenarios.json'),(Join-Path $stageFolder 'MATRIX.md') $kit
-        Copy-Item 'baseline/stage-02/fixtures/updates.ini' (Join-Path $kit 'legacy-updates.ini')
+        Copy-Item (Join-Path $stageFolder 'RETEST.md'),(Join-Path $stageFolder 'supplemental.json') $kit
+        Copy-Item (Join-Path $root 'validation/stage-10/remediation/owner-r4.csv') $kit
+        & (Join-Path $stageFolder 'Test-DefenderEvidence.ps1') | Tee-Object -FilePath (Join-Path $logs 'defender-predicates.txt') | Write-Host
         $diag = (New-Item -ItemType Directory (Join-Path $kit 'diagnostics')).FullName
         $tempPublish = Join-Path $dest 'diagnostic-publish'
         Invoke-DotNet 'publish-diagnostic.txt' @('publish','WuMgr.Tests/WuMgr.Tests.csproj','--no-restore','-c','Release',

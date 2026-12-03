@@ -1,0 +1,90 @@
+[
+  {
+    "id": "fix09-storage-read",
+    "phase": "StorageRead",
+    "expected": "Compare DISM reserved storage or precise refusal with an independent read and system volume.",
+    "status": "PENDING_MANUAL_VALIDATION"
+  },
+  {
+    "id": "fix15-export-access",
+    "phase": "ExportAccess",
+    "expected": "Dry-run checks same SID, effective Administrators/Power Users membership and reports a plan or elevation_required.",
+    "status": "PENDING_MANUAL_VALIDATION"
+  },
+  {
+    "id": "fix14-installer-paths",
+    "phase": "InstallerPaths",
+    "expected": "Same OS whoami executable SHA in short and >260 paths, both exit 0 through production installer launcher.",
+    "status": "PENDING_MANUAL_VALIDATION"
+  },
+  {
+    "id": "r1-live-optional",
+    "phase": "R1",
+    "expected": "Optional observation for the historical exact R1. Absence remains pending.",
+    "status": "PENDING_MANUAL_VALIDATION"
+  },
+  {
+    "id": "fix06-08-table",
+    "phase": "Interactive",
+    "expected": "Group headers, count, typed sorting by F3 and mouse, distinct History rows, preserved focus/selection in both hosts.",
+    "status": "PENDING_MANUAL_VALIDATION"
+  },
+  {
+    "id": "fix09-storage-rollback",
+    "phase": "DeferredStorage",
+    "expected": "Separate owner-approved Reserved Storage A/B/A after Stage 10; readback, refusal, conflict and rollback.",
+    "status": "PENDING_MANUAL_VALIDATION"
+  },
+  {
+    "id": "fix15-power-roles",
+    "phase": "PowerRoles",
+    "expected": "Existing Power Users account. Same SID with Limited/deny-only and Full/enabled, role names and effective group flags agree independently.",
+    "status": "PENDING_MANUAL_VALIDATION"
+  },
+  {
+    "id": "fix05-resolving-title",
+    "phase": "Interactive",
+    "expected": "Next independently selected offer shows its title, UUID and revision in Resolving. Fallback is the exact ID.",
+    "status": "PENDING_MANUAL_VALIDATION"
+  },
+  {
+    "id": "fix16-17-copy-range",
+    "phase": "Interactive",
+    "expected": "Compare F7 filtered/selected TSV/JSON with complete ordered rows, hidden columns and ID. Verify anchored and additive ranges, filtering, sorting and group headers in both hosts.",
+    "status": "PENDING_MANUAL_VALIDATION"
+  },
+  {
+    "id": "dcat-selector-diagnostic",
+    "phase": "CatalogCompare",
+    "expected": "After A/B/A2 compare native WUA and product criteria, raw roots/nodes/edges, focused target and downloaded flags in eight independent cells.",
+    "status": "PENDING_MANUAL_VALIDATION"
+  },
+  {
+    "id": "fix07-f3",
+    "phase": "Interactive",
+    "expected": "F3 reverses the active field twice, header and record order agree, focus and marked IDs survive. Ctrl+F3 changes the field. Record host and field.",
+    "status": "PENDING_MANUAL_VALIDATION"
+  },
+  {
+    "id": "fix17-mouse",
+    "phase": "Interactive",
+    "expected": "After anchoring a record, Shift+click replaces the visible range and Ctrl+Shift+click adds another range. Exclude group headers; compare exact selected IDs.",
+    "status": "PENDING_MANUAL_VALIDATION"
+  },
+  {
+    "id": "10-native-settings",
+    "phase": "NativeSettings",
+    "coverage": [
+      "F08",
+      "F14"
+    ],
+    "source": "build.json#source",
+    "build": "manual.json#environment.windowsBuild",
+    "context": "user",
+    "volume": "manual.json#environment.systemVolume; destination and package volume recorded where applicable",
+    "expected": "Fresh native versioned settings, translations, typed KB rules and account-scoped JSON cache. Historical 10-legacy remains in the r7 evidence.",
+    "status": "PENDING_MANUAL_VALIDATION",
+    "actual": null,
+    "evidence": "manual.json and raw/<probe>.* or observations.csv with owner evidence"
+  }
+]

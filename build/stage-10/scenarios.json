@@ -65,7 +65,7 @@
   },
   {
     "id": "10-legacy",
-    "phase": "Legacy",
+    "phase": "Historical",
     "coverage": [
       "F08",
       "F14"
@@ -74,14 +74,14 @@
     "build": "manual.json#environment.windowsBuild",
     "context": "user",
     "volume": "manual.json#environment.systemVolume; destination and package volume recorded where applicable",
-    "expected": "Fixture settings import, legacy cache read, independent KB Select / Remove / BlackList and Color, unchanged source files.",
-    "status": "PENDING_MANUAL_VALIDATION",
+    "expected": "Historical legacy import accepted on its original source. Superseded by separately recorded 10-native-settings.",
+    "status": "HISTORICAL_PASS",
     "actual": null,
-    "evidence": "manual.json and raw/<probe>.* or observations.csv with owner evidence"
+    "evidence": "owner-r4.csv / owner-r7.md"
   },
   {
     "id": "10-tools",
-    "phase": "Legacy",
+    "phase": "NativeSettings",
     "coverage": [
       "F15",
       "F13"
@@ -139,7 +139,7 @@
     "build": "manual.json#environment.windowsBuild",
     "context": "interactive user",
     "volume": "manual.json#environment.systemVolume; destination and package volume recorded where applicable",
-    "expected": "Observe notification after a real eligible scheduled job with pending offers, correlated by time and job ID.",
+    "expected": "pending>0, notify on, per-phase native outcome, submitted, visible owner-observed toast and clicked Jobs in the matching workspace. Correlate the protocol receipt. Preserve scan and notification results independently.",
     "status": "PENDING_MANUAL_VALIDATION",
     "actual": null,
     "evidence": "manual.json and raw/<probe>.* or observations.csv with owner evidence"
@@ -232,19 +232,19 @@
   },
   {
     "id": "13-r1-resource-metadata",
-    "phase": "R1",
+    "phase": "PortableCI",
     "coverage": [
       "F06",
       "N2"
     ],
     "source": "build.json#source",
-    "build": "manual.json#environment.windowsBuild",
-    "context": "XboxTest",
-    "volume": "manual.json#environment.systemVolume; destination and package volume recorded where applicable",
-    "expected": "Exact cff62ecb-d462-49e8-b855-731da2cd6b0b r1: original payload and external BlockMap identified from DownloadContents with trusted R1 mapping.",
-    "status": "PENDING_MANUAL_VALIDATION",
+    "build": "portable",
+    "context": "pure managed regression",
+    "volume": "temporary directory",
+    "expected": "The two R1 resources retain identity, role, expiry, unknown delta and default redaction through production projection and snapshot. Negative controls reject false classification.",
+    "status": "PORTABLE_REGRESSION",
     "actual": null,
-    "evidence": "manual.json and raw/<probe>.* or observations.csv with owner evidence"
+    "evidence": "CI unit-tests.txt, r7 section 7.2 and committed fixture"
   },
   {
     "id": "10-cache-probe",
@@ -355,7 +355,7 @@
     "build": "manual.json#environment.windowsBuild",
     "context": "administrator",
     "volume": "manual.json#environment.systemVolume; destination and package volume recorded where applicable",
-    "expected": "Selected eligible WU offer downloads and installs, native result and installed exact ID verified after scan.",
+    "expected": "Exact installed-state transition for classic updates. For identified KB2267602 only: successful exact WUA item, HRESULT 0, matching installation history, AV/AS version transitions and two Event 2000 observations in the operation window, exact pending cleared.",
     "status": "PENDING_MANUAL_VALIDATION",
     "actual": null,
     "evidence": "manual.json and raw/<probe>.* or observations.csv with owner evidence"
@@ -433,7 +433,7 @@
     "build": "manual.json#environment.windowsBuild",
     "context": "owner-selected constrained destination",
     "volume": "manual.json#environment.systemVolume; destination and package volume recorded where applicable",
-    "expected": "Native ERROR_DISK_FULL or HANDLE_DISK_FULL at the named stage, no completed archive; normal history remains readable.",
+    "expected": "Zero caller-available bytes: destination.prepare, disk_full, null HRESULT, no staging/probe/provider/receipt and completed cleanup. An actual allocation or provider race must preserve ERROR_DISK_FULL/HANDLE_DISK_FULL and its phase.",
     "status": "PENDING_MANUAL_VALIDATION",
     "actual": null,
     "evidence": "manual.json and raw/<probe>.* or observations.csv with owner evidence"
@@ -450,7 +450,7 @@
     "build": "manual.json#environment.windowsBuild",
     "context": "offer owner",
     "volume": "manual.json#environment.systemVolume; destination and package volume recorded where applicable",
-    "expected": "Actual network failure recorded for a reachable catalog leaf with HRESULT, completed items retained; no false success.",
+    "expected": "Original offline Delivery Optimization item 0x80D03805 beneath WUA 0x80240022 classified network_error. Preserve both native results and independent command success.",
     "status": "PENDING_MANUAL_VALIDATION",
     "actual": null,
     "evidence": "manual.json and raw/<probe>.* or observations.csv with owner evidence"
@@ -483,7 +483,7 @@
     "build": "manual.json#environment.windowsBuild",
     "context": "owner of app + SYSTEM for CSP",
     "volume": "manual.json#environment.systemVolume; destination and package volume recorded where applicable",
-    "expected": "A/B/A\u2032 observations with comparable target/control offers, configured policy, versions and automatic WUA/AppX event attribution in all three windows.",
+    "expected": "A/B/A′ observations with comparable target/control offers, configured policy, versions and automatic WUA/AppX event attribution in all three windows.",
     "status": "PENDING_MANUAL_VALIDATION",
     "actual": null,
     "evidence": "manual.json and raw/<probe>.* or observations.csv with owner evidence"
@@ -659,7 +659,7 @@
     "build": "manual.json#environment.windowsBuild",
     "context": "administrator",
     "volume": "manual.json#environment.systemVolume; destination and package volume recorded where applicable",
-    "expected": "Selected eligible classic KB follows manual download and explicit matching installer, saves installer exit and native rescan confirms the installed revision.",
+    "expected": "Exact installed-state transition for ordinary manual installers. For identified KB2267602 only: exact successful EXE item/exit 0, independent AV/AS version transitions, two matching Event 2000 observations and exact pending cleared.",
     "status": "PENDING_MANUAL_VALIDATION",
     "actual": null,
     "evidence": "manual.json and raw/<probe>.* or observations.csv with owner evidence"
