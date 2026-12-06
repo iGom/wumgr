@@ -53,3 +53,7 @@ Kolektor czeka na dostępność zdarzeń do 30 sekund po powrocie instalatora, n
 - **10-uninstall**. Dopiero gdy pojawi się zatwierdzona rewizja z flagą Uninstallable, wykonaj `.\Invoke-Validation.ps1 -Phase Uninstall -OfferId $id -Apply` i zachowaj wynik ponownego skanu. Ostatnie pomiary wynoszą WU 0/12 oraz MU 0/17.
 
 Pełne polecenia dla historycznych scenariuszy i format dowodów pozostają w [MANUAL.md](MANUAL.md).
+
+## Checkpoint CI — 06.12.2026
+
+Build po częściowym handoffie Enterprise N: FIX-18 (`29b8456`), FIX-01 (`68f2a8f`) i FIX-13 (`553976b`). Uruchomienie CI na życzenie właściciela; nie oznacza zakończenia Stage 10 ani zaliczenia testów natywnych. FIX-10, FIX-07/FIX-17 pozostają do dalszych prac; `10-effect` pozostaje OWNER HOLD.
