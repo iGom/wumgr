@@ -1,0 +1,56 @@
+{
+  "source": "a04e166d676aa5a506af7b72c5323b369613ebb8",
+  "package": "WuMgr-Stage10-remediation-win-x64.zip",
+  "packageSha256": "674a2d0630b31dee9eb0b03616f0b6c737e60370d756e1c58d85478fd8c461e3",
+  "packageBytes": 49616060,
+  "payloadFiles": 260,
+  "zipEntriesVerified": 261,
+  "crc": "PASS",
+  "manifestComparison": "PASS",
+  "staticPE": [
+    "wumgr.exe",
+    "wumgr.dll",
+    "WuMgr.Core.dll",
+    "WuMgr.Tui.dll",
+    "wumgr-jobs.exe",
+    "WuMgr.Tests.exe",
+    "WuMgr.Tests.dll"
+  ],
+  "unitTests": "120/120 passed",
+  "sdk": "11.0.100",
+  "identityFilesSha256": {
+    "app/wumgr.exe": "e6d38a5b40db6f737b109465658a6f8313ef515ae5420934ce6c88525cc956d2",
+    "app/wumgr.dll": "3533053528e4eafdbaa927747c3c07c87457b742ac6d388aa68c670d80cbc8b1",
+    "app/WuMgr.Core.dll": "b59d917423c5a951f8583c6f69e0816414b6e33543d4918e48cad3149a93e252",
+    "app/WuMgr.Tui.dll": "3966e824673de056f0540ab8bf1620c4f612b1f026190cd40532249763884fe7"
+  },
+  "manual": "PENDING_MANUAL_VALIDATION",
+  "workflowRun": 47712750631,
+  "workflowUrl": "https://github.com/iGom/wumgr/actions/runs/47712750631",
+  "job": 146281998526,
+  "conclusion": "success",
+  "buildWarnings": 0,
+  "buildErrors": 0,
+  "defenderTests": [
+    "PASS Defender evidence: identity, AV/AS transitions, time window, pending and supersedence controls",
+    "PASS Defender collector: delayed visibility, localized empty, denial, bounded timeout, post-exit evidence and independent channels",
+    "PASS Defender history: owner LTSC 60673174/200 with native null service, explicit service, strict identity and negative controls"
+  ],
+  "artifacts": [
+    {
+      "id": 16013817170,
+      "name": "WuMgr-Stage10-remediation-win-x64",
+      "outerDigest": "sha256:e19d804fa56d9704c4d01855cf9c28a59f4f6457720b116d5a5f230503ec1674",
+      "bytes": 49616473,
+      "url": "https://github.com/iGom/wumgr/actions/runs/47712750631/artifacts/16013817170"
+    },
+    {
+      "id": 16013712136,
+      "name": "stage10-remediation-evidence",
+      "outerDigest": "sha256:1e0383ce1bc488d7c309c9e2211641faef52807dbaaa362e33ac5f59921525a3",
+      "bytes": 20228,
+      "url": "https://github.com/iGom/wumgr/actions/runs/47712750631/artifacts/16013712136"
+    }
+  ],
+  "finishedUtc": "2026-12-06T22:53:46Z"
+}

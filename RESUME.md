@@ -1,10 +1,23 @@
 # WuMgr · punkt wznowienia
 
-## Bieżący odbiór r6
+## Bieżący checkpoint · pakiet Stage 10 po odbiorze r6
 
-FIX-01, FIX-13 i FIX-18 zamknięte na podstawie pomiarów właściciela z kitu 3ea4810. Otwarte prace obejmują limity transferów, wejście Canary i obsługę myszy, typowane ustawienia, CBS/DISM jako jedyny backend usuwania aktualizacji systemowych oraz skorelowaną listę aktualizacji aplikacji DCAT/DisplayCatalog/FE3. Stage 10 OPEN. 10-effect OWNER HOLD. [Dowody i granice odbioru](validation/stage-10/remediation/owner-20261206-r6.md)
+Binaria pochodzą z `a04e166d676aa5a506af7b72c5323b369613ebb8` na `feature/stage-10`. SHA-256 wewnętrznego ZIP wynosi `674a2d0630b31dee9eb0b03616f0b6c737e60370d756e1c58d85478fd8c461e3`. [Pakiet win-x64](https://github.com/iGom/wumgr/actions/runs/47712750631/artifacts/16013817170) · [Mały artefakt dowodowy](https://github.com/iGom/wumgr/actions/runs/47712750631/artifacts/16013712136) · [Run CI](https://github.com/iGom/wumgr/actions/runs/47712750631)
 
-## FIX-13 · korekta kompilacji CI · 6 grudnia 2026
+Release z SDK 11.0.100 przeszedł 120/120 testów jednostkowych i trzy zestawy asercji PowerShell. CI zgłosiło 0 ostrzeżeń i 0 błędów. Sprawdziło CRC wszystkich 261 wpisów ZIP, manifest SHA-256 dla 260 plików i siedem obrazów PE/AMD64. [Raport CI](validation/stage-10/remediation/ci-r6.json) · [Lista wyników jednostkowych](validation/stage-10/remediation/ci-r6-unit-tests.txt)
+
+| Zakres | Stan dla następnej sesji |
+|---|---|
+| FIX-01, FIX-13 i FIX-18 | Odebrane przez właściciela na wcześniejszych binariach 3ea4810. [Pomiary r6](validation/stage-10/remediation/owner-20261206-r6.md) |
+| FIX-10 | Limity WUA/DCAT bez przyrostu bajtów i czasu całkowitego, anulowanie oraz wynik dostawcy. Próby `Failure/stall` i `Failure/network` na nowym pakiecie mają status `PENDING_MANUAL_VALIDATION`. |
+| FIX-07, FIX-17 i interfejs | `HostInput` mierzy osobno F3, Ctrl+F3 i zakresy myszy. `Interaction` obejmuje pasek poleceń, typowane ustawienia i anulowanie planu w Windows Terminal, Canary i conhost. `PENDING_MANUAL_VALIDATION`. |
+| Aktualizacje aplikacji | `CatalogUpdates` dla świeżej oferty z niezależnym pomiarem i bez uprzedniego transferu. CLI i TUI korzystają z tego samego połączenia PackageManager, WUA, DisplayCatalog i FE3. `PENDING_MANUAL_VALIDATION`. [Referencja Xbox Identity](validation/stage-10/remediation/owner-xboxidentity-20261206.md) |
+| 10-uninstall | Właściciel wybiera kwalifikujący się pakiet CBS. `Uninstall` zapisuje odczyty i decyzję DISM. Przy wymaganym restarcie `CbsAfter` sprawdza stan końcowy. `PENDING_MANUAL_VALIDATION`. |
+| 10-effect | **OWNER HOLD** do kolejnej decyzji właściciela. |
+
+Stage 10 pozostaje otwarty do odbioru. Historyczna macierz 42 przypadków zachowuje 38 PASS, 2 FAIL i 2 PENDING. [Zbiorcza instrukcja](build/stage-10/RETEST.md) · [Macierz regresji](build/stage-10/MATRIX.md)
+
+## Historia FIX-13 · korekta kompilacji CI · 6 grudnia 2026
 
 [Run 47673513299](https://github.com/iGom/wumgr/actions/runs/47673513299) na `0b13415` zakończył build błędem CS0136 w `WuMgr.Tests/Program.cs:62`: lokalna zmienna `report` w gałęzi owner-stage10-notice kolidowała z deklaracją `report` w zewnętrznym zakresie Main. Zmieniono wyłącznie nazwę lokalną i dwa odwołania na `noticeReport`, bez zmiany wywołania Submit, serializacji lub kodu wyjścia. Sprawdzenie statyczne zakresów i różnicy; kompilacja oraz jednostki wymagają nowego CI. FIX-18/01/13 odbiór PENDING_MANUAL_VALIDATION; FIX-10/07/17 nadal otwarte. 10-effect pozostaje OWNER HOLD.
 

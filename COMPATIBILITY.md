@@ -1,5 +1,9 @@
 # WuMgr · zgodność i procedury weryfikacji
 
+## Źródła bieżącego pakietu Stage 10
+
+Właściciel otrzymuje win-x64 z `a04e166d676aa5a506af7b72c5323b369613ebb8`. CI na Windows sprawdziło kompilację, publikację, testy przenośne oraz integralność pakietu. Bilans jednostkowy wynosi 120/120. Rzeczywiste wyniki Windows dla tej wersji czekają na pomiary właściciela w LTSC/ReFS bez Store i Enterprise N/NTFS ze Store. Każda próba zapisuje build, rolę, wolumin, host i źródła w raporcie. [Dowód CI](validation/stage-10/remediation/ci-r6.json) · [Odbiór właściciela](build/stage-10/RETEST.md)
+
 ## Odbiór zmian po r6
 
 FIX-10, FIX-07/17, interakcje myszy, CBS/DISM i apps updates wymagają odbioru właściciela na nowych binariach. Dla Xbox Identity Provider dodatkowa próba referencyjna potwierdza zwykły download bez force i dwie metadane zasobów po transferze. Częściowy brak mapowania frameworków oraz wcześniejsze błędne argumenty pozostają w dowodach. [Pomiary Xbox](validation/stage-10/remediation/owner-xboxidentity-20261206.md) · [Nowe próby](build/stage-10/RETEST.md)

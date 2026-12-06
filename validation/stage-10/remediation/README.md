@@ -1,5 +1,17 @@
 # Stage 10 · wyniki i poprawki
 
+## Pakiet po odbiorze r6
+
+| Pomiar | Wynik |
+|---|---|
+| Źródła | `a04e166d676aa5a506af7b72c5323b369613ebb8`, SDK 11.0.100, win-x64 Release. Kompilacja zakończona bez ostrzeżeń i błędów. [Job](https://github.com/iGom/wumgr/actions/runs/47712750631/job/146281998526) |
+| Testy | 120/120 jednostkowych oraz trzy zestawy asercji PowerShell PASS. [Lista testów](ci-r6-unit-tests.txt) |
+| Pakiet | 49616060 B, SHA-256 `674a2d0630b31dee9eb0b03616f0b6c737e60370d756e1c58d85478fd8c461e3`. [Artefakt](https://github.com/iGom/wumgr/actions/runs/47712750631/artifacts/16013817170) |
+| Integralność | 260 plików w manifeście, 261 wpisów zweryfikowanych przez CRC i siedem binariów PE/AMD64. [Raport](ci-r6.json) · [Mały artefakt dowodowy](https://github.com/iGom/wumgr/actions/runs/47712750631/artifacts/16013712136) |
+| Walidacja natywna | Nowe zachowania `PENDING_MANUAL_VALIDATION`. FIX-01/13/18 odebrane z wcześniejszego źródła. 10-effect OWNER HOLD. [Odbiór r6](owner-20261206-r6.md) · [Instrukcja](../../../build/stage-10/RETEST.md) |
+
+## Historia przed r6
+
 [Pomiary właściciela r5](owner-r5.md) dokumentują funkcjonalny sukces instalacji Defender, awarię kolektora, różnice między hostami i miejsce awarii powiadomień. [Osobny raport WPN](owner-fix13-wpn.md) wskazuje ostatni zakończony krok i zakres badany przez właściciela.
 
 ## Certyfikacja pakietu po r5

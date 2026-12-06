@@ -2,7 +2,7 @@
 
 ## Stage 10 · pakiet po odbiorze r6
 
-Kod obejmuje termin bez postępu/całkowity i cleanup dla natywnych downloadów, zmianę obsługi wejścia WT/conhost, interakcje myszą, typowane polityki, usuwanie exact CBS oraz zbiorczy widok aplikacji. Odbiór Windows ma status PENDING_MANUAL_VALIDATION. Pełna archiwizacja z CDN pozostaje osobnym otwartym pomiarem po odmowach CopyFromCache. 10-effect ma OWNER HOLD. [Próby](build/stage-10/RETEST.md)
+Implementację opublikowano z `a04e166d676aa5a506af7b72c5323b369613ebb8`. CI przeszło 120/120 testów jednostkowych i zweryfikowało pakiet. Następny punkt odbioru obejmuje limity transferów WUA/DCAT, wejście w terminalach, interakcje myszą, typowane ustawienia, dokładną tożsamość pakietów CBS i wersje aktualizacji aplikacji. Nowe próby Windows mają status `PENDING_MANUAL_VALIDATION`. Transfer pozostaje natywny przez WUA. Bezpośredni eksport z CDN jest otwartą możliwością po odrębnej ocenie. 10-effect ma **OWNER HOLD**. [Próby](build/stage-10/RETEST.md) · [Certyfikacja](validation/stage-10/remediation/ci-r6.json)
 
 ## Aktualizacja zakresu Stage 10 · 6 grudnia
 
@@ -14,7 +14,7 @@ Stage 10 OPEN. Enterprise N 26H2 x64 na NTFS z Microsoft Store stanowi drugie ś
 
 **10-effect jest wstrzymany decyzją właściciela.** Poprzedni eksperyment LTSC został przerwany, rollback zakończył się PASS. FIX-09 Reserved Storage 7/7 i DCAT CatalogCompare 8/8 są zamknięte. Osobne pomiary WPN potwierdziły rejestrację handlera przy pierwszym Show. [Handoff obu platform](validation/stage-10/remediation/owner-enterprise-n-20261206.md) · [Wyniki WPN](validation/stage-10/remediation/owner-wpn-20261204.md)
 
-## Bieżący checkpoint Stage 10
+## Wcześniejszy checkpoint po r5
 
 Pakiet po r5 jest gotowy do pomiaru właściciela. Najpierw HostInput w Canary. Classic i ManualClassic można wykonać przy pojawieniu się nowych ofert. Dalsze decyzje dla sortowania i kolektora zależą od tych wyników. [Instrukcja](build/stage-10/RETEST.md) · [Raport CI](validation/stage-10/remediation/ci-r5.json)
 
