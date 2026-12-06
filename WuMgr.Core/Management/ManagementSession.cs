@@ -164,6 +164,8 @@ public sealed class ManagementSession : IAsyncDisposable
         var plan = Plan(r);
         if (plan.ExitCode != 0)
             return plan;
+        if (r.Action==ActionId.SetSetting)
+            return Reply.Ok(new { name=r.Name, current=Workspace.Get(r.Name!), proposed=r.Value, scope="workspace",workspace=Workspace.Root },"Plan");
         if (r.Action==ActionId.CbsRemove)
         {
             if (!Context.Administrator) return new(3,"elevation_required","Reading the online CBS servicing image requires an administrator.");

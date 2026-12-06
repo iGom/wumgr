@@ -228,6 +228,7 @@ public sealed record ViewRow(string Id, string Title, string State, string? Kind
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public HistoryEvidence? History { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<WuaPropertyIssue>? MetadataIssues { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public PolicyEditor? PolicyEditor { get; init; }
     [JsonIgnore] public object? AppDetail { get; init; }
     [JsonIgnore]
     public MsUpdate? Update { get; init; }

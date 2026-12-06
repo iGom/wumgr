@@ -49,7 +49,9 @@ internal sealed partial class ManagerScreen
             { Note("Verification","Expected a nonnegative byte length."); return null; }
             length = size;
         }
-        string? map = Input("External WU BlockMap.xml or ZIP · blank if unavailable");
+        int pick=Choose("External block map",["No external reference","Choose XML or ZIP…"]);
+        if (pick<0) return null;
+        string? map=pick==0 ? "" : Browse("External block map");
         return map == null ? null : options with { Sha256 = sha.Length == 0 ? null : sha, Size = length, BlockMap = map.Length == 0 ? null : map };
     }
 
@@ -59,7 +61,7 @@ internal sealed partial class ManagerScreen
         var options = new PayloadOptions { Force = force };
         if (action == ActionId.Export)
         {
-            if (Input("Archive directory") is not { Length: >0 } directory) return;
+            if (Browse("Archive directory",true) is not { Length: >0 } directory) return;
             if (VerificationOptions(options with { Directory = directory, NoNetwork = true }) is not {} export) return;
             options = export;
         }
@@ -78,14 +80,16 @@ internal sealed partial class ManagerScreen
 
     private void LocalPackage(ActionId action)
     {
-        if (Input("Path to the original APPX/MSIX package or bundle") is not { Length: >0 } file) return;
+        if (Browse("Original APPX/MSIX package or bundle") is not { Length: >0 } file) return;
         var dependencies = new List<string>();
         if (action == ActionId.DeployPackage)
             while (true)
             {
-                string? path = Input("Selected dependency path · blank to finish");
-                if (path == null) return;
-                if (path.Length == 0) break;
+                int mode=Choose("Dependencies",["Finish selection","Add a dependency…"]);
+                if (mode<0) return;
+                if (mode==0) break;
+                string? path=Browse("Select dependency package");
+                if (path==null) return;
                 dependencies.Add(path);
             }
         if (VerificationOptions(new() { File = file, Dependencies = [..dependencies] }) is not {} options) return;

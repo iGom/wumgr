@@ -44,6 +44,8 @@ Otwarte FAIL: 10-network i 10-notice. PENDING_MANUAL_VALIDATION: 10-uninstall (W
 
 ### Checkpointy poprawek r7/r3
 
+- FIX-TUI · wspólny pasek i menu poleceń udostępniają sekcje, operacje, zaznaczanie, filtr, szczegóły, odświeżenie, anulowanie i wyjście. Dialogi polityk korzystają z wyborów i aktualnych wartości modelu Core, AU ma odrębny wybór dnia i godziny, źródła/PFN mają selektory, a pliki i katalogi natywne okno terminalowe. Plan nadal przechodzi przez dotychczasowe potwierdzenie i kontrolę uprawnień. Odbiór myszy i klawiatury w każdym hoście PENDING_MANUAL_VALIDATION.
+
 - FIX-07/17 · Windows Terminal z pseudokonsolą używa wejścia ANSI biblioteki Terminal.Gui, conhost z widocznym własnym oknem używa sterownika Win32. Tabela przetwarza modyfikatory przed domyślną obsługą komórki. Dodano oddzielny wynik zakresów myszy i warstwy śladu bez rejestrowania wprowadzanego tekstu. Regresje historyczne Canary dotyczą poprzedniego pakietu. Skuteczność zmiany PENDING_MANUAL_VALIDATION.
 
 - FIX-DCAT · udostępniono apps updates i tę samą operację w TUI. Wynik łączy zarejestrowane Main, stosowalność WUA, FE3 po dokładnej rewizji i katalog po PFN, korzeniu, rozmiarze i SHA-256. Wersje Bundle/Main oraz wielkości WUA i FE3 są odrębne. Cache per SID/region/kategoria działa offline, transfer WUA odświeża metadane rewizji. Test rzeczywistych fixture wymaga 3/15 dokładnych liści, siedmiu Bundle i odrzuca konflikt, inną rewizję oraz downgrade. Weryfikacja Windows PENDING_MANUAL_VALIDATION.

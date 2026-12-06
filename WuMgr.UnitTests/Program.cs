@@ -55,6 +55,13 @@ internal static class Program
     {
         Assert(WuMgr.Tui.TerminalInputHost.UsesVt("wt",false) && !WuMgr.Tui.TerminalInputHost.UsesVt("wt",true) &&
             !WuMgr.Tui.TerminalInputHost.UsesVt(null,false));
+        var au=WuMgr.Core.Management.PolicyEditor.Read("au",new Dictionary<WuMgr.Core.Management.PolicyTarget,WuMgr.Core.Management.PolicyValue> {
+            [new("LocalGPO",WuMgr.Core.Management.PolicyCatalog.Au,"NoAutoUpdate")]=WuMgr.Core.Management.PolicyValue.Number(0),
+            [new("LocalGPO",WuMgr.Core.Management.PolicyCatalog.Au,"AUOptions")]=WuMgr.Core.Management.PolicyValue.Number(4),
+            [new("LocalGPO",WuMgr.Core.Management.PolicyCatalog.Au,"ScheduledInstallDay")]=WuMgr.Core.Management.PolicyValue.Number(7),
+            [new("LocalGPO",WuMgr.Core.Management.PolicyCatalog.Au,"ScheduledInstallTime")]=WuMgr.Core.Management.PolicyValue.Number(23)
+        });
+        Assert(au.Current=="scheduled" && au.Day==7 && au.Hour==23 && au.Choices.Contains("managed"));
         var parser = new WuMgr.Tui.OwnerSortKeySequence();
         var seen = new List<string>();
         foreach (char ch in "private input\u001b[7;3R\u001bOR\u001b[13~\u001b[1;5R\u001b[incomplete\u001bOQ\u001b\u001b[13;5~")

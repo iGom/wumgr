@@ -74,7 +74,8 @@ internal sealed partial class ManagerScreen : IDisposable
     {
         FullRowSelect = true
     };
-    private readonly Label heading = new(), status = new(), keys = new(), searchLabel = new(), badge = new();
+    private readonly Label heading = new(), status = new(), searchLabel = new(), badge = new();
+    private readonly View keys = new();
     private readonly ProgressBar total = new(), item = new();
     private readonly Dictionary<Section, IReadOnlyList<ViewRow>> pages = [];
     private readonly OfferSelection selected = new();
@@ -256,6 +257,7 @@ internal sealed partial class ManagerScreen : IDisposable
         keys.Y = Pos.AnchorEnd(1);
         keys.Width = Dim.Fill();
         keys.Height = 1;
+        BuildCommands();
         window.Add(navigation, heading, searchLabel, filter, table, status, total, item, badge, keys);
         window.ViewportChanged += (_, _) => Resize();
         app.Keyboard.KeyDown += OnKey;
@@ -296,7 +298,7 @@ internal sealed partial class ManagerScreen : IDisposable
         int left = narrow ? 0 : 20;
         heading.X = searchLabel.X = table.X = left;
         filter.X = left + 7;
-        keys.Text = narrow ? "F1 Help  F2 Sections  F5 Refresh  F6 Actions  F10 Quit" : "F1 Help   F2 Sections   Ctrl+F Filter   F3 Reverse sort   F5 Refresh   F6 Actions   F8 Result   F9 Cancel   F10 Quit";
+        SizeCommands();
         Render();
     }
 
@@ -573,7 +575,7 @@ internal sealed partial class ManagerScreen : IDisposable
         app.RequestStop(window);
     }
 
-    private int Choose(string title, IReadOnlyList<string> options)
+    private int Choose(string title, IReadOnlyList<string> options,int initial=0,bool searchable=false)
     {
         if (options.Count == 0)
         {
@@ -602,8 +604,21 @@ internal sealed partial class ManagerScreen : IDisposable
             Width = Dim.Fill(),
             Height = Dim.Fill(1)
         };
+        int[] indexes=Enumerable.Range(0,options.Count).ToArray();
         list.SetSource(new ObservableCollection<string>(options));
-        list.SelectedItem = 0;
+        list.SelectedItem = Math.Clamp(initial,0,options.Count-1);
+        list.VerticalScrollBar.VisibilityMode=ScrollBarVisibilityMode.Auto;
+        if (searchable) {
+            var search=new TextField { X=0,Y=0,Width=Dim.Fill(),Height=1,Title="Filter" };
+            search.SetScheme(filter.GetScheme());
+            list.Y=1;
+            search.TextChanged+=(_,_)=>{
+                indexes=Enumerable.Range(0,options.Count).Where(i=>options[i].Contains(search.Text??"",StringComparison.OrdinalIgnoreCase)).ToArray();
+                list.SetSource(new ObservableCollection<string>(indexes.Select(i=>options[i])));
+                if (indexes.Length>0) list.SelectedItem=0;
+            };
+            d.Add(search);
+        }
         bool entered = false;
         list.KeyDown += (_, k) =>
         {
@@ -614,10 +629,11 @@ internal sealed partial class ManagerScreen : IDisposable
                 app.RequestStop(d);
             }
         };
+        list.Accepting+=(_,e)=>{ e.Handled=true; entered=true; app.RequestStop(d); };
         d.Add(list);
         list.SetFocus();
         app.Run(d);
-        return entered || d.Result == 1 ? list.SelectedItem ?? -1 : -1;
+        return (entered || d.Result==1) && list.SelectedItem is int i && i>=0 && i<indexes.Length ? indexes[i] : -1;
     }
 
     private string? Input(string title, string initial = "")
@@ -805,7 +821,18 @@ internal sealed partial class ManagerScreen : IDisposable
 
     private void FamilyPolicy(string? selected)
     {
-        if (Input("Package family name", selected ?? "") is not { Length: > 0 } family) return;
+        if (selected==null) {
+            Run(new(ActionId.List,Section.Applications),reply=>{
+                if (reply.Data is not IReadOnlyList<ViewRow> rows) { Note("Registered families",reply.Message); return; }
+                string[] families=rows.Select(x=>x.Family).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase).Order().ToArray();
+                int choice=Choose("Package family",[..families,"Enter another PFN…"],0,true);
+                if (choice<0) return;
+                var picked=choice==families.Length ? Input("Package family name") : families[choice];
+                if (!string.IsNullOrWhiteSpace(picked)) FamilyPolicy(picked);
+            },false);
+            return;
+        }
+        var family=selected;
         int i = Choose("Device CSP · " + family, ["Read configured state", "Block automatic updates", "Allow automatic updates"]);
         if (i >= 0) Apply(new(i == 0 ? ActionId.PolicyRead : ActionId.SetPolicy,Section.Policies) { Name = "pfn", Family = family, Value = i == 0 ? null : i == 1 ? "block" : "allow" });
     }
@@ -908,9 +935,7 @@ internal sealed partial class ManagerScreen : IDisposable
             });
             Add("Edit selected policy", () =>
             {
-                if (Current?.Id == "pfn") FamilyPolicy(null);
-                else if (Current is {} row && Input(row.Title + " · " + row.Kind) is { Length: > 0 } v)
-                    Apply(new(ActionId.SetPolicy,section) { Name = row.Id, Value = v });
+                if (Current is {} row) EditPolicy(row);
             });
             Add("Device auto-update policy for a PFN", () => FamilyPolicy(null));
             Add("Policy change history", () => Apply(new(ActionId.PolicyHistory,section)));
@@ -925,8 +950,7 @@ internal sealed partial class ManagerScreen : IDisposable
         {
             Add("Edit selected setting", () =>
             {
-                if (Current is { } row && Input(row.Title + " · " + row.Kind, row.State)is { } v)
-                    Apply(new(ActionId.SetSetting, section) { Name = row.Id, Value = v });
+                if (Current is {} row) EditSetting(row);
             });
 
         }
@@ -939,8 +963,7 @@ internal sealed partial class ManagerScreen : IDisposable
         });
         Add("Remove WUA source", () =>
         {
-            if (Input("Registered service GUID")is { Length: > 0 } v)
-                Apply(new(ActionId.RemoveSource) { Name = v });
+            SourceChoice("Remove a registered service",source,row=>Apply(new(ActionId.RemoveSource) { Name=row.Id }));
         });
         Add("Windows Update service", () =>
         {

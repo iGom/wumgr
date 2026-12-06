@@ -60,6 +60,9 @@ public sealed class Workspace
         finally { File.Delete(pending); }
     }
 
+    public string[] Languages()=>ReadConfig(Asset("translations.v1.json"),new Dictionary<string,Dictionary<string,string>>())
+        .Keys.Append("en").Append(Get("language")).Distinct(StringComparer.OrdinalIgnoreCase).Order().ToArray();
+
     public string Text(string key, string fallback) =>
         ReadConfig(Asset("translations.v1.json"),new Dictionary<string,Dictionary<string,string>>())
             .GetValueOrDefault(Get("language"))?.GetValueOrDefault(key) ?? fallback;

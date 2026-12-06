@@ -38,6 +38,7 @@ internal static class PolicyControls
                 "au" => "Automatic Windows Update", "wu-service" => "Windows Update service", "wsus" => "WSUS source",
                 "drivers" => "Driver updates", "block-ms" => "Microsoft update endpoints", "disable-au-services" => "Update orchestration services",
                 _ => "Windows Update settings page" };
+            var observed=new Dictionary<PolicyTarget,PolicyValue>();
             string state = "Choose a PFN";
             if (pair.Key != "pfn")
                 try
@@ -49,15 +50,17 @@ internal static class PolicyControls
                         if (s.Target.Provider == "SCM")
                         {
                             using var service = new System.ServiceProcess.ServiceController(s.Target.Path);
+                            observed[s.Target]=s.Target.Name=="StartType" ? PolicyValue.Number((int)service.StartType) : PolicyValue.Text(service.Status.ToString());
                             return s.Target.Path + "." + s.Target.Name + "=" + (s.Target.Name == "StartType" ? service.StartType.ToString() : service.Status.ToString());
                         }
                         value = s.Target.Provider == "DISM" ? ReservedStorage.Read() : NativePolicies.Projected(s.Target);
+                        observed[s.Target]=value;
                         return s.Target.Name + "=" + (value.Data ?? "unconfigured");
                     }));
                 }
                 catch (Exception e) { state = Error(e).Code + ": " + e.Message; }
             return new ViewRow(pair.Key,label,state,string.Join(" | ",pair.Value) + (pair.Key == "au" ? " | scheduled/DAY/HOUR" : ""),
-                pair.Key == "reserved-storage" ? "DISM" : pair.Key == "pfn" ? "Device CSP" : pair.Key is "wu-service" or "disable-au-services" ? "SCM" : "HKLM policy projection");
+                pair.Key == "reserved-storage" ? "DISM" : pair.Key == "pfn" ? "Device CSP" : pair.Key is "wu-service" or "disable-au-services" ? "SCM" : "HKLM policy projection") { PolicyEditor=PolicyEditor.Read(pair.Key,observed) };
         }).ToArray();
     }
 
