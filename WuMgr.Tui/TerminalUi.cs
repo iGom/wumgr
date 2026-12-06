@@ -80,12 +80,14 @@ internal sealed partial class ManagerScreen : IDisposable
     private readonly Dictionary<Section, IReadOnlyList<ViewRow>> pages = [];
     private readonly OfferSelection selected = new();
     private readonly OfferSelection appSelection = new();
+    private readonly OfferSelection appUpdateSelection = new();
     private readonly Dictionary<Section,OfferSelection> displaySelections = [];
     private OfferSelection ActiveSelection
     {
         get
         {
             if (HasRows) return selected;
+            if (section == Section.Applications && appPage.Action == ActionId.AppUpdates) return appUpdateSelection;
             if (section == Section.Applications && appPage.Action != ActionId.PackageStates) return appSelection;
             if (!displaySelections.TryGetValue(section,out var view)) displaySelections[section] = view = new(displayOnly:true);
             return view;
@@ -917,7 +919,7 @@ internal sealed partial class ManagerScreen : IDisposable
             Add("Verify a local package", () => LocalPackage(ActionId.VerifyPackage));
             Add("Deploy a verified local package", () => LocalPackage(ActionId.DeployPackage));
             Add("Selected application records", () => Note("Selection",
-                string.Join(Environment.NewLine, appSelection.Ids.Select(id => appSelection.Title(id) + "  " + id))));
+                string.Join(Environment.NewLine, ActiveSelection.Ids.Select(id => ActiveSelection.Title(id) + "  " + id))));
         }
         if (HasRows || section == Section.Applications)
         {

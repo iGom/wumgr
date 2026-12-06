@@ -27,11 +27,15 @@ internal static class CatalogTransportTests
         });
         using var client=new HttpClient(handler);
         var category=new CatalogClient(client,region,"OSArchitecture=AMD64;");
-        if ((await category.Category(Guid.Empty,CancellationToken.None)).Length!=15 || handler.Calls!=2) throw new Exception("Metadata query contract");
+        if ((await category.Category(Guid.NewGuid(),CancellationToken.None)).Length!=15 || handler.Calls!=2) throw new Exception("Metadata query contract");
         var forbidden=new Handler((_,_)=>Task.FromResult(new HttpResponseMessage(HttpStatusCode.Forbidden)));
         using var denied=new HttpClient(forbidden);
         try { await new CatalogClient(denied,region,"").Product("ABCDEFGHIJKL",CancellationToken.None);throw new Exception("403 was accepted"); }
         catch(HttpRequestException e) when(e.StatusCode==HttpStatusCode.Forbidden && forbidden.Calls==1) {}
+        var timeouts=new Handler((_,_)=>throw new TaskCanceledException("fixture timeout"));
+        using var stalled=new HttpClient(timeouts);
+        try { await new CatalogClient(stalled,region,"").Product("ABCDEFGHIJKL",CancellationToken.None); throw new Exception("Timeout was accepted"); }
+        catch(TimeoutException) when(timeouts.Calls==2) {}
         using var stop=new CancellationTokenSource();
         stop.Cancel();
         try { await category.Category(Guid.NewGuid(),stop.Token);throw new Exception("Cancellation ignored"); } catch(OperationCanceledException) {}
@@ -44,5 +48,20 @@ internal static class CatalogTransportTests
         var offline=await AppUpdates.Read(new(WuMgr.Core.Management.ActionId.AppUpdates) { Cached=true,Market="GB",Locale="en-GB" },
             Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString()),local,graph,[],CancellationToken.None,denied,"fixture");
         if (forbidden.Calls!=1 || offline.ExitCode!=5) throw new Exception("Offline lookup must report unavailable metadata without I/O to endpoints");
+        var mismatch=await AppUpdates.Read(new(WuMgr.Core.Management.ActionId.AppUpdates) { Cached=true,Market="GB",Locale="en-GB" },
+            Path.GetTempPath(),local,graph with { Sid="S-1-5-19" },[],CancellationToken.None,denied,"fixture");
+        if (mismatch.Code!="snapshot_context_mismatch") throw new Exception("Cross-account snapshot accepted");
+        var directory=Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString());
+        try {
+            const string product="ABCDEFGHIJKL";
+            string name=Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes("DisplayCatalog|"+product+"|GB|en-GB")))+".json";
+            var store=new AppSnapshotStore<MetadataObservation<DisplayProduct>>(directory,name,local.Sid);
+            store.Save(new("DisplayCatalog","US","en-US",now,new(product,"untrusted title",null,null,null,[])) { Selector=product },null);
+            var result=await AppUpdates.Read(new(WuMgr.Core.Management.ActionId.AppUpdates) { Cached=true,Market="GB",Locale="en-GB" },
+                directory,local,graph,[],CancellationToken.None,denied,"fixture");
+            if (result.ExitCode!=5 || result.Applications!.Issues.All(i=>!i.Message.Contains("Discarded")) ||
+                ((IReadOnlyList<WuMgr.Core.Management.ViewRow>)result.Data!).Any(row=>row.Title=="untrusted title") || forbidden.Calls!=1)
+                throw new Exception("Different-market evidence leaked into offline projection");
+        } finally { if (Directory.Exists(directory)) Directory.Delete(directory,true); }
     }
 }

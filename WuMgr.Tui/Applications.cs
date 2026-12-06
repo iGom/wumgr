@@ -57,7 +57,24 @@ internal sealed partial class ManagerScreen
 
     private void CatalogAction(ActionId action, bool force = false)
     {
-        string[] ids = appSelection.Count > 0 ? [..appSelection.Ids] : Current == null ? [] : [Current.Id];
+        var selection=ActiveSelection;
+        string[] ids=selection.Count>0 ? [..selection.Ids] : Current==null ? [] : [Current.Id];
+        var titles=new Dictionary<string,string>(StringComparer.Ordinal);
+        if (appPage.Action==ActionId.AppUpdates) {
+            var rows=pages.GetValueOrDefault(Section.Applications)?.ToDictionary(row=>row.Id,StringComparer.Ordinal);
+            foreach(var id in ids) {
+                var row=rows?.GetValueOrDefault(id);
+                if (row?.AppUpdate?.TargetFor(action,id) is not {} target) {
+                    Note("Application updates","The current observations do not identify a unique target for this action. Refresh the list or inspect the raw graph.");
+                    return;
+                }
+                titles[target]=row.Title;
+            }
+            ids=[..titles.Keys];
+        } else {
+            foreach(var id in ids) titles[id]=selection.Contains(id) ? selection.Title(id) : Current?.Title ?? id;
+        }
+        if (ids.Length==0) { Note("Applications","Select an application offer first."); return; }
         var options = new PayloadOptions { Force = force };
         if (action == ActionId.Export)
         {
@@ -73,8 +90,6 @@ internal sealed partial class ManagerScreen
         }
         bool eula = action is ActionId.Download or ActionId.Renew or ActionId.Install &&
             Choose("Required WUA licence terms", ["Do not accept new terms", "Accept terms for these revisions"]) == 1;
-        var titles = ids.Distinct(StringComparer.Ordinal).ToDictionary(id=>id,id=>appSelection.Contains(id)
-            ? appSelection.Title(id) : Current is {} row && row.Id == id ? row.Title : id,StringComparer.Ordinal);
         Apply(new(action,Section.Applications) { Ids = ids, SelectedTitles = titles, Payload = options, AcceptEula = eula });
     }
 

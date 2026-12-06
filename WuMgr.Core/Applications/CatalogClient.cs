@@ -91,6 +91,7 @@ internal sealed class CatalogClient(HttpClient http,CatalogRegion region,string 
     internal async Task<Fe3File[]> Category(Guid category,CancellationToken token)
     {
         var now=DateTime.UtcNow;
+        if (category==Guid.Empty) throw new ArgumentException("A nonempty WUA category ID is required.",nameof(category));
         var session=CatalogMetadata.Xml(await Soap("GetCookie",[E("oldCookie"),E("lastChange",now.AddYears(-2)),E("currentTime",now),E("protocolVersion","1.40")],token).ConfigureAwait(false));
         var cookie=CatalogMetadata.Named(session,"GetCookieResult").SingleOrDefault() ?? throw new InvalidDataException("FE3 cookie missing.");
         var encrypted=CatalogMetadata.Named(cookie,"EncryptedData").SingleOrDefault()?.Value;

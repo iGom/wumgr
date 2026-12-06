@@ -3,5 +3,5 @@ ui-navigation,"Overview / Windows Updates / Drivers / Applications / Installed /
 ui-table,"Windows Updates / Drivers / Applications / Installed / Hidden / History",mouse,"Click a checkbox and a row separately; check Ctrl toggle, ranges, headers, wheel, scrollbars, double-click details, select all and clear."
 ui-operations,"All sections / Jobs / Tools",mouse,"Reach operations, filters, grouping, results, copy, Jobs, cancel and close from the command bar and its menu."
 ui-settings,"Settings / Policies / sources",mouse,"Select a toggle, registered source, PFN, AU mode/day/hour and reserved storage; inspect the current state and proposed change. Cancel plans."
-ui-applications,"Applications / app update list / package dialogs",mouse,"Check for updates; inspect Main/Bundle, dependencies and exact IDs. Browse a file or folder, then cancel the operation."
+ui-applications,"Applications / app update list / package dialogs",mouse,"Check for updates; inspect Main/Bundle and dependencies. Compare the download leaf and install root in their plans, then cancel. Browse a file or folder and cancel."
 ui-keyboard,"All sections / modal dialogs",keyboard,"Tab and Shift+Tab, Esc, Space, F2, F3, Ctrl+F3, F5–F10 and Enter remain usable."

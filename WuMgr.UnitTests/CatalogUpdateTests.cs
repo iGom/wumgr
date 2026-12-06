@@ -23,13 +23,26 @@ internal static class CatalogUpdateTests
         RegisteredPackage local=new(before,"publisher","Main",[]);
         ViewRow? Join(Fe3File[] fs,DisplayProduct? p=null,DateTimeOffset? stamp=null,RegisteredPackage? pkg=null)=>
             AppUpdates.Project(graph,[root],[pkg??local],product,region,new("DisplayCatalog","GB","en-GB",now,p??display),
-                [new("FE3","GB","en-GB",stamp??now,fs)],now);
+                [new((p??display).Files[0].Category,new("FE3 SyncUpdates","GB","en-GB",stamp??now,fs))],now);
         var row=Join(files)!;
         static void Check(bool valid,string name) { if (!valid) throw new Exception(name); }
         Check(display.Files.Length==7 && files.Length==15 && files.Count(f=>sample.Nodes.Any(n=>n.Id==f.Revision))==3,"Observed product and exact joins");
         Check(row.State=="Pending" && row.AvailableVersion=="1.25.3131.0" && row.AppUpdate!.OfferedBundle=="3001.25.3131.0" &&
             row.AppUpdate.Leaves.Count(l=>l.Evidence=="exact WUA/FE3")==3 && row.Size==23807681,"Terminal bundle and main");
         var exact=files.Single(f=>f.Identity.Version==row.AppUpdate!.OfferedBundle);
+        string rootOffer=OfferKey.Format(new(ApplicationCatalog.Service,root.Id.UpdateId,root.Id.Revision,graph.Sid,graph.Plan.Scope));
+        Check(row.AppUpdate!.TargetFor(ActionId.Install,row.Id)==rootOffer && row.AppUpdate.TargetFor(ActionId.Download,row.Id)==row.Id &&
+            row.AppUpdate.TargetFor(ActionId.Install,rootOffer)==null,"Aggregate operations keep root and content identities separate");
+        var unrelated=root with { Id=new(Guid.NewGuid(),1) };
+        var crossRoot=display with { Files=display.Files.Select(f=>f with { Root=unrelated.Id.UpdateId }).ToArray() };
+        var response=new MetadataObservation<Fe3File[]>("FE3 SyncUpdates","GB","en-GB",now,files);
+        ViewRow? Cross(DisplayProduct dp,Guid category,CatalogNode first,CatalogNode other) =>
+            AppUpdates.Project(graph,[first,other],[local],product,region,new("DisplayCatalog","GB","en-GB",now,dp),
+                [new(category,response)],now);
+        Check(Cross(crossRoot,display.Files[0].Category,root,unrelated)!.AvailableVersion==null,"A separate root cannot lend its leaf");
+        Check(Cross(display,Guid.NewGuid(),root,unrelated)!.AvailableVersion==null,"FE3 category is part of the join");
+        var unknownRoot=root with { Metadata=root.Metadata with { Hidden=null } };
+        Check(Cross(display,display.Files[0].Category,unknownRoot,unrelated) is { State:"Unknown",AppUpdate.InstallOfferId:null },"Another root cannot grant applicability");
         Check(Join(files.Where(f=>f!=exact).ToArray())!.AvailableVersion==null,"Never promote a catalog maximum");
         Check(Join(files.Select(f=>f==exact ? f with { Revision=f.Revision with { Revision=9 } } : f).ToArray())!.State=="Unknown","Wrong revision");
         Check(Join([..files,exact with { Sha256="different" }])!.State=="Unknown","Conflicting exact payload");
