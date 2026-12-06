@@ -118,7 +118,11 @@ internal static class NativeCatalog
             }, false);
             return new(Read("Title", () => u.Title, ""), Read<string?>("DeploymentAction", () => u.DeploymentAction.ToString(), null),
                 Read<bool?>("IsInstalled", () => u.IsInstalled, null), Read<bool?>("IsDownloaded", () => u.IsDownloaded, null),
-                Read<bool?>("IsHidden", () => u.IsHidden, null), [.. categories], [.. contents]);
+                Read<bool?>("IsHidden", () => u.IsHidden, null), [.. categories], [.. contents]) {
+                    Description=Read<string?>("Description",()=>u.Description,null),
+                    MinDownloadSize=Read<decimal?>("MinDownloadSize",()=>u.MinDownloadSize,null),
+                    MaxDownloadSize=Read<decimal?>("MaxDownloadSize",()=>u.MaxDownloadSize,null)
+                };
         }
         IEnumerable<IUpdate> Children(IUpdate update)
         {

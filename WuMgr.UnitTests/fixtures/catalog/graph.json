@@ -1,0 +1,163 @@
+{
+  "roots": [
+    {
+      "updateId": "b54afe29-153f-4f56-ad26-2eaba93d1936",
+      "revision": 1
+    }
+  ],
+  "nodes": [
+    {
+      "id": {
+        "updateId": "307c7d7f-2b17-419f-8800-652c3703b014",
+        "revision": 1
+      },
+      "metadata": {
+        "title": "9NSTH9KHZDLQ-Microsoft.UI.Xaml.2.8",
+        "deployment": "daNone",
+        "installed": false,
+        "downloaded": false,
+        "hidden": false,
+        "categories": [],
+        "contents": []
+      }
+    },
+    {
+      "id": {
+        "updateId": "032c4ccb-e742-4016-b424-be1e43970121",
+        "revision": 1
+      },
+      "metadata": {
+        "title": "9NSTH9KHZDLQ-Microsoft.UI.Xaml.2.8",
+        "deployment": "daNone",
+        "installed": true,
+        "downloaded": false,
+        "hidden": false,
+        "categories": [],
+        "contents": []
+      }
+    },
+    {
+      "id": {
+        "updateId": "bedee18b-003e-4bcb-85e5-647a55030bcd",
+        "revision": 1
+      },
+      "metadata": {
+        "title": "9NSTH9KHZDLQ-Microsoft.UI.Xaml.2.8",
+        "deployment": "daNone",
+        "installed": false,
+        "downloaded": false,
+        "hidden": false,
+        "categories": [],
+        "contents": []
+      }
+    },
+    {
+      "id": {
+        "updateId": "b54afe29-153f-4f56-ad26-2eaba93d1936",
+        "revision": 1
+      },
+      "metadata": {
+        "title": "9N0DX20HK701-Microsoft.WindowsTerminal",
+        "deployment": "daInstallation",
+        "installed": false,
+        "downloaded": false,
+        "hidden": false,
+        "categories": [
+          {
+            "id": "b5105a40-6423-4c74-9c74-49610e83bc05",
+            "name": "9N0DX20HK701-Microsoft.WindowsTerminal",
+            "type": "Application"
+          },
+          {
+            "id": "cd5ffd1e-e932-4e3a-bf74-18bf0b1bbd83",
+            "name": "Updates",
+            "type": "UpdateClassification"
+          }
+        ],
+        "contents": []
+      }
+    },
+    {
+      "id": {
+        "updateId": "98fd6692-eaba-4cf1-bdff-9b6a394c0ff8",
+        "revision": 1
+      },
+      "metadata": {
+        "title": "9N0DX20HK701-Microsoft.WindowsTerminal",
+        "deployment": "daNone",
+        "installed": false,
+        "downloaded": false,
+        "hidden": false,
+        "categories": [],
+        "contents": []
+      }
+    },
+    {
+      "id": {
+        "updateId": "1a6481c7-ee9d-449c-8f60-c84a68af178c",
+        "revision": 1
+      },
+      "metadata": {
+        "title": "9N0DX20HK701-Microsoft.WindowsTerminal",
+        "deployment": "daNone",
+        "installed": false,
+        "downloaded": false,
+        "hidden": false,
+        "categories": [],
+        "contents": []
+      }
+    }
+  ],
+  "edges": [
+    {
+      "parent": {
+        "updateId": "307c7d7f-2b17-419f-8800-652c3703b014",
+        "revision": 1
+      },
+      "child": {
+        "updateId": "032c4ccb-e742-4016-b424-be1e43970121",
+        "revision": 1
+      }
+    },
+    {
+      "parent": {
+        "updateId": "307c7d7f-2b17-419f-8800-652c3703b014",
+        "revision": 1
+      },
+      "child": {
+        "updateId": "bedee18b-003e-4bcb-85e5-647a55030bcd",
+        "revision": 1
+      }
+    },
+    {
+      "parent": {
+        "updateId": "b54afe29-153f-4f56-ad26-2eaba93d1936",
+        "revision": 1
+      },
+      "child": {
+        "updateId": "98fd6692-eaba-4cf1-bdff-9b6a394c0ff8",
+        "revision": 1
+      }
+    },
+    {
+      "parent": {
+        "updateId": "98fd6692-eaba-4cf1-bdff-9b6a394c0ff8",
+        "revision": 1
+      },
+      "child": {
+        "updateId": "1a6481c7-ee9d-449c-8f60-c84a68af178c",
+        "revision": 1
+      }
+    },
+    {
+      "parent": {
+        "updateId": "98fd6692-eaba-4cf1-bdff-9b6a394c0ff8",
+        "revision": 1
+      },
+      "child": {
+        "updateId": "307c7d7f-2b17-419f-8800-652c3703b014",
+        "revision": 1
+      }
+    }
+  ]
+}

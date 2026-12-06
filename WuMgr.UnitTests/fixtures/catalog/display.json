@@ -1,0 +1,253 @@
+{
+  "Product": {
+    "ProductId": "9N0DX20HK701",
+    "PreferredSkuId": "0010",
+    "ValidationData": {
+      "RevisionId": "2026-11-13T20:39:50.4987900Z||.||e859874f-60f8-4a7c-a739-7b58352f9176||1152921505702399801||Null||fullrelease"
+    },
+    "DisplaySkuAvailabilities": [
+      {
+        "Sku": {
+          "SkuId": "0010",
+          "Properties": {
+            "Packages": [
+              {
+                "PackageFullName": "Microsoft.WindowsTerminal_3001.12.10982.0_neutral_~_8wekyb3d8bbwe",
+                "PackageFamilyName": "Microsoft.WindowsTerminal_8wekyb3d8bbwe",
+                "HashAlgorithm": "SHA256",
+                "Hash": "6+EAfnXbo3Xu7q5NwGRtbMiKkx16K8TPObOasJV+f7w=",
+                "PackageFormat": "MsixBundle",
+                "Version": "844706457368002560",
+                "MaxDownloadSizeInBytes": 38691663,
+                "FulfillmentData": {
+                  "ProductId": "9N0DX20HK701",
+                  "WuBundleId": "b54afe29-153f-4f56-ad26-2eaba93d1936",
+                  "WuCategoryId": "b5105a40-6423-4c74-9c74-49610e83bc05",
+                  "PackageFamilyName": "Microsoft.WindowsTerminal_8wekyb3d8bbwe"
+                },
+                "PlatformDependencyXmlBlob": "{\"content.bundledPackages\":[\"Microsoft.WindowsTerminal_1.12.10982.0_x64__8wekyb3d8bbwe\",\"Microsoft.WindowsTerminal_1.12.10982.0_x86__8wekyb3d8bbwe\",\"Microsoft.WindowsTerminal_1.12.10982.0_arm64__8wekyb3d8bbwe\"]}"
+              },
+              {
+                "PackageFullName": "Microsoft.WindowsTerminal_3001.23.20211.0_neutral_~_8wekyb3d8bbwe",
+                "PackageFamilyName": "Microsoft.WindowsTerminal_8wekyb3d8bbwe",
+                "HashAlgorithm": "SHA256",
+                "Hash": "OgGNk/aAS0CQJ6PA+FT82lgEoYa4vmv1zcAD+X87T0I=",
+                "PackageFormat": "MsixBundle",
+                "Version": "844706505217474560",
+                "MaxDownloadSizeInBytes": 21733480,
+                "FulfillmentData": {
+                  "ProductId": "9N0DX20HK701",
+                  "WuBundleId": "b54afe29-153f-4f56-ad26-2eaba93d1936",
+                  "WuCategoryId": "b5105a40-6423-4c74-9c74-49610e83bc05",
+                  "PackageFamilyName": "Microsoft.WindowsTerminal_8wekyb3d8bbwe"
+                },
+                "PlatformDependencyXmlBlob": "{\"content.bundledPackages\":[\"Microsoft.WindowsTerminal_1.23.20211.0_x64__8wekyb3d8bbwe\",\"Microsoft.WindowsTerminal_1.23.20211.0_x86__8wekyb3d8bbwe\",\"Microsoft.WindowsTerminal_1.23.20211.0_arm64__8wekyb3d8bbwe\"]}"
+              },
+              {
+                "PackageFullName": "Microsoft.WindowsTerminal_3001.24.10921.0_neutral_~_8wekyb3d8bbwe",
+                "PackageFamilyName": "Microsoft.WindowsTerminal_8wekyb3d8bbwe",
+                "HashAlgorithm": "SHA256",
+                "Hash": "uwmpz5exYjReDJtbAvKH/eKcqVsQkkiQ6B2ckOcb6WM=",
+                "PackageFormat": "MsixBundle",
+                "Version": "844706508903612416",
+                "MaxDownloadSizeInBytes": 22288434,
+                "FulfillmentData": {
+                  "ProductId": "9N0DX20HK701",
+                  "WuBundleId": "b54afe29-153f-4f56-ad26-2eaba93d1936",
+                  "WuCategoryId": "b5105a40-6423-4c74-9c74-49610e83bc05",
+                  "PackageFamilyName": "Microsoft.WindowsTerminal_8wekyb3d8bbwe"
+                },
+                "PlatformDependencyXmlBlob": "{\"content.bundledPackages\":[\"Microsoft.WindowsTerminal_1.24.10921.0_x64__8wekyb3d8bbwe\",\"Microsoft.WindowsTerminal_1.24.10921.0_x86__8wekyb3d8bbwe\",\"Microsoft.WindowsTerminal_1.24.10921.0_arm64__8wekyb3d8bbwe\"]}"
+              },
+              {
+                "PackageFullName": "Microsoft.WindowsTerminal_3001.24.11321.0_neutral_~_8wekyb3d8bbwe",
+                "PackageFamilyName": "Microsoft.WindowsTerminal_8wekyb3d8bbwe",
+                "HashAlgorithm": "SHA256",
+                "Hash": "Tw5JCpVQhnfKJTplMWAv5HM1fVeNGBXwIlTSKD4qsYU=",
+                "PackageFormat": "MsixBundle",
+                "Version": "844706508929826816",
+                "MaxDownloadSizeInBytes": 22298675,
+                "FulfillmentData": {
+                  "ProductId": "9N0DX20HK701",
+                  "WuBundleId": "b54afe29-153f-4f56-ad26-2eaba93d1936",
+                  "WuCategoryId": "b5105a40-6423-4c74-9c74-49610e83bc05",
+                  "PackageFamilyName": "Microsoft.WindowsTerminal_8wekyb3d8bbwe"
+                },
+                "PlatformDependencyXmlBlob": "{\"content.bundledPackages\":[\"Microsoft.WindowsTerminal_1.24.11321.0_x64__8wekyb3d8bbwe\",\"Microsoft.WindowsTerminal_1.24.11321.0_x86__8wekyb3d8bbwe\",\"Microsoft.WindowsTerminal_1.24.11321.0_arm64__8wekyb3d8bbwe\"]}"
+              },
+              {
+                "PackageFullName": "Microsoft.WindowsTerminal_3001.24.11911.0_neutral_~_8wekyb3d8bbwe",
+                "PackageFamilyName": "Microsoft.WindowsTerminal_8wekyb3d8bbwe",
+                "HashAlgorithm": "SHA256",
+                "Hash": "JgRSVWdprFOA/gct0VVJxtJ+ufvgCM/r6Oj986AkyJs=",
+                "PackageFormat": "MsixBundle",
+                "Version": "844706508968493056",
+                "MaxDownloadSizeInBytes": 22305047,
+                "FulfillmentData": {
+                  "ProductId": "9N0DX20HK701",
+                  "WuBundleId": "b54afe29-153f-4f56-ad26-2eaba93d1936",
+                  "WuCategoryId": "b5105a40-6423-4c74-9c74-49610e83bc05",
+                  "PackageFamilyName": "Microsoft.WindowsTerminal_8wekyb3d8bbwe"
+                },
+                "PlatformDependencyXmlBlob": "{\"content.bundledPackages\":[\"Microsoft.WindowsTerminal_1.24.11911.0_x64__8wekyb3d8bbwe\",\"Microsoft.WindowsTerminal_1.24.11911.0_x86__8wekyb3d8bbwe\",\"Microsoft.WindowsTerminal_1.24.11911.0_arm64__8wekyb3d8bbwe\"]}"
+              },
+              {
+                "PackageFullName": "Microsoft.WindowsTerminal_3001.24.12741.0_neutral_~_8wekyb3d8bbwe",
+                "PackageFamilyName": "Microsoft.WindowsTerminal_8wekyb3d8bbwe",
+                "HashAlgorithm": "SHA256",
+                "Hash": "f7Bqng/240gEhRNJGXZ/1J5WkIS5YwPBtUzCOFtjrAk=",
+                "PackageFormat": "MsixBundle",
+                "Version": "844706509022887936",
+                "MaxDownloadSizeInBytes": 22314574,
+                "FulfillmentData": {
+                  "ProductId": "9N0DX20HK701",
+                  "WuBundleId": "b54afe29-153f-4f56-ad26-2eaba93d1936",
+                  "WuCategoryId": "b5105a40-6423-4c74-9c74-49610e83bc05",
+                  "PackageFamilyName": "Microsoft.WindowsTerminal_8wekyb3d8bbwe"
+                },
+                "PlatformDependencyXmlBlob": "{\"content.bundledPackages\":[\"Microsoft.WindowsTerminal_1.24.12741.0_x64__8wekyb3d8bbwe\",\"Microsoft.WindowsTerminal_1.24.12741.0_x86__8wekyb3d8bbwe\",\"Microsoft.WindowsTerminal_1.24.12741.0_arm64__8wekyb3d8bbwe\"]}"
+              },
+              {
+                "PackageFullName": "Microsoft.WindowsTerminal_3001.25.3131.0_neutral_~_8wekyb3d8bbwe",
+                "PackageFamilyName": "Microsoft.WindowsTerminal_8wekyb3d8bbwe",
+                "HashAlgorithm": "SHA256",
+                "Hash": "njK6ObgZTmbjmBg79ivhjgX5Sc9B8a4WEN2WFOTbwgQ=",
+                "PackageFormat": "MsixBundle",
+                "Version": "844706512688054272",
+                "MaxDownloadSizeInBytes": 23807681,
+                "FulfillmentData": {
+                  "ProductId": "9N0DX20HK701",
+                  "WuBundleId": "b54afe29-153f-4f56-ad26-2eaba93d1936",
+                  "WuCategoryId": "b5105a40-6423-4c74-9c74-49610e83bc05",
+                  "PackageFamilyName": "Microsoft.WindowsTerminal_8wekyb3d8bbwe"
+                },
+                "PlatformDependencyXmlBlob": "{\"content.bundledPackages\":[\"Microsoft.WindowsTerminal_1.25.3131.0_x64__8wekyb3d8bbwe\",\"Microsoft.WindowsTerminal_1.25.3131.0_x86__8wekyb3d8bbwe\",\"Microsoft.WindowsTerminal_1.25.3131.0_arm64__8wekyb3d8bbwe\"]}"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "Sku": {
+          "SkuId": "0011",
+          "Properties": {
+            "Packages": [
+              {
+                "PackageFullName": "Microsoft.WindowsTerminal_3001.12.10982.0_neutral_~_8wekyb3d8bbwe",
+                "PackageFamilyName": "Microsoft.WindowsTerminal_8wekyb3d8bbwe",
+                "HashAlgorithm": "SHA256",
+                "Hash": "6+EAfnXbo3Xu7q5NwGRtbMiKkx16K8TPObOasJV+f7w=",
+                "PackageFormat": "MsixBundle",
+                "Version": "844706457368002560",
+                "MaxDownloadSizeInBytes": 38691663,
+                "FulfillmentData": {
+                  "ProductId": "9N0DX20HK701",
+                  "WuBundleId": "b54afe29-153f-4f56-ad26-2eaba93d1936",
+                  "WuCategoryId": "b5105a40-6423-4c74-9c74-49610e83bc05",
+                  "PackageFamilyName": "Microsoft.WindowsTerminal_8wekyb3d8bbwe"
+                },
+                "PlatformDependencyXmlBlob": "{\"content.bundledPackages\":[\"Microsoft.WindowsTerminal_1.12.10982.0_x64__8wekyb3d8bbwe\",\"Microsoft.WindowsTerminal_1.12.10982.0_x86__8wekyb3d8bbwe\",\"Microsoft.WindowsTerminal_1.12.10982.0_arm64__8wekyb3d8bbwe\"]}"
+              },
+              {
+                "PackageFullName": "Microsoft.WindowsTerminal_3001.23.20211.0_neutral_~_8wekyb3d8bbwe",
+                "PackageFamilyName": "Microsoft.WindowsTerminal_8wekyb3d8bbwe",
+                "HashAlgorithm": "SHA256",
+                "Hash": "OgGNk/aAS0CQJ6PA+FT82lgEoYa4vmv1zcAD+X87T0I=",
+                "PackageFormat": "MsixBundle",
+                "Version": "844706505217474560",
+                "MaxDownloadSizeInBytes": 21733480,
+                "FulfillmentData": {
+                  "ProductId": "9N0DX20HK701",
+                  "WuBundleId": "b54afe29-153f-4f56-ad26-2eaba93d1936",
+                  "WuCategoryId": "b5105a40-6423-4c74-9c74-49610e83bc05",
+                  "PackageFamilyName": "Microsoft.WindowsTerminal_8wekyb3d8bbwe"
+                },
+                "PlatformDependencyXmlBlob": "{\"content.bundledPackages\":[\"Microsoft.WindowsTerminal_1.23.20211.0_x64__8wekyb3d8bbwe\",\"Microsoft.WindowsTerminal_1.23.20211.0_x86__8wekyb3d8bbwe\",\"Microsoft.WindowsTerminal_1.23.20211.0_arm64__8wekyb3d8bbwe\"]}"
+              },
+              {
+                "PackageFullName": "Microsoft.WindowsTerminal_3001.24.10921.0_neutral_~_8wekyb3d8bbwe",
+                "PackageFamilyName": "Microsoft.WindowsTerminal_8wekyb3d8bbwe",
+                "HashAlgorithm": "SHA256",
+                "Hash": "uwmpz5exYjReDJtbAvKH/eKcqVsQkkiQ6B2ckOcb6WM=",
+                "PackageFormat": "MsixBundle",
+                "Version": "844706508903612416",
+                "MaxDownloadSizeInBytes": 22288434,
+                "FulfillmentData": {
+                  "ProductId": "9N0DX20HK701",
+                  "WuBundleId": "b54afe29-153f-4f56-ad26-2eaba93d1936",
+                  "WuCategoryId": "b5105a40-6423-4c74-9c74-49610e83bc05",
+                  "PackageFamilyName": "Microsoft.WindowsTerminal_8wekyb3d8bbwe"
+                },
+                "PlatformDependencyXmlBlob": "{\"content.bundledPackages\":[\"Microsoft.WindowsTerminal_1.24.10921.0_x64__8wekyb3d8bbwe\",\"Microsoft.WindowsTerminal_1.24.10921.0_x86__8wekyb3d8bbwe\",\"Microsoft.WindowsTerminal_1.24.10921.0_arm64__8wekyb3d8bbwe\"]}"
+              },
+              {
+                "PackageFullName": "Microsoft.WindowsTerminal_3001.24.11321.0_neutral_~_8wekyb3d8bbwe",
+                "PackageFamilyName": "Microsoft.WindowsTerminal_8wekyb3d8bbwe",
+                "HashAlgorithm": "SHA256",
+                "Hash": "Tw5JCpVQhnfKJTplMWAv5HM1fVeNGBXwIlTSKD4qsYU=",
+                "PackageFormat": "MsixBundle",
+                "Version": "844706508929826816",
+                "MaxDownloadSizeInBytes": 22298675,
+                "FulfillmentData": {
+                  "ProductId": "9N0DX20HK701",
+                  "WuBundleId": "b54afe29-153f-4f56-ad26-2eaba93d1936",
+                  "WuCategoryId": "b5105a40-6423-4c74-9c74-49610e83bc05",
+                  "PackageFamilyName": "Microsoft.WindowsTerminal_8wekyb3d8bbwe"
+                },
+                "PlatformDependencyXmlBlob": "{\"content.bundledPackages\":[\"Microsoft.WindowsTerminal_1.24.11321.0_x64__8wekyb3d8bbwe\",\"Microsoft.WindowsTerminal_1.24.11321.0_x86__8wekyb3d8bbwe\",\"Microsoft.WindowsTerminal_1.24.11321.0_arm64__8wekyb3d8bbwe\"]}"
+              },
+              {
+                "PackageFullName": "Microsoft.WindowsTerminal_3001.24.11911.0_neutral_~_8wekyb3d8bbwe",
+                "PackageFamilyName": "Microsoft.WindowsTerminal_8wekyb3d8bbwe",
+                "HashAlgorithm": "SHA256",
+                "Hash": "JgRSVWdprFOA/gct0VVJxtJ+ufvgCM/r6Oj986AkyJs=",
+                "PackageFormat": "MsixBundle",
+                "Version": "844706508968493056",
+                "MaxDownloadSizeInBytes": 22305047,
+                "FulfillmentData": {
+                  "ProductId": "9N0DX20HK701",
+                  "WuBundleId": "b54afe29-153f-4f56-ad26-2eaba93d1936",
+                  "WuCategoryId": "b5105a40-6423-4c74-9c74-49610e83bc05",
+                  "PackageFamilyName": "Microsoft.WindowsTerminal_8wekyb3d8bbwe"
+                },
+                "PlatformDependencyXmlBlob": "{\"content.bundledPackages\":[\"Microsoft.WindowsTerminal_1.24.11911.0_x64__8wekyb3d8bbwe\",\"Microsoft.WindowsTerminal_1.24.11911.0_x86__8wekyb3d8bbwe\",\"Microsoft.WindowsTerminal_1.24.11911.0_arm64__8wekyb3d8bbwe\"]}"
+              },
+              {
+                "PackageFullName": "Microsoft.WindowsTerminal_3001.24.12741.0_neutral_~_8wekyb3d8bbwe",
+                "PackageFamilyName": "Microsoft.WindowsTerminal_8wekyb3d8bbwe",
+                "HashAlgorithm": "SHA256",
+                "Hash": "f7Bqng/240gEhRNJGXZ/1J5WkIS5YwPBtUzCOFtjrAk=",
+                "PackageFormat": "MsixBundle",
+                "Version": "844706509022887936",
+                "MaxDownloadSizeInBytes": 22314574,
+                "FulfillmentData": {
+                  "ProductId": "9N0DX20HK701",
+                  "WuBundleId": "b54afe29-153f-4f56-ad26-2eaba93d1936",
+                  "WuCategoryId": "b5105a40-6423-4c74-9c74-49610e83bc05",
+                  "PackageFamilyName": "Microsoft.WindowsTerminal_8wekyb3d8bbwe"
+                },
+                "PlatformDependencyXmlBlob": "{\"content.bundledPackages\":[\"Microsoft.WindowsTerminal_1.24.12741.0_x64__8wekyb3d8bbwe\",\"Microsoft.WindowsTerminal_1.24.12741.0_x86__8wekyb3d8bbwe\",\"Microsoft.WindowsTerminal_1.24.12741.0_arm64__8wekyb3d8bbwe\"]}"
+              },
+              {
+                "PackageFullName": "Microsoft.WindowsTerminal_3001.25.3131.0_neutral_~_8wekyb3d8bbwe",
+                "PackageFamilyName": "Microsoft.WindowsTerminal_8wekyb3d8bbwe",
+                "HashAlgorithm": "SHA256",
+                "Hash": "njK6ObgZTmbjmBg79ivhjgX5Sc9B8a4WEN2WFOTbwgQ=",
+                "PackageFormat": "MsixBundle",
+                "Version": "844706512688054272",
+                "MaxDownloadSizeInBytes": 23807681,
+                "FulfillmentData": {
+                  "ProductId": "9N0DX20HK701",
+                  "WuBundleId": "b54afe29-153f-4f56-ad26-2eaba93d1936",
+                  "WuCategoryId": "b5105a40-6423-4c74-9c74-49610e83bc05",
+                  "PackageFamilyName": "Microsoft.WindowsTerminal_8wekyb3d8bbwe"
+                },
+                "PlatformDependencyXmlBlob": "{\"content.bundledPackages\":[\"Microsoft.WindowsTerminal_1.25.3131.0_x64__8wekyb3d8bbwe\",\"Microsoft.WindowsTerminal_1.25.3131.0_x86__8wekyb3d8bbwe\",\"Microsoft.WindowsTerminal_1.25.3131.0_arm64__8wekyb3d8bbwe\"]}"
+              }
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

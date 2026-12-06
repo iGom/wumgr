@@ -1,0 +1,128 @@
+<SyncUpdatesResult>
+  <NewUpdates>
+    <UpdateInfo>
+      <ID>336312647</ID>
+      <Xml>&lt;UpdateIdentity UpdateID="9ecb536a-a815-453a-8d7e-76a57793d821" RevisionNumber="1"/&gt;&lt;SecuredFragment/&gt;</Xml>
+    </UpdateInfo>
+    <UpdateInfo>
+      <ID>336312641</ID>
+      <Xml>&lt;UpdateIdentity UpdateID="1a6481c7-ee9d-449c-8f60-c84a68af178c" RevisionNumber="1"/&gt;&lt;SecuredFragment/&gt;</Xml>
+    </UpdateInfo>
+    <UpdateInfo>
+      <ID>336312642</ID>
+      <Xml>&lt;UpdateIdentity UpdateID="31f91fbd-a176-40ed-b249-5ffda3f34029" RevisionNumber="1"/&gt;&lt;SecuredFragment/&gt;</Xml>
+    </UpdateInfo>
+    <UpdateInfo>
+      <ID>336312645</ID>
+      <Xml>&lt;UpdateIdentity UpdateID="9f9e41eb-bdbd-480c-aaa7-c0b4ea462d93" RevisionNumber="1"/&gt;&lt;SecuredFragment/&gt;</Xml>
+    </UpdateInfo>
+    <UpdateInfo>
+      <ID>336312643</ID>
+      <Xml>&lt;UpdateIdentity UpdateID="504de826-3d5b-484b-a790-b857134f8da0" RevisionNumber="1"/&gt;&lt;SecuredFragment/&gt;</Xml>
+    </UpdateInfo>
+    <UpdateInfo>
+      <ID>336312644</ID>
+      <Xml>&lt;UpdateIdentity UpdateID="5c6db407-c83b-4a15-b78a-a305a3de4ac4" RevisionNumber="1"/&gt;&lt;SecuredFragment/&gt;</Xml>
+    </UpdateInfo>
+    <UpdateInfo>
+      <ID>336312640</ID>
+      <Xml>&lt;UpdateIdentity UpdateID="16f438c7-bbde-4739-abbd-a661a5090eea" RevisionNumber="1"/&gt;&lt;SecuredFragment/&gt;</Xml>
+    </UpdateInfo>
+    <UpdateInfo>
+      <ID>329859483</ID>
+      <Xml>&lt;UpdateIdentity UpdateID="a827f9b0-8a1d-4103-9f12-dd4bb0092406" RevisionNumber="1"/&gt;&lt;SecuredFragment/&gt;</Xml>
+    </UpdateInfo>
+    <UpdateInfo>
+      <ID>329859480</ID>
+      <Xml>&lt;UpdateIdentity UpdateID="01079f99-220c-469f-b3c1-1ad322d9ed27" RevisionNumber="1"/&gt;&lt;SecuredFragment/&gt;</Xml>
+    </UpdateInfo>
+    <UpdateInfo>
+      <ID>329859482</ID>
+      <Xml>&lt;UpdateIdentity UpdateID="2c531aff-277e-49fe-b304-50efb9fa3131" RevisionNumber="1"/&gt;&lt;SecuredFragment/&gt;</Xml>
+    </UpdateInfo>
+    <UpdateInfo>
+      <ID>329859481</ID>
+      <Xml>&lt;UpdateIdentity UpdateID="09078d0e-7744-4209-bb75-404e59699805" RevisionNumber="1"/&gt;&lt;SecuredFragment/&gt;</Xml>
+    </UpdateInfo>
+    <UpdateInfo>
+      <ID>329885306</ID>
+      <Xml>&lt;UpdateIdentity UpdateID="8f79e61f-473e-4c44-971b-3e884d03397f" RevisionNumber="1"/&gt;&lt;SecuredFragment/&gt;</Xml>
+    </UpdateInfo>
+    <UpdateInfo>
+      <ID>329885304</ID>
+      <Xml>&lt;UpdateIdentity UpdateID="82e2d7cc-33c8-41f3-870b-8e4d4641b460" RevisionNumber="1"/&gt;&lt;SecuredFragment/&gt;</Xml>
+    </UpdateInfo>
+    <UpdateInfo>
+      <ID>329885302</ID>
+      <Xml>&lt;UpdateIdentity UpdateID="032c4ccb-e742-4016-b424-be1e43970121" RevisionNumber="1"/&gt;&lt;SecuredFragment/&gt;</Xml>
+    </UpdateInfo>
+    <UpdateInfo>
+      <ID>329885308</ID>
+      <Xml>&lt;UpdateIdentity UpdateID="bedee18b-003e-4bcb-85e5-647a55030bcd" RevisionNumber="1"/&gt;&lt;SecuredFragment/&gt;</Xml>
+    </UpdateInfo>
+  </NewUpdates>
+  <ExtendedUpdateInfo>
+    <Updates>
+      <Update>
+        <ID>336312647</ID>
+        <Xml>&lt;ExtendedProperties IsAppxFramework="false"/&gt;&lt;AppxPackageInstallData MainPackage="true"/&gt;&lt;Files&gt;&lt;File InstallerSpecificIdentifier="Microsoft.WindowsTerminal_3001.12.10982.0_neutral_~_8wekyb3d8bbwe" Size="38691663"&gt;&lt;AdditionalDigest Algorithm="SHA256"&gt;6+EAfnXbo3Xu7q5NwGRtbMiKkx16K8TPObOasJV+f7w=&lt;/AdditionalDigest&gt;&lt;/File&gt;&lt;File FileName="BlockMap"/&gt;&lt;/Files&gt;</Xml>
+      </Update>
+      <Update>
+        <ID>336312641</ID>
+        <Xml>&lt;ExtendedProperties IsAppxFramework="false"/&gt;&lt;AppxPackageInstallData MainPackage="true"/&gt;&lt;Files&gt;&lt;File InstallerSpecificIdentifier="Microsoft.WindowsTerminal_3001.25.3131.0_neutral_~_8wekyb3d8bbwe" Size="23807681"&gt;&lt;AdditionalDigest Algorithm="SHA256"&gt;njK6ObgZTmbjmBg79ivhjgX5Sc9B8a4WEN2WFOTbwgQ=&lt;/AdditionalDigest&gt;&lt;/File&gt;&lt;File FileName="BlockMap"/&gt;&lt;/Files&gt;</Xml>
+      </Update>
+      <Update>
+        <ID>336312642</ID>
+        <Xml>&lt;ExtendedProperties IsAppxFramework="false"/&gt;&lt;AppxPackageInstallData MainPackage="true"/&gt;&lt;Files&gt;&lt;File InstallerSpecificIdentifier="Microsoft.WindowsTerminal_3001.24.12741.0_neutral_~_8wekyb3d8bbwe" Size="22314574"&gt;&lt;AdditionalDigest Algorithm="SHA256"&gt;f7Bqng/240gEhRNJGXZ/1J5WkIS5YwPBtUzCOFtjrAk=&lt;/AdditionalDigest&gt;&lt;/File&gt;&lt;File FileName="BlockMap"/&gt;&lt;/Files&gt;</Xml>
+      </Update>
+      <Update>
+        <ID>336312645</ID>
+        <Xml>&lt;ExtendedProperties IsAppxFramework="false"/&gt;&lt;AppxPackageInstallData MainPackage="true"/&gt;&lt;Files&gt;&lt;File InstallerSpecificIdentifier="Microsoft.WindowsTerminal_3001.24.11911.0_neutral_~_8wekyb3d8bbwe" Size="22305047"&gt;&lt;AdditionalDigest Algorithm="SHA256"&gt;JgRSVWdprFOA/gct0VVJxtJ+ufvgCM/r6Oj986AkyJs=&lt;/AdditionalDigest&gt;&lt;/File&gt;&lt;File FileName="BlockMap"/&gt;&lt;/Files&gt;</Xml>
+      </Update>
+      <Update>
+        <ID>336312643</ID>
+        <Xml>&lt;ExtendedProperties IsAppxFramework="false"/&gt;&lt;AppxPackageInstallData MainPackage="true"/&gt;&lt;Files&gt;&lt;File InstallerSpecificIdentifier="Microsoft.WindowsTerminal_3001.24.11321.0_neutral_~_8wekyb3d8bbwe" Size="22298675"&gt;&lt;AdditionalDigest Algorithm="SHA256"&gt;Tw5JCpVQhnfKJTplMWAv5HM1fVeNGBXwIlTSKD4qsYU=&lt;/AdditionalDigest&gt;&lt;/File&gt;&lt;File FileName="BlockMap"/&gt;&lt;/Files&gt;</Xml>
+      </Update>
+      <Update>
+        <ID>336312644</ID>
+        <Xml>&lt;ExtendedProperties IsAppxFramework="false"/&gt;&lt;AppxPackageInstallData MainPackage="true"/&gt;&lt;Files&gt;&lt;File InstallerSpecificIdentifier="Microsoft.WindowsTerminal_3001.24.10921.0_neutral_~_8wekyb3d8bbwe" Size="22288434"&gt;&lt;AdditionalDigest Algorithm="SHA256"&gt;uwmpz5exYjReDJtbAvKH/eKcqVsQkkiQ6B2ckOcb6WM=&lt;/AdditionalDigest&gt;&lt;/File&gt;&lt;File FileName="BlockMap"/&gt;&lt;/Files&gt;</Xml>
+      </Update>
+      <Update>
+        <ID>336312640</ID>
+        <Xml>&lt;ExtendedProperties IsAppxFramework="false"/&gt;&lt;AppxPackageInstallData MainPackage="true"/&gt;&lt;Files&gt;&lt;File InstallerSpecificIdentifier="Microsoft.WindowsTerminal_3001.23.20211.0_neutral_~_8wekyb3d8bbwe" Size="21733480"&gt;&lt;AdditionalDigest Algorithm="SHA256"&gt;OgGNk/aAS0CQJ6PA+FT82lgEoYa4vmv1zcAD+X87T0I=&lt;/AdditionalDigest&gt;&lt;/File&gt;&lt;File FileName="BlockMap"/&gt;&lt;/Files&gt;</Xml>
+      </Update>
+      <Update>
+        <ID>329859483</ID>
+        <Xml>&lt;ExtendedProperties IsAppxFramework="true"/&gt;&lt;AppxPackageInstallData MainPackage="false"/&gt;&lt;Files&gt;&lt;File InstallerSpecificIdentifier="Microsoft.VCLibs.140.00.UWPDesktop_14.0.33728.0_arm64__8wekyb3d8bbwe" Size="11161325"&gt;&lt;AdditionalDigest Algorithm="SHA256"&gt;gxEY8vXKyOKShOTswjv0I2Q2zMLqSnwiXElG+M/SndM=&lt;/AdditionalDigest&gt;&lt;/File&gt;&lt;File FileName="BlockMap"/&gt;&lt;/Files&gt;</Xml>
+      </Update>
+      <Update>
+        <ID>329859480</ID>
+        <Xml>&lt;ExtendedProperties IsAppxFramework="true"/&gt;&lt;AppxPackageInstallData MainPackage="false"/&gt;&lt;Files&gt;&lt;File InstallerSpecificIdentifier="Microsoft.VCLibs.140.00.UWPDesktop_14.0.33728.0_x64__8wekyb3d8bbwe" Size="6757465"&gt;&lt;AdditionalDigest Algorithm="SHA256"&gt;B3o9Gl0GIr0wBNyoX14ZLW6Y7Hm4PUqgZ2Z1nqbAnD0=&lt;/AdditionalDigest&gt;&lt;/File&gt;&lt;File FileName="BlockMap"/&gt;&lt;/Files&gt;</Xml>
+      </Update>
+      <Update>
+        <ID>329859482</ID>
+        <Xml>&lt;ExtendedProperties IsAppxFramework="true"/&gt;&lt;AppxPackageInstallData MainPackage="false"/&gt;&lt;Files&gt;&lt;File InstallerSpecificIdentifier="Microsoft.VCLibs.140.00.UWPDesktop_14.0.33728.0_arm__8wekyb3d8bbwe" Size="6451648"&gt;&lt;AdditionalDigest Algorithm="SHA256"&gt;3z2Hkmodl4C3p24UXD6uF/WOgl/XqcGyAXYIkp2g2G8=&lt;/AdditionalDigest&gt;&lt;/File&gt;&lt;File FileName="BlockMap"/&gt;&lt;/Files&gt;</Xml>
+      </Update>
+      <Update>
+        <ID>329859481</ID>
+        <Xml>&lt;ExtendedProperties IsAppxFramework="true"/&gt;&lt;AppxPackageInstallData MainPackage="false"/&gt;&lt;Files&gt;&lt;File InstallerSpecificIdentifier="Microsoft.VCLibs.140.00.UWPDesktop_14.0.33728.0_x86__8wekyb3d8bbwe" Size="6050794"&gt;&lt;AdditionalDigest Algorithm="SHA256"&gt;WWxxdcCw+iftKSpE9GgfaHcgp3404Ae/bEA9GUDkYAU=&lt;/AdditionalDigest&gt;&lt;/File&gt;&lt;File FileName="BlockMap"/&gt;&lt;/Files&gt;</Xml>
+      </Update>
+      <Update>
+        <ID>329885306</ID>
+        <Xml>&lt;ExtendedProperties IsAppxFramework="true"/&gt;&lt;AppxPackageInstallData MainPackage="false"/&gt;&lt;Files&gt;&lt;File InstallerSpecificIdentifier="Microsoft.UI.Xaml.2.8_8.2501.31001.0_arm64__8wekyb3d8bbwe" Size="5051909"&gt;&lt;AdditionalDigest Algorithm="SHA256"&gt;s2SyIInRzp/3BpHc6+ddFPgYF/3NPDEqpLe2dmlCw1g=&lt;/AdditionalDigest&gt;&lt;/File&gt;&lt;File FileName="BlockMap"/&gt;&lt;/Files&gt;</Xml>
+      </Update>
+      <Update>
+        <ID>329885304</ID>
+        <Xml>&lt;ExtendedProperties IsAppxFramework="true"/&gt;&lt;AppxPackageInstallData MainPackage="false"/&gt;&lt;Files&gt;&lt;File InstallerSpecificIdentifier="Microsoft.UI.Xaml.2.8_8.2501.31001.0_arm__8wekyb3d8bbwe" Size="4996044"&gt;&lt;AdditionalDigest Algorithm="SHA256"&gt;6QVJpTACyG91A3zOKeiaiGzlep96yPPv5RvAjmuPRpQ=&lt;/AdditionalDigest&gt;&lt;/File&gt;&lt;File FileName="BlockMap"/&gt;&lt;/Files&gt;</Xml>
+      </Update>
+      <Update>
+        <ID>329885302</ID>
+        <Xml>&lt;ExtendedProperties IsAppxFramework="true"/&gt;&lt;AppxPackageInstallData MainPackage="false"/&gt;&lt;Files&gt;&lt;File InstallerSpecificIdentifier="Microsoft.UI.Xaml.2.8_8.2501.31001.0_x64__8wekyb3d8bbwe" Size="4932370"&gt;&lt;AdditionalDigest Algorithm="SHA256"&gt;Lnwjl9lfQV/5fibjpj1SvkwuS+P4hVF+UiuOlON7T+I=&lt;/AdditionalDigest&gt;&lt;/File&gt;&lt;File FileName="BlockMap"/&gt;&lt;/Files&gt;</Xml>
+      </Update>
+      <Update>
+        <ID>329885308</ID>
+        <Xml>&lt;ExtendedProperties IsAppxFramework="true"/&gt;&lt;AppxPackageInstallData MainPackage="false"/&gt;&lt;Files&gt;&lt;File InstallerSpecificIdentifier="Microsoft.UI.Xaml.2.8_8.2501.31001.0_x86__8wekyb3d8bbwe" Size="4624500"&gt;&lt;AdditionalDigest Algorithm="SHA256"&gt;NDd+vgyzgPV1Tyu8wTv/H9+gLYzIPMjiN+Y12bi1FOc=&lt;/AdditionalDigest&gt;&lt;/File&gt;&lt;File FileName="BlockMap"/&gt;&lt;/Files&gt;</Xml>
+      </Update>
+    </Updates>
+  </ExtendedUpdateInfo>
+</SyncUpdatesResult>

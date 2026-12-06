@@ -16,7 +16,12 @@ public sealed record ContentResource(string Host, string Resource, string Kind, 
     public string? PathFingerprint { get; init; }
 }
 public sealed record OfferMetadata(string Title, string? Deployment, bool? Installed, bool? Downloaded, bool? Hidden,
-    AppCategory[] Categories, ContentResource[] Contents);
+    AppCategory[] Categories, ContentResource[] Contents)
+{
+    public string? Description { get; init; }
+    public decimal? MinDownloadSize { get; init; }
+    public decimal? MaxDownloadSize { get; init; }
+}
 public sealed record CatalogNode(RevisionId Id, OfferMetadata Metadata);
 public sealed record BundleEdge(RevisionId Parent, RevisionId Child);
 public sealed record DcatGraph(string Sid, DateTimeOffset ObservedAt, DcatPlan Plan, RevisionId[] Roots,
