@@ -1,5 +1,9 @@
 # WuMgr · zgodność i procedury weryfikacji
 
+## Odbiór zmian po r6
+
+FIX-10, FIX-07/17, interakcje myszy, CBS/DISM i apps updates wymagają odbioru właściciela na nowych binariach. Dla Xbox Identity Provider dodatkowa próba referencyjna potwierdza zwykły download bez force i dwie metadane zasobów po transferze. Częściowy brak mapowania frameworków oraz wcześniejsze błędne argumenty pozostają w dowodach. [Pomiary Xbox](validation/stage-10/remediation/owner-xboxidentity-20261206.md) · [Nowe próby](build/stage-10/RETEST.md)
+
 ## Delta r6 · Enterprise N/NTFS i LTSC/ReFS
 
 Na 26300.10075 właściciel odebrał FIX-01, FIX-13 i FIX-18. Niezależne odczyty i pomiary CBS/DISM oraz DisplayCatalog/FE3 na Enterprise N mają status REFERENCE PASS. Próby nowych ścieżek WuMgr wymagają oddzielnej walidacji. Stage 10 OPEN. 10-effect OWNER HOLD. [Dowody i granice odbioru](validation/stage-10/remediation/owner-20261206-r6.md)

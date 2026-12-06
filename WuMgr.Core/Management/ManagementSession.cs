@@ -133,6 +133,7 @@ public sealed class ManagementSession : IAsyncDisposable
         if (problem != null)
             return problem;
         if (PayloadCommands.Handles(r)) return PayloadCommands.Plan(r);
+        if (r.Action==ActionId.AppUpdates) return Reply.Ok(new { provider="WUA/DCAT + PackageManager",localOnly=r.Local || r.Cached,readsCatalog=!r.WithoutCatalog,region=CatalogRegion.Resolve(r.Market,r.Locale),transfersPayloads=false,installs=false },"Plan");
         if (r.Section == Section.Applications)
         {
             if (r.Action == ActionId.PackageStates) return Reply.Ok(new { view = r.PackageView, targetUser = r.TargetUser, readsPackageManager = true }, "Plan");

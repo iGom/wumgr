@@ -2,10 +2,11 @@
 [CmdletBinding()]
 param(
     [ValidateSet('Plan','Contracts','History','Sources','Cab','NativeSettings','Scheduler','Interactive','PolicyFault','R1','Transfer','Renew',
-        'Export','Archive','Install','Classic','ManualClassic','Uninstall','Deploy','Dependency','Resolution','Failure','Observe','StorageRead','ExportAccess','InstallerPaths','CatalogCompare','PowerRoles','HostInput','Notice')][string]$Phase='Plan',
+        'Export','Archive','Install','Classic','ManualClassic','Uninstall','Deploy','Dependency','Resolution','Failure','Observe','StorageRead','ExportAccess','InstallerPaths','CatalogCompare','PowerRoles','HostInput','Notice','CatalogUpdates','Interaction','CbsAfter')][string]$Phase='Plan',
     [ValidateSet('First','Warm','Disabled')][string]$NoticeCase='First',[string]$Workspace,[string]$SourceId,[string]$Cab,[string]$OfferId,[string]$ArchiveDirectory,
     [string]$Package,[string[]]$Dependency=@(),[ValidateSet('disk','network','service','stall')][string]$Failure='network',
     [string]$Family='Microsoft.GamingServices_8wekyb3d8bbwe',[string]$ControlFamily,
+    [string]$CbsIdentity,[string]$CatalogFamily,[string]$Reference,[string]$Market='GB',[string]$Locale='en-GB',
     [ValidateSet('A','B','A2')][string]$Window='A',[ValidateSet('Before','After')][string]$Capture='Before',
     [datetimeoffset]$Since=[datetimeoffset]::UtcNow.AddHours(-2),
     [ValidateRange(30,14400)][int]$TimeoutSeconds=900,[switch]$Apply,[switch]$AcceptEula,[switch]$ObserveNotice,[ValidateSet('on','off')][string]$Notify='on',[guid]$RecoverJournal
@@ -13,16 +14,16 @@ param(
 $ErrorActionPreference='Stop'
 $kit=$PSScriptRoot
 $m=Get-Content -LiteralPath (Join-Path $kit 'build.json') -Raw | ConvertFrom-Json -AsHashtable
-if ($m.stage -ne 10 -or $m.validationProfile -ne 'stage10-remediation-r5' -or $m.rid -ne 'win-x64') { throw 'Expected the Stage 10 win-x64 kit.' }
+if ($m.stage -ne 10 -or $m.validationProfile -ne 'stage10-remediation-r6' -or $m.rid -ne 'win-x64') { throw 'Expected the Stage 10 win-x64 kit.' }
 # The owner script and the collector share this manifest. Bind executable, script and fixture identities before use.
 foreach ($f in 'app/wumgr.exe','app/wumgr.dll','app/WuMgr.Core.dll','app/WuMgr.Tui.dll','diagnostics/WuMgr.Tests.exe',
-    'diagnostics/WuMgr.Tests.dll','diagnostics/layout.json','scenarios.json','supplemental.json','owner-r4.csv','owner-r5.md','owner-fix13-wpn.md','DefenderEvidence.ps1','Test-DefenderEvidence.ps1','CatalogComparison.ps1','app/wumgr-jobs.exe','Invoke-Validation.ps1','Owner-Scenarios.ps1') {
+    'diagnostics/WuMgr.Tests.dll','diagnostics/layout.json','scenarios.json','supplemental.json','owner-r4.csv','owner-r5.md','owner-fix13-wpn.md','DefenderEvidence.ps1','Test-DefenderEvidence.ps1','CatalogComparison.ps1','app/wumgr-jobs.exe','Invoke-Validation.ps1','Owner-Scenarios.ps1','Owner-Delta.ps1','interaction.csv','owner-20261206-r6.md','owner-xboxidentity-20261206.md') {
     if ((Get-FileHash -LiteralPath (Join-Path $kit $f)).Hash -ne $m.files[$f]) { throw "Kit identity mismatch: $f" }
 }
 $cases=@(Get-Content -LiteralPath (Join-Path $kit 'scenarios.json') -Raw | ConvertFrom-Json -AsHashtable)
 $cases+=@(Get-Content -Raw (Join-Path $kit 'supplemental.json') | ConvertFrom-Json | ForEach-Object { $_ })
-$focus=@('10-classic-install','10-classic-manual','fix07-host-input','10-effect','10-network','dcat-selector-diagnostic','fix09-storage-rollback','10-uninstall')
-$prerequisites=@{'fix07-host-input'='one foreground session in Windows Terminal Canary';'10-classic-install'='new eligible pending Defender revision, never rev 200';'10-classic-manual'='a separate newer eligible Defender revision';'10-effect'='continue the existing A/B/A2 kit and workspace';'10-network'='after A/B/A2 and rollback';'dcat-selector-diagnostic'='after A/B/A2 and rollback';'fix09-storage-rollback'='after Stage 10 validation, A/B/A2 and owner approval';'10-uninstall'='only when an eligible revision is available'}
+$focus=@('10-network','10-stall','fix07-host-input','fix17-host-input','10-uninstall','fix-cbs-after-restart','fix-dcat-installed-updates','ui-navigation','ui-table','ui-operations','ui-settings','ui-applications','ui-keyboard')
+$prerequisites=@{'10-network'='available DCAT content with a controlled provider network failure';'10-stall'='controlled lack of byte progress';'10-uninstall'='owner-selected installed CBS candidate';'fix-cbs-after-restart'='original removal receipt with reboot required';'fix-dcat-installed-updates'='current uncached WUA leaf and independent metadata reference';'fix07-host-input'='foreground Windows Terminal / Canary or conhost';'fix17-host-input'='same foreground session'}
 . (Join-Path $kit 'DefenderEvidence.ps1')
 . (Join-Path $kit 'CatalogComparison.ps1')
 $stamp=(Get-Date -Format 'yyyyMMdd-HHmmss-fff')+'-'+[guid]::NewGuid().ToString('N').Substring(0,6)
@@ -116,6 +117,7 @@ try {
     Success $ctx
     $envInfo.role=$ctx.context.role
     Assert ($ctx.context.actorSid -eq $sid) 'Token SID mismatch.'
+    . (Join-Path $kit 'Owner-Delta.ps1')
     . (Join-Path $kit 'Owner-Scenarios.ps1')
     Invoke-OwnerPhase
 } finally {

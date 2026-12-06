@@ -47,9 +47,10 @@ try {
     if ($Stage -eq 10) {
         Copy-Item (Join-Path $stageFolder 'scenarios.json'),(Join-Path $stageFolder 'MATRIX.md') $kit
         Copy-Item (Join-Path $stageFolder 'RETEST.md'),(Join-Path $stageFolder 'supplemental.json') $kit
+        Copy-Item (Join-Path $stageFolder 'Owner-Delta.ps1'),(Join-Path $stageFolder 'interaction.csv') $kit
         Copy-Item (Join-Path $stageFolder 'defender-history.fixture.json') $kit
         $ownerReports=Join-Path $root 'validation/stage-10/remediation'
-        foreach ($report in 'owner-r4.csv','owner-r5.md','owner-fix13-wpn.md') {
+        foreach ($report in 'owner-r4.csv','owner-r5.md','owner-fix13-wpn.md','owner-20261206-r6.md','owner-xboxidentity-20261206.md') {
             Copy-Item (Join-Path $ownerReports $report) $kit
         }
         & (Join-Path $stageFolder 'Test-DefenderEvidence.ps1') | Tee-Object -FilePath (Join-Path $logs 'defender-predicates.txt') | Write-Host

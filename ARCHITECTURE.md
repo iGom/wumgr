@@ -1,5 +1,13 @@
 # WuMgr · architektura docelowa
 
+## Stage 10 · decyzje właściciela z 6 grudnia
+
+Core obsługuje usuwanie aktualizacji systemowych przez DismApi.dll w obrazie online. Tożsamość CBS, nadrzędny manifest MUM, bieżący stan i typ pakietu służą do planu. Stos serwisowania podejmuje ostateczną decyzję. WUA pozostaje źródłem stosowalności, historii oraz pobierania i instalowania. Historyczna flaga IsUninstallable jest metadanym WUA. Powiązanie przez sam numer KB wymaga jawnego wyboru dokładnego pakietu.
+
+W apps updates PackageManager dostarcza lokalne rejestracje. WUA wskazuje stosowalność w kontekście i graf rewizji. Publiczny DisplayCatalog wiąże produkt z PFN i kategorią, a FE3 GetCookie/SyncUpdates z dokładną rewizją pliku. Usługi katalogowe mają kontrakt eksperymentalny. W skanie nie pobiera się plików ani signed URLs. Osobny transfer CDN wymagałby dokładnego mapowania, kontroli transportu i pełnej weryfikacji artefaktu. W tej wersji dostępne są jawne operacje WUA i CopyFromCache. Referencyjny Sluice (MIT) analizowano dla protokołu. Klient jest częścią WuMgr.Core. [Sluice, analizowana rewizja](https://github.com/MCMR-JIM/Sluice/tree/f1705f1eae3c2a61c5402cd008f743b5b51d53f2) · [DismRemovePackage](https://learn.microsoft.com/windows-hardware/manufacture/desktop/dism/dismremovepackage-function?view=windows-11)
+
+Monitor WUA używa dwóch niezależnych terminów i mierzy postęp w bajtach. Jego GUID jest identyfikatorem korelacji WuMgr. Kod HRESULT, lokalny timeout i sposób zakończenia zadania mają odrębne pola. TUI korzysta z protokołu ANSI w Windows Terminal z pseudokonsolą oraz z wejścia Win32 w klasycznym hoście. Plan i zabezpieczenia operacji są wspólne z CLI.
+
 ## Obowiązujące formaty workspace · Stage 10 r3
 
 Program bez jawnego workspace używa `%LOCALAPPDATA%\WuMgr`. Opcja `--workspace` i zmienna `WUMGR_WORKSPACE` wskazują inny katalog. Właściciel zatwierdził wycofanie importerów INI, wspólnej migracji cache i dawnych aliasów CLI. Pomiar starego mechanizmu w r7 pozostaje dowodem historycznym. Aktualny cache WUA to `Updates/Accounts/<SID>/inventory.v1.json`.

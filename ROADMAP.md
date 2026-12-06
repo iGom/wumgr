@@ -1,5 +1,9 @@
 # WuMgr · plan migracji
 
+## Stage 10 · pakiet po odbiorze r6
+
+Kod obejmuje termin bez postępu/całkowity i cleanup dla natywnych downloadów, zmianę obsługi wejścia WT/conhost, interakcje myszą, typowane polityki, usuwanie exact CBS oraz zbiorczy widok aplikacji. Odbiór Windows ma status PENDING_MANUAL_VALIDATION. Pełna archiwizacja z CDN pozostaje osobnym otwartym pomiarem po odmowach CopyFromCache. 10-effect ma OWNER HOLD. [Próby](build/stage-10/RETEST.md)
+
 ## Aktualizacja zakresu Stage 10 · 6 grudnia
 
 Odbiór FIX-01/13/18 zakończony. Dalsza implementacja obejmuje FIX-10, FIX-07/17, interakcję myszą we wszystkich widokach, typowane ustawienia, usuwanie aktualizacji systemowych przez DismApi i wersje aplikacji z dokładnego połączenia WUA, DisplayCatalog i FE3. Stage 10 OPEN. 10-effect OWNER HOLD. [Dowody i granice odbioru](validation/stage-10/remediation/owner-20261206-r6.md)

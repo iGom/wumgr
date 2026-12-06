@@ -370,7 +370,7 @@
     "build": "manual.json#environment.windowsBuild",
     "context": "administrator",
     "volume": "manual.json#environment.systemVolume; destination and package volume recorded where applicable",
-    "expected": "Selected uninstallable exact revision removed; independently confirm clean native result plus matching uninstall history or WUA installed-state transition.",
+    "expected": "Selected exact CBS servicing package removed through DismApi; independent CBS state read before, after and after restart when required.",
     "status": "PENDING_MANUAL_VALIDATION",
     "actual": null,
     "evidence": "manual.json and raw/<probe>.* or observations.csv with owner evidence"

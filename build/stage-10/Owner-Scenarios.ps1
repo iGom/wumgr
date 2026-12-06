@@ -646,6 +646,9 @@ function Invoke-OwnerPhase {
             }
         }
         'Notice' { Measure-Notice }
+        'CatalogUpdates' { Measure-CatalogUpdates }
+        'Interaction' { Measure-Interaction }
+        'CbsAfter' { Measure-CbsRestart }
         'HostInput' { Measure-HostInput }
         'Scheduler' { Schedule-Probe }
         'PolicyFault' { if (!$Apply -or $envInfo.role -notin 'ElevatedAdministrator','SYSTEM') { Write-Host 'PolicyFault requires -Apply and administrator.' } else { Policy-Faults } }
@@ -656,20 +659,20 @@ function Invoke-OwnerPhase {
             Probe '10-uninstall' {
                 $catalog=Wu 'cbs-inventory' @('cbs','list')
                 Success $catalog
-                if (!$Package) { Pending 'Choose an exact candidate from raw/cbs-inventory.stdout.json and supply -Package.' }
-                $exact=@($catalog.data | Where-Object { $_.identity -ceq $Package -and $_.eligibility -eq 'candidate' })
+                if (!$CbsIdentity) { Pending 'Choose an exact candidate from raw/cbs-inventory.stdout.json and supply -CbsIdentity.' }
+                $exact=@($catalog.data | Where-Object { $_.identity -ceq $CbsIdentity -and $_.eligibility -eq 'candidate' })
                 if ($exact.Count -ne 1) { Pending 'No matching installed removal candidate in current CBS.' }
-                $before=Get-WindowsPackage -Online -PackageName $Package -ErrorAction Stop
+                $before=Get-WindowsPackage -Online -PackageName $CbsIdentity -ErrorAction Stop
                 Evidence 'cbs-reference-before' ($before | Select-Object PackageName,PackageState,ReleaseType)
                 Assert ([string]$before.PackageState -eq 'Installed') 'Independent package state differs.'
-                $plan=Wu 'cbs-plan' @('cbs','remove',$Package,'--dry-run')
+                $plan=Wu 'cbs-plan' @('cbs','remove',$CbsIdentity,'--dry-run')
                 Success $plan
-                Assert ($plan.data.before.identity -ceq $Package) 'Plan identity mismatch.'
+                Assert ($plan.data.before.identity -ceq $CbsIdentity) 'Plan identity mismatch.'
                 Confirm-Apply
-                $r=Wu 'cbs-remove' @('cbs','remove',$Package,'--yes')
+                $r=Wu 'cbs-remove' @('cbs','remove',$CbsIdentity,'--yes')
                 Success $r
                 $all=Get-WindowsPackage -Online -ErrorAction Stop
-                $after=@($all | Where-Object PackageName -ceq $Package)
+                $after=@($all | Where-Object PackageName -ceq $CbsIdentity)
                 Evidence 'cbs-reference-after' @($after | Select-Object PackageName,PackageState)
                 if ($r.rebootRequired) { Pending 'Servicing accepted and requires reboot. Record a read-only post-restart CBS inventory and independent reference.' }
                 Assert (!$after.Count -or [string]$after[0].PackageState -in 'NotPresent','Removed','Superseded') 'Target still active.'

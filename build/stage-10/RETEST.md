@@ -1,10 +1,10 @@
-# Stage 10 · próby po wynikach r5
+# Stage 10 · zbiorczy odbiór po r6
 
-Na głównym LTSC/ReFS 26300.10075 właściciel uzyskał **38 PASS, 2 FAIL, 2 PENDING**. Osobny retest konfiguracji natywnej ma wynik 9/9. W pakiecie `owner-r4.csv` przypisuje historyczne pomiary do właściwych binariów. Każdy nowy pomiar ma własny source w `build.json`. Próby Windows poniżej mają status `PENDING_MANUAL_VALIDATION`.
+Pakiet obejmuje zmiany od odebranych źródeł 3ea4810. FIX-01, FIX-13 i FIX-18 są zamknięte. Wcześniejsze próby Reserved Storage i CatalogCompare mają odpowiednio 7/7 i 8/8 PASS. Historyczne 38 PASS, 2 FAIL i 2 PENDING na 42 pozycje pozostają w macierzy. Aktualne próby poniżej mają status `PENDING_MANUAL_VALIDATION`. Eksperyment polityk `10-effect` ma status **OWNER HOLD**.
 
 ## Przygotowanie
 
-Po pobraniu i rozpakowaniu zewnętrznego artefaktu Windows x64 uruchom w PowerShell 7.7:
+Rozpakuj zewnętrzny artefakt Actions do nowego katalogu i otwórz tam PowerShell 7.7. Wprowadź poniższe polecenia.
 
 ~~~powershell
 $zip = Get-Item .\WuMgr-Stage10-remediation-win-x64.zip
@@ -13,33 +13,42 @@ if ((Get-FileHash $zip.FullName).Hash -ne $expected) { throw 'SHA-256 pakietu' }
 $kit = Join-Path $env:LOCALAPPDATA ('WuMgr Stage10 ' + [guid]::NewGuid().ToString('N'))
 Expand-Archive -LiteralPath $zip.FullName -DestinationPath $kit
 Set-Location $kit
+$wu = Join-Path $kit 'app\wumgr.exe'
+$workspace = Join-Path $kit 'observations'
 (Get-Content .\build.json -Raw | ConvertFrom-Json).source
 .\Invoke-Validation.ps1 -Phase Plan
 ~~~
 
-**10-effect — OWNER HOLD.** Właściciel przerwał poprzedni eksperyment i potwierdził rollback.
+Każda faza zapisuje osobny `results-stage10-*`, plik manual.json z platformą i źródłem oraz archiwum dowodowe. Do przekazania wystarczy archiwum wyników. Wykorzystaj LTSC/ReFS i Enterprise N/NTFS według dostępności konkretnych ofert. Wynik dotyczy dokładnego konta, buildu, woluminu i hosta zapisanego w pomiarze.
 
-## FIX-07 · jedna sesja w Windows Terminal Canary
+| Faza | Kontekst i czynność | Warunek odbioru |
+|---|---|---|
+| HostInput | Zwykłe konto w Windows Terminal, w tym Canary, oraz conhost. Siedem krótkich okien Win32. Potem na Overview wykonaj F2, Esc, F3 dwa razy, Ctrl+F3, Esc, klik, Shift+klik i Ctrl+Shift+klik różnych pozycji. F10 kończy sesję. | Dwa przeciwne kierunki tego samego sortu i jeden wybór kolumny. Dla myszy osobny wynik na podstawie śladu i widocznej zmiany zakresu. |
+| Interaction | To samo konto. Przed startem otwórz interaction.csv z macierzą czynności. W każdej sekcji wykonaj zaznaczone akcje, także po zmniejszeniu okna. Plany polityk zamykaj przez Cancel. | Wskaż wynik i krótką obserwację dla każdej pozycji. Menu poleceń pozostaje dostępne w wąskim oknie. |
+| CatalogUpdates | Bieżące konto i obecnie dostępna niepobrana oferta. Przekaż PFN i własny mały JSON niezależnego probe zawierający MatchedPackages z UpdateId, Revision, Identity, Size, Sha256 oraz MainPackages. | Jedna pozycja rodziny, dokładny liść, architektura i wersja Main zgodne z niezależnym pomiarem. Po samym skanie liść nadal jest bez cache. Brak oferty oznacza odroczenie. |
+| Failure / stall | Wskaż bieżący pełny identyfikator liścia DCAT i zapewnij kontrolowany brak postępu w oknie właściciela. Limit bez przyrostu bajtów 45 s, całkowity 120 s, oczekiwanie na wygaszenie zadania 20 s. | Log zawiera lokalną przyczynę, pojedynczy RequestAbort, EndDownload i stan CleanUp. Niezależny odczyt ustawień działa. Watchdog skryptu daje osobny FAIL. |
+| Failure / network | Ta sama komenda z -Failure network służy do odrębnej obserwacji natywnej pary HRESULT, jeśli dostawca zwróci ją przed limitem. | Historyczna para 0x80240022 / 0x80D03805 ma własne kryterium. Bez odtwarzania poprzedniego 54-minutowego oczekiwania. |
+| Uninstall | ElevatedAdministrator, pakiet wybrany spośród bieżących kandydatów CBS. Pierwszeństwo ma dokładna tożsamość z cbs list. | Niezależny odczyt Get-WindowsPackage przed i po, HRESULT i wymóg restartu. CBS może odmówić wybranego pakietu. |
+| CbsAfter | Po wymaganym restarcie, oryginalny plik z poprzedniej fazy i ta sama tożsamość. | Odczyt WuMgr i niezależna enumeracja potwierdzają końcowy stan. Zapisane są też wersje tej samej rodziny. |
 
-W PowerShell uruchom `./Invoke-Validation.ps1 -Phase HostInput` i podaj wersję Canary z okna **About**. Użyj konsoli na pierwszym planie i zwykłego konta. Przez trzy sześciusekundowe okna naciśnij raz klawisz wskazany w bieżącym komunikacie: F2, F3, Ctrl+F3. Zaczekaj na otwarcie właściwego ekranu WuMgr Overview w nowym workspace. Na tabeli użyj kolejno F2, Esc, dwukrotnie F3, następnie Ctrl+F3. Zamknij selektor przez Esc, jeżeli się pojawił. F10 kończy sesję. Potwierdź wykonanie gestów w skrypcie. Do analizy wystarczy wygenerowany ZIP wyników.
+~~~powershell
+.\Invoke-Validation.ps1 -Phase HostInput
+.\Invoke-Validation.ps1 -Phase Interaction
+& $wu apps updates --market GB --locale en-GB --workspace $workspace --json
+# $pfn, $reference i $id pochodzą z aktualnej obserwacji właściciela
+.\Invoke-Validation.ps1 -Phase CatalogUpdates -CatalogFamily $pfn -Reference $reference -Workspace $workspace
+.\Invoke-Validation.ps1 -Phase Failure -Failure stall -OfferId $id -Apply -TimeoutSeconds 240
+.\Invoke-Validation.ps1 -Phase Failure -Failure network -OfferId $id -Apply -TimeoutSeconds 240
+& $wu cbs list --json
+& $wu cbs show $identity --json
+& $wu cbs remove $identity --dry-run --json
+.\Invoke-Validation.ps1 -Phase Uninstall -CbsIdentity $identity -Apply
+# $receipt wskazuje raw\cbs-remove.stdout.json z oryginalnego katalogu wyników
+.\Invoke-Validation.ps1 -Phase CbsAfter -CbsIdentity $identity -Reference $receipt
+~~~
 
-| Dowód | Interpretacja |
-|---|---|
-| `raw/host-input.jsonl` · console-vk / console-vt | Odrębna próba klawiszy w tym samym terminalu. Skrypt zapisuje rozpoznane rekordy F2/F3 albo nazwy dozwolonych sekwencji VT. Sekwencja CSI 1;5R może również oznaczać raport pozycji kursora. Okno i gest właściciela pomagają w interpretacji. |
-| driver-key, app-key i manager-table / manager-main / manager-modal | Pokazują, które warstwy zobaczyły klawisz w drugiej próbie. Modalne okno może opóźnić dostarczenie kolejnego callbacku obserwatora. Analizuj obecność zdarzeń i aktywny widok. |
-| f3-rendered i sort-chooser w `raw/host-input-summary.json` oraz śladzie | Dwa przeciwne kierunki dla tego samego pola i jedno otwarcie selektora potwierdzają wykonanie poleceń. F2 jest kontrolą. Brak klawisza w jednym z pomiarów pozostaje obserwacją na tej granicy. |
+Lista aplikacji korzysta z jawnego rynku i języka. `apps updates --cached` czyta migawki. `--local` używa lokalnych metadanych WUA i cache katalogów, `--no-catalog` pomija DisplayCatalog i FE3. Szczegóły zawierają dokładne rewizje zależności, źródło, terminy pomiaru, wersję Main i Bundle. Opis wydania dotyczy preferowanego SKU. Błąd dostawcy, konflikt i utrata świeżości pozostają widoczne w wyniku. Pobieranie pakietu, odnowienie URL i CopyFromCache są oddzielnymi operacjami.
 
-W r5 F3 i Ctrl+F3 działały w conhost. Gesty z Shift w Canary pozostają osobną obserwacją FIX-17. FIX-01, FIX-13 i FIX-18 są odebrane. Historyczne próby Warm i Disabled korzystają z workspace utworzonego przez First, dostępnego przez `(Get-ItemProperty 'HKCU:\Software\Classes\wumgr-jobs').Workspace`. Scheduler korzysta z osobnego pustego workspace.
+Terminalowe obserwacje warm/disabled w zamkniętym FIX-13 korzystały z workspace First zapisanego w `(Get-ItemProperty 'HKCU:\Software\Classes\wumgr-jobs').Workspace`. Scheduler korzystał z osobnego pustego workspace.
 
-## Po oknach A/B/A2 i przywróceniu ustawień
-
-- **10-network**. W kontrolowanym scenariuszu braku sieci użyj niezależnego liścia z lokalnych metadanych, który wymaga transferu. Uruchom `.\Invoke-Validation.ps1 -Phase Failure -Failure network -OfferId $id -Apply`. Porównaj `0x80240022` całej operacji i `0x80D03805` pozycji z `network_error`. Kolejna komenda powinna działać. Przywróć połączenie. Inna awaria ma własny wynik.
-- **Diagnostyka DCAT**. Na koncie faktycznego właściciela wcześniej zmierzonego niezależnego liścia uruchom `.\Invoke-Validation.ps1 -Phase CatalogCompare -OfferId $id -TimeoutSeconds 1800`. Podaj pięcioczęściowy ID z zakresem CurrentUserOnly. Osiem komórek kontroluje online/local, dokładny selektor i supersedence. `raw/selector-cells.json` zachowuje plan, surowe korzenie, rewizje, krawędzie, dopasowania i flagi cache. Skrypt wykonuje wyszukiwania bez pobierania pakietów. Różnica między dwoma odczytami pozostaje obserwacją do analizy.
-- **Reserved Storage**. Odrębna, warunkowa próba po właściwej walidacji Stage 10 i decyzji właściciela. Zachowaj niezależny odczyt DISM i początkową wartość. W podniesionym kontekście wykonaj `policies plan reserved-storage enabled --json` dla uprzednio potwierdzonego `disabled`, potem `policies apply reserved-storage enabled --yes --json`. Zachowaj journal, readback WuMgr oraz `DISM.exe /English /Online /Get-ReservedStorageState`. Wykonaj `policies restore ID --dry-run --json`, `policies restore ID --yes --json` i oba końcowe odczyty. Odmowa ma własną fazę i rzeczywisty HRESULT.
-- **10-uninstall**. Odbiór CBS/DISM obejmuje dokładny, wybrany przez właściciela pakiet i niezależny odczyt stanu po operacji i ewentualnym restarcie.
-
-Pełne polecenia dla historycznych scenariuszy i format dowodów pozostają w [MANUAL.md](MANUAL.md).
-
-## Checkpoint CI — 06.12.2026
-
-Build po częściowym handoffie Enterprise N: FIX-18 (`29b8456`), FIX-01 (`68f2a8f`) i FIX-13 (`553976b`). Uruchomienie CI na życzenie właściciela; nie oznacza zakończenia Stage 10 ani zaliczenia testów natywnych. FIX-10, FIX-07/FIX-17 pozostają do dalszych prac; `10-effect` pozostaje OWNER HOLD.
+[Macierz interakcji](interaction.csv) · [Odbiór r6](owner-20261206-r6.md) · [Referencja Xbox Identity](owner-xboxidentity-20261206.md)

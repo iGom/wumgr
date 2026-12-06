@@ -44,6 +44,8 @@ Otwarte FAIL: 10-network i 10-notice. PENDING_MANUAL_VALIDATION: 10-uninstall (W
 
 ### Checkpointy poprawek r7/r3
 
+- FIX-10/07/17/TUI/CBS/DCAT · przygotowano jeden zestaw r6 z HostInput, Interaction, CatalogUpdates, Failure/stall, Uninstall i CbsAfter oraz macierzą czynności. Sprawdzono lokalnie strukturę fixture, pola źródłowe i podział scenariuszy. Weryfikację kompilacji, testów, manifestu, CRC i PE wykonuje CI. Następny checkpoint zapisze jego rzeczywisty wynik.
+
 - FIX-DCAT · dodano osobny pomiar Xbox Identity Provider. Pięć dokładnych rewizji wśród 21 rekordów FE3, Main 12.130.2510.6003 → oferta 12.130.16001.0. Dwa wcześniejsze exit 2 i późniejszy PASS zwykłego pobrania są opisane oddzielnie. Fixture zachowują krawędzie, nieznaną widoczność i wyższe numery 2017.x z katalogu. Nowy backend nadal oczekuje na własny odbiór.
 
 - FIX-TUI · wspólny pasek i menu poleceń udostępniają sekcje, operacje, zaznaczanie, filtr, szczegóły, odświeżenie, anulowanie i wyjście. Dialogi polityk korzystają z wyborów i aktualnych wartości modelu Core, AU ma odrębny wybór dnia i godziny, źródła/PFN mają selektory, a pliki i katalogi natywne okno terminalowe. Plan nadal przechodzi przez dotychczasowe potwierdzenie i kontrolę uprawnień. Odbiór myszy i klawiatury w każdym hoście PENDING_MANUAL_VALIDATION.

@@ -1,5 +1,9 @@
 # Macierz regresji Stage 10
 
+## Delta po r6
+
+Macierz bazowa ma 42 historyczne przypadki. Nowe przypadki mają osobne ID w supplemental.json, a rzeczywiste source, build, konto, wolumin i dowód zapisuje manual.json. [Macierz akcji TUI w obu hostach](interaction.csv) · [Kryteria CBS, FE3, timeoutu i hostów](RETEST.md)
+
 W r5 właściciel potwierdził instalację WUA KB2267602 rev 200. Regresja kolektora i osobny pomiar F3 w Canary mają osobne wpisy. FIX-17 i WPN zachowują zmierzone wyniki. Dowody, źródło binariów oraz środowisko opisuje [raport właściciela r5](../../validation/stage-10/remediation/owner-r5.md).
 
 | ID | Źródło, kontekst, wolumin | Oczekiwane i rzeczywiste | Dowód |

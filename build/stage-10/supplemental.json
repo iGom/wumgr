@@ -122,5 +122,53 @@
     "phase": "HostInput",
     "expected": "Mouse reach at host/driver/table and owner-visible replace and additive ranges.",
     "status": "PENDING_MANUAL_VALIDATION"
+  },
+  {
+    "id": "fix-cbs-after-restart",
+    "phase": "CbsAfter",
+    "expected": "Independent target state after a later boot",
+    "status": "PENDING_MANUAL_VALIDATION"
+  },
+  {
+    "id": "fix-dcat-installed-updates",
+    "phase": "CatalogUpdates",
+    "expected": "Independent current-user exact payload and main version before transfer",
+    "status": "PENDING_MANUAL_VALIDATION"
+  },
+  {
+    "id": "ui-navigation",
+    "phase": "Interaction",
+    "expected": "Visit each section; repeat after resizing to a narrow terminal using Menu and Sections.",
+    "status": "PENDING_MANUAL_VALIDATION"
+  },
+  {
+    "id": "ui-table",
+    "phase": "Interaction",
+    "expected": "Click a checkbox and a row separately; check Ctrl toggle, ranges, headers, wheel, scrollbars, double-click details, select all and clear.",
+    "status": "PENDING_MANUAL_VALIDATION"
+  },
+  {
+    "id": "ui-operations",
+    "phase": "Interaction",
+    "expected": "Reach operations, filters, grouping, results, copy, Jobs, cancel and close from the command bar and its menu.",
+    "status": "PENDING_MANUAL_VALIDATION"
+  },
+  {
+    "id": "ui-settings",
+    "phase": "Interaction",
+    "expected": "Select a toggle, registered source, PFN, AU mode/day/hour and reserved storage; inspect the current state and proposed change. Cancel plans.",
+    "status": "PENDING_MANUAL_VALIDATION"
+  },
+  {
+    "id": "ui-applications",
+    "phase": "Interaction",
+    "expected": "Check for updates; inspect Main/Bundle, dependencies and exact IDs. Browse a file or folder, then cancel the operation.",
+    "status": "PENDING_MANUAL_VALIDATION"
+  },
+  {
+    "id": "ui-keyboard",
+    "phase": "Interaction",
+    "expected": "Tab and Shift+Tab, Esc, Space, F2, F3, Ctrl+F3, F5–F10 and Enter remain usable.",
+    "status": "PENDING_MANUAL_VALIDATION"
   }
 ]
