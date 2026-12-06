@@ -89,3 +89,20 @@ function Wait-DefenderEvents($target,$before,[datetimeoffset]$from,[datetimeoffs
     [ordered]@{state=$state;operationStart=$from;operationEnd=$ended;diagnosticEventCutoff=$cutoff;
         visibilityDeadline=$deadline;attempts=$attempts.ToArray();records=@($records.Values)}
 }
+
+function Measure-DefenderHistory($rows,$identity,[datetimeoffset]$from,[datetimeoffset]$to) {
+    $exact=@($rows | Where-Object {
+        $_.updateId -eq $identity[1] -and $null -ne $_.revision -and $_.revision -eq [int]$identity[2] -and
+        $_.client -ceq 'WuMgr' -and $_.action -ceq 'Installation' -and
+        $null -ne $_.resultCode -and $_.resultCode -eq 2 -and $null -ne $_.hResult -and $_.hResult -eq 0 -and
+        $null -ne $_.at -and ([datetimeoffset]$_.at) -ge $from.AddSeconds(-1) -and ([datetimeoffset]$_.at) -le $to
+    })
+    $state='no_matching_entry'
+    if ($exact.Count -eq 1) {
+        $entry=$exact[0]
+        $state=if ($entry.serviceRead -in 'invalid','read_error') { $entry.serviceRead }
+            elseif ($null -eq $entry.service -or $entry.service -ceq '') { 'not_reported' }
+            elseif ($entry.service -eq $identity[0]) { 'matched' } else { 'conflict' }
+    } elseif ($exact.Count -gt 1) { $state='ambiguous' }
+    [ordered]@{matched=$state -in 'matched','not_reported';serviceEvidence=$state;exactEntries=$exact.Count}
+}

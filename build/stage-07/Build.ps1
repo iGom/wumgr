@@ -47,6 +47,7 @@ try {
     if ($Stage -eq 10) {
         Copy-Item (Join-Path $stageFolder 'scenarios.json'),(Join-Path $stageFolder 'MATRIX.md') $kit
         Copy-Item (Join-Path $stageFolder 'RETEST.md'),(Join-Path $stageFolder 'supplemental.json') $kit
+        Copy-Item (Join-Path $stageFolder 'defender-history.fixture.json') $kit
         $ownerReports=Join-Path $root 'validation/stage-10/remediation'
         foreach ($report in 'owner-r4.csv','owner-r5.md','owner-fix13-wpn.md') {
             Copy-Item (Join-Path $ownerReports $report) $kit

@@ -36,6 +36,8 @@ Otwarte FAIL: 10-network i 10-notice. PENDING_MANUAL_VALIDATION: 10-uninstall (W
 
 ### Checkpointy poprawek r7/r3
 
+- FIX-01 · odczytano bezpośrednio classic-reference i okno z archiwum właściciela. Zanonimizowana fixture zachowuje null dla ServiceID, exact 60673174/200 i natywne czasy. Korelacja wymaga dokładnej pozycji WuMgr, odróżnia brak informacji, konflikt i awarię odczytu. Przygotowano testy negatywne, git diff --check bez uwag. Historyczny FAIL pozostaje, EXE czeka na nowszą ofertę.
+
 - FIX-18 · projekcja izoluje błędy natywnych getterów i pojedynczego ID, wystawia nieznane stany w cache/JSON/TUI i hamuje operacje wymagające nieustalonej właściwości. Regresja obejmuje zestaw 45 syntetycznych rewizji i oba typy wyjątku dla E_INVALIDARG. Sprawdzono diff, wykonanie regresji w zbiorczym CI. Odbiór na Windows PENDING_MANUAL_VALIDATION.
 
 - FIX-18/10/01/13/07/17 · zapisano wyniki 765b126 i właścicielski hold 10-effect. Remote przed zmianami 439413d. Kolejne grupy obejmują izolację metadanych WUA, cykl życia transferu, korelację historii, WPN i obsługę wejścia. Archiwa i udane próby pozostają historyczne.

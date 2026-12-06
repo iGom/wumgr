@@ -1,0 +1,18 @@
+{
+  "source": "765b12627f32befde48b86c52ee84c16b08a28c8",
+  "archive": "results-stage10-Classic-20261204-134048-743-67d342.zip",
+  "service": "9482f4b4-e343-43b6-b170-9a65bc822c77",
+  "operationStart": "2026-12-04T13:41:06.0594963+00:00",
+  "operationEnd": "2026-12-04T13:41:32.546315+00:00",
+  "history": {
+    "at": "2026-12-04T13:41:32+00:00",
+    "unmappedResultCode": 0,
+    "updateId": "60673174-2c46-47fe-a35a-0e200fe97f09",
+    "revision": 200,
+    "service": null,
+    "action": "Installation",
+    "client": "WuMgr",
+    "resultCode": 2,
+    "hResult": 0
+  }
+}

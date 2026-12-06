@@ -62,3 +62,18 @@ if (!$failed -or $captured['defender-installer-result'].status -ne 'error' -or $
     $captured['classic-reference'].status -ne 'error' -or $captured['defender-after'].status -ne 'ok' -or
     $captured['defender-rescan'].status -ne 'ok' -or $captured['defender-pending'].status -ne 'ok') { throw 'Independent evidence lost after a provider failure.' }
 'PASS Defender collector: delayed visibility, localized empty, denial, bounded timeout, post-exit evidence and independent channels'
+
+$fixture=Get-Content -Raw (Join-Path $PSScriptRoot 'defender-history.fixture.json') | ConvertFrom-Json -AsHashtable
+$row=$fixture.history
+$id=@($fixture.service,$row.updateId,$row.revision)
+function Correlate($entries) { Measure-DefenderHistory $entries $id $fixture.operationStart $fixture.operationEnd }
+$result=Correlate $row
+if (!$result.matched -or $result.serviceEvidence -ne 'not_reported' -or $null -ne $row.service) { throw 'Owner WUA row with null ServiceID lost or rewritten.' }
+foreach ($field in @(@('service','another'),@('updateId','other'),@('revision',201),@('client','Windows Defender'),
+    @('at','2026-12-06T13:41:32Z'),@('action','Uninstallation'),@('resultCode',4),@('hResult',-1),@('serviceRead','read_error'))) {
+    $wrong=@{}+$row;$wrong[$field[0]]=$field[1]
+    if ((Correlate $wrong).matched) { throw "Invalid WUA history matched: $($field[0])" }
+}
+$explicit=@{}+$row;$explicit.service=$id[0]
+if (!(Correlate $explicit).matched -or (Correlate @($row,$explicit)).matched) { throw 'Service comparison or ambiguity regression.' }
+'PASS Defender history: owner LTSC 60673174/200 with native null service, explicit service, strict identity and negative controls'

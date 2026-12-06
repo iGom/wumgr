@@ -187,8 +187,16 @@ function Reference-History {
     foreach ($h in $searcher.QueryHistory(0,$n)) {
         if ($null -eq $h.Title) { continue }
         $svc=$null
-        try { if ($h.ServiceID) { $svc=([guid]$h.ServiceID).ToString('D') } } catch {}
-        [pscustomobject]@{at=[datetimeoffset]([datetime]::SpecifyKind($h.Date,[DateTimeKind]::Utc));unmappedResultCode=[int]$h.UnmappedResultCode;updateId=$h.UpdateIdentity.UpdateID;revision=$h.UpdateIdentity.RevisionNumber;service=$svc;
+        $serviceRead='not_reported'
+        try {
+            $rawService=$h.ServiceID
+            if ($rawService) {
+                $parsed=[guid]::Empty
+                if ([guid]::TryParse($rawService,[ref]$parsed)) { $svc=$parsed.ToString('D');$serviceRead='reported' }
+                else { $serviceRead='invalid' }
+            }
+        } catch { $serviceRead='read_error' }
+        [pscustomobject]@{at=[datetimeoffset]([datetime]::SpecifyKind($h.Date,[DateTimeKind]::Utc));unmappedResultCode=[int]$h.UnmappedResultCode;updateId=$h.UpdateIdentity.UpdateID;revision=$h.UpdateIdentity.RevisionNumber;service=$svc;serviceRead=$serviceRead;
             action=@('','Installation','Uninstallation')[[int]$h.Operation];client=$h.ClientApplicationID;resultCode=[int]$h.ResultCode;hResult=[int]$h.HResult}
     }
 }
@@ -322,6 +330,7 @@ function Invoke-DefenderInstallEvidence($target,$identity,$opts,$switches) {
     Evidence 'defender-before' $before
     Assert ($before.status -eq 'ok' -and $before.value.AntiVirus -and $before.value.AntiSpyware) 'Cannot measure both initial signatures.'
 
+    if ([version]$before.value.AntiVirus -ge $target -or [version]$before.value.AntiSpyware -ge $target) { Pending 'No newer signature offer for both AV and AS.' }
     $started=[datetimeoffset]::UtcNow
     $install=Get-DefenderObservation { Wu 'classic-install' (@('install',$OfferId)+$switches) }
     $ended=[datetimeoffset]::UtcNow
@@ -356,11 +365,9 @@ function Invoke-DefenderInstallEvidence($target,$identity,$opts,$switches) {
     } else {
         Assert ($null -ne $items[0].hResult -and $items[0].hResult -eq 0) 'Missing exact successful WUA item with HRESULT 0.'
         Assert ($history.status -eq 'ok') "Cannot read WUA history: $($history.error)"
-        $matching=@($history.value | Where-Object {
-            $_.at -ge $started.AddSeconds(-1) -and $_.at -le $ended -and $_.service -eq $identity[0] -and
-            $_.action -eq 'Installation' -and $_.client -eq 'WuMgr' -and $_.resultCode -eq 2 -and $_.hResult -eq 0
-        })
-        Assert ($matching.Count -gt 0) 'Exact successful WuMgr WUA history missing.'
+        $correlated=Measure-DefenderHistory $history.value $identity $started $ended
+        Evidence 'defender-history-correlation' $correlated
+        Assert $correlated.matched "Exact successful WuMgr WUA history missing or conflicting ($($correlated.serviceEvidence))."
     }
     Assert ($after.status -eq 'ok') "Cannot read final signatures: $($after.error)"
     Assert ($eventRead.status -eq 'ok' -and $eventRead.value.state -eq 'matched') "Event 2000 collection: $($eventRead.value.state) $($eventRead.error). See defender-events.json."
