@@ -376,37 +376,34 @@ function Invoke-DefenderInstallEvidence($target,$identity,$opts,$switches) {
     "Defender signatures advanced to $target. Exact installer, rescan and Event 2000 verified."
 }
 
-function Classic-Probe([bool]$uninstall) {
-    $label=if ($uninstall) { '10-uninstall' } elseif ($Phase -eq 'ManualClassic') { '10-classic-manual' } else { '10-classic-install' }
+function Classic-Probe {
+    $label=if ($Phase -eq 'ManualClassic') { '10-classic-manual' } else { '10-classic-install' }
     Probe $label {
         Offer;Confirm-Apply
         $k=$OfferId.Split('/')
         Assert ($k.Length -eq 5 -and $k[0] -ne '855e8a7c-ecb4-4ca3-b045-1dfa50104289') 'Select a classic exact offer ID.'
         $opts=@('--source',$k[0]); if ($k[3] -ne 'Default') { $opts+=@('--scope',$k[3]) }
-        $area=$uninstall ? 'installed' : 'updates'
+        $area='updates'
         $scan=Wu 'classic-before' (@('updates','search','--local')+$opts);Success $scan
         $initial=Wu 'eligible' @($area,'list','--cached');Success $initial
-        if ($OfferId -notin $initial.data.id -and !$uninstall) {
+        if ($OfferId -notin $initial.data.id) {
             $initial=Wu 'eligible-drivers' @('drivers','list','--cached');Success $initial
         }
         if ($OfferId -notin $initial.data.id) { Pending 'No eligible exact revision in this scope.' }
-        if ($uninstall) {
-            $detail=Wu 'details' @('installed','show',$OfferId,'--cached');Success $detail
-            if (!([int]$detail.data.details.attributes -band 32)) { Pending 'Revision is not uninstallable.' }
-        } elseif (@($initial.data | Where-Object { $_.id -eq $OfferId -and $_.state -eq 'Pending' }).Count -ne 1) { Pending 'Selected update is not pending.' }
+        if (@($initial.data | Where-Object { $_.id -eq $OfferId -and $_.state -eq 'Pending' }).Count -ne 1) { Pending 'Selected update is not pending.' }
         $switches=@('--yes')+@($licence | Where-Object { $_ })
         if ($Phase -eq 'ManualClassic') { $switches+=@('--manual') }
-        if (!$uninstall) { Success (Wu 'classic-download' (@('download',$OfferId)+$switches)) }
-        $op=$uninstall ? 'uninstall' : 'install'
-        $target=if (!$uninstall) { Get-DefenderTarget ($initial.data | Where-Object id -eq $OfferId | Select-Object -First 1) }
+        Success (Wu 'classic-download' (@('download',$OfferId)+$switches))
+        $op='install'
+        $target=Get-DefenderTarget ($initial.data | Where-Object id -eq $OfferId | Select-Object -First 1)
         if ($target) { return (Invoke-DefenderInstallEvidence $target $k $opts $switches) }
         $r=Wu "classic-$op" (@($op,$OfferId)+$switches);Success $r
         $after=Wu 'classic-rescan' (@('updates','search','--local')+$opts);Success $after
         $ref=@(Reference-History | Where-Object { $_.updateId -eq $k[1] -and $_.revision -eq [int]$k[2] })
         Evidence 'classic-reference' $ref
         $installed=Wu 'installed-after' @('installed','list','--cached');Success $installed
-        if ($r.rebootRequired -and (($OfferId -in $installed.data.id) -eq $uninstall)) { Pending 'Reboot requested; record a later independent installed-state check.' }
-        Assert (($OfferId -in $installed.data.id) -ne $uninstall) 'Installed-state transition missing.'
+        if ($r.rebootRequired -and ($OfferId -notin $installed.data.id)) { Pending 'Reboot requested; record a later independent installed-state check.' }
+        Assert ($OfferId -in $installed.data.id) 'Installed-state transition missing.'
         "$op exact revision $OfferId; reboot=$($r.rebootRequired)"
     }
 }
@@ -654,7 +651,7 @@ function Invoke-OwnerPhase {
         'PolicyFault' { if (!$Apply -or $envInfo.role -notin 'ElevatedAdministrator','SYSTEM') { Write-Host 'PolicyFault requires -Apply and administrator.' } else { Policy-Faults } }
         'Interactive' { Write-Host 'Follow MANUAL.md, edit observations.csv and return the edited file with evidence.' }
         'Observe' { Observe-Auto }
-        { $_ -in 'Classic','ManualClassic' } { Classic-Probe $false }
+        { $_ -in 'Classic','ManualClassic' } { Classic-Probe }
         'Uninstall' {
             Probe '10-uninstall' {
                 $catalog=Wu 'cbs-inventory' @('cbs','list')

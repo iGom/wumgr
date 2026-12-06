@@ -47,6 +47,8 @@ Każda faza zapisuje osobny `results-stage10-*`, plik manual.json z platformą i
 .\Invoke-Validation.ps1 -Phase CbsAfter -CbsIdentity $identity -Reference $receipt
 ~~~
 
+Domyślny limit transferu bez przyrostu bajtów wynosi 300 s, a całkowity 1800 s. Można je zmienić w Settings lub przez `settings set download-no-progress-seconds N` i `settings set download-timeout-seconds N`. Flagi pojedynczego polecenia mają pierwszeństwo.
+
 Lista aplikacji korzysta z jawnego rynku i języka. `apps updates --cached` czyta migawki. `--local` używa lokalnych metadanych WUA i cache katalogów, `--no-catalog` pomija DisplayCatalog i FE3. Szczegóły zawierają dokładne rewizje zależności, źródło, terminy pomiaru, wersję Main i Bundle. Opis wydania dotyczy preferowanego SKU. Błąd dostawcy, konflikt i utrata świeżości pozostają widoczne w wyniku. Pobieranie pakietu, odnowienie URL i CopyFromCache są oddzielnymi operacjami.
 
 Terminalowe obserwacje warm/disabled w zamkniętym FIX-13 korzystały z workspace First zapisanego w `(Get-ItemProperty 'HKCU:\Software\Classes\wumgr-jobs').Workspace`. Scheduler korzystał z osobnego pustego workspace.

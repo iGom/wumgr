@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using ManagedScheduler = System.Threading.Tasks.TaskScheduler;
 
 namespace WuMgr.Core;
 
@@ -28,9 +29,9 @@ internal static class DownloadJob
     {
         var timer=Stopwatch.StartNew();
         // CleanUp waits for the provider; only schedule it after the completion callback and EndDownload.
-        var final = completed.ContinueWith(_=>end(), CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
-        var released = final.ContinueWith(t=> { _=t.Exception; cleanup(); }, CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
-        _ = released.ContinueWith(t=> { _=t.Exception; }, CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.Default);
+        var final = completed.ContinueWith(_=>end(), CancellationToken.None, TaskContinuationOptions.None, ManagedScheduler.Default);
+        var released = final.ContinueWith(t=> { _=t.Exception; cleanup(); }, CancellationToken.None, TaskContinuationOptions.None, ManagedScheduler.Default);
+        _ = released.ContinueWith(t=> { _=t.Exception; }, CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted, ManagedScheduler.Default);
         Task<bool> Abort() => Task.Run(() => {
             if (completed.IsCompleted) return false;
             abort();
@@ -67,7 +68,7 @@ internal static class DownloadJob
                 {
                     finishing=now;
                     abort=requestAbort();
-                    _ = abort.ContinueWith(t=> { _=t.Exception; }, CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.Default);
+                    _ = abort.ContinueWith(t=> { _=t.Exception; }, CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted, ManagedScheduler.Default);
                 }
             }
             if (released.IsCompleted && (abort?.IsCompleted ?? true)) break;

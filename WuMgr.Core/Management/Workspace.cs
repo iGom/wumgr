@@ -6,7 +6,7 @@ namespace WuMgr.Core.Management;
 public sealed class Workspace
 {
     public sealed record Option(string Name, string Fallback, string Values);
-    public static readonly Option[] Options = [new("source", "Windows Update", "Registered WUA name or GUID"), new("offline", "0", "0 or 1"), new("superseded", "0", "0 or 1"), new("manual", "0", "0 or 1"), new("language", "en", "Translation language key"), new("load-lists", "1", "0 or 1"), new("idle-minutes", "20", "0 to 1440"), new("cab-url", "https://go.microsoft.com/fwlink/p/?LinkID=74689", "HTTP(S) catalogue URL"), new("notify", "1", "0 or 1"), new("hooks", "0", "0 or 1"), new("group", "0", "0 or 1")];
+    public static readonly Option[] Options = [new("source", "Windows Update", "Registered WUA name or GUID"), new("offline", "0", "0 or 1"), new("superseded", "0", "0 or 1"), new("manual", "0", "0 or 1"), new("language", "en", "Translation language key"), new("load-lists", "1", "0 or 1"), new("idle-minutes", "20", "0 to 1440"), new("download-no-progress-seconds","300","1 to 86400 seconds"), new("download-timeout-seconds","1800","1 to 86400 seconds"), new("cab-url", "https://go.microsoft.com/fwlink/p/?LinkID=74689", "HTTP(S) catalogue URL"), new("notify", "1", "0 or 1"), new("hooks", "0", "0 or 1"), new("group", "0", "0 or 1")];
     public string Root { get; }
     private string Settings => Path.Combine(Root,"settings.v1.json");
     internal sealed record Config<T>(int SchemaVersion, T Entries);
@@ -36,6 +36,9 @@ public sealed class Workspace
     public static void Validate(string name, string value)
     {
         var o = Find(name);
+        if (o.Name is "download-no-progress-seconds" or "download-timeout-seconds" &&
+            (!int.TryParse(value,NumberStyles.None,CultureInfo.InvariantCulture,out var seconds) || !DownloadLimits.Valid(seconds)))
+            throw new ArgumentException("Use 1..86400 seconds for "+name);
         if (value.Length is 0 or > 2048 || value.Any(char.IsControl) || (o.Values == "0 or 1" && value is not ("0" or "1")) || (o.Name == "idle-minutes" && (!int.TryParse(value, out int n) || n is < 0 or > 1440)) || (o.Name == "cab-url" && (!Uri.TryCreate(value, UriKind.Absolute, out var uri) || uri.Scheme is not ("https" or "http"))))
             throw new ArgumentException("Invalid " + name + ". Expected " + o.Values + ".");
     }

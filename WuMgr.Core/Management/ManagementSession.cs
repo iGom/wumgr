@@ -192,10 +192,18 @@ public sealed class ManagementSession : IAsyncDisposable
     public Request Effective(Request r)
     {
         if (IsUpdateAction(r.Action) && !PayloadCommands.Handles(r))
-            return r with
-            {
-                Manual = r.Manual || (r.Action is ActionId.Install or ActionId.Download && !r.Payload.Force && !r.Payload.HasLimits && Workspace.Get("manual") == "1")
-            };
+            r=r with { Manual = r.Manual || (r.Action is ActionId.Install or ActionId.Download && !r.Payload.Force && !r.Payload.HasLimits && Workspace.Get("manual")=="1") };
+        if (!r.Manual && r.Action is ActionId.Download or ActionId.Renew)
+        {
+            int Setting(string name) {
+                var raw=Workspace.Get(name);
+                Workspace.Validate(name,raw);
+                return int.Parse(raw,System.Globalization.CultureInfo.InvariantCulture);
+            }
+            return r with { Payload=r.Payload with {
+                NoProgressSeconds=r.Payload.NoProgressSeconds ?? Setting("download-no-progress-seconds"),
+                DownloadTimeoutSeconds=r.Payload.DownloadTimeoutSeconds ?? Setting("download-timeout-seconds") } };
+        }
         return r;
     }
 
