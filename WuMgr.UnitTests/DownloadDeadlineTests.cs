@@ -4,7 +4,7 @@ namespace WuMgr.UnitTests;
 
 internal static class DownloadDeadlineTests
 {
-    internal static void Run()
+    internal static Task Run()
     {
         foreach (string scenario in new[] { "idle", "total", "cancel", "recovery", "late", "abort_error", "end_error" })
         {
@@ -43,5 +43,6 @@ internal static class DownloadDeadlineTests
                 scenario == "end_error" && (job.EndHResult == null || job.Cleanup != "confirmed"))
                 throw new Exception("Incorrect WUA deadline result: "+scenario);
         }
+        return Task.CompletedTask;
     }
 }

@@ -18,6 +18,8 @@ internal sealed class OwnerSortTrace : IDisposable
         this.record = record;
         driver = app.Driver ?? throw new InvalidOperationException("No Terminal.Gui driver.");
         processor = driver.GetInputProcessor();
+        driver.MouseEvent += OnDriverMouse;
+        app.Mouse.MouseEvent += OnAppMouse;
         driver.KeyDown += OnDriverKey;
         app.Keyboard.KeyDown += OnAppKey;
         processor.AnsiSequenceSwallowed += OnSwallowed;
@@ -39,8 +41,18 @@ internal sealed class OwnerSortTrace : IDisposable
         if (OwnerSortKeySequence.Identify(bytes) is {} label) Record("swallowed-sequence", label);
     }
 
+    internal void MouseAt(string layer,Mouse mouse)
+    {
+        var f=mouse.Flags;
+        if (f.HasFlag(MouseFlags.PositionReport) || (f & (MouseFlags.LeftButtonPressed|MouseFlags.LeftButtonReleased|MouseFlags.LeftButtonClicked|MouseFlags.LeftButtonDoubleClicked))==0) return;
+        Record(layer,f.ToString());
+    }
+    private void OnDriverMouse(object? sender,Mouse mouse)=>MouseAt("driver-mouse",mouse);
+    private void OnAppMouse(object? sender,Mouse mouse)=>MouseAt("app-mouse",mouse);
     public void Dispose()
     {
+        driver.MouseEvent -= OnDriverMouse;
+        app.Mouse.MouseEvent -= OnAppMouse;
         processor.AnsiSequenceSwallowed -= OnSwallowed;
         app.Keyboard.KeyDown -= OnAppKey;
         driver.KeyDown -= OnDriverKey;

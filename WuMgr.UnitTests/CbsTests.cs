@@ -4,7 +4,7 @@ using WuMgr.Core.Management;
 namespace WuMgr.UnitTests;
 internal static class CbsTests
 {
-    public static void Run()
+    public static Task Run()
     {
         const string id="Package_for_RollupFix~1234567890abcdef~amd64~~12.1.0.9";
         const string xml="""<assembly xmlns="urn:schemas-microsoft-com:asm.v3"><assemblyIdentity name="Package_for_RollupFix" version="12.1.0.9" processorArchitecture="amd64" publicKeyToken="1234567890abcdef" language="neutral"/><package identifier="KB12345"><update><package identifier="KB11111" integrate="hidden" /></update></package></assembly>""";
@@ -17,5 +17,6 @@ internal static class CbsTests
             Enumerable.Range(0,8).Any(s=>s!=4 && Candidate(m,s)=="candidate") ||
             !CbsPackages.Restart(unchecked((int)0x80070BC2)) || !CbsPackages.Restart(3010) || CbsPackages.Restart(1))
             throw new Exception("CBS identity or state guard");
+        return Task.CompletedTask;
     }
 }

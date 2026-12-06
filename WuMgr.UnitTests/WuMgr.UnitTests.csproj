@@ -4,6 +4,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../WuMgr.Tui/OwnerSortKeySequence.cs" Link="OwnerSortKeySequence.cs" />
+    <Compile Include="../WuMgr.Tui/TerminalInputHost.cs" Link="TerminalInputHost.cs" />
     <Compile Include="../WuMgr.Tui/TableRangeGesture.cs" Link="TableRangeGesture.cs" />
     <Compile Include="../WuMgr.Cli/Arguments.cs" Link="CliArguments.cs" />
     <ProjectReference Include="../WuMgr.Core/WuMgr.Core.csproj" />

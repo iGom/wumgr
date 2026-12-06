@@ -22,8 +22,9 @@ public static class TerminalUi
     private static int Run(string? initiatingSid, string? workspace, bool openJobs, Action<string, string>? record)
     {
         using var app = Application.Create();
-        app.Init(DriverRegistry.Names.WINDOWS);
-        if (app.Driver is {} driver && (driver.IsLegacyConsole || string.IsNullOrEmpty(Environment.GetEnvironmentVariable("WT_SESSION"))))
+        bool vt = TerminalInputHost.WindowsTerminal;
+        app.Init(vt ? DriverRegistry.Names.ANSI : DriverRegistry.Names.WINDOWS);
+        if (app.Driver is {} driver && (driver.IsLegacyConsole || !vt))
             driver.Force16Colors = true;
         using var window = new Window
         {
@@ -175,10 +176,11 @@ internal sealed partial class ManagerScreen : IDisposable
             if (nearest >= 0 && nearest < lines.Count && lines[nearest].Record != null)
                 table.SetSelection(1,nearest,false);
         };
-        table.MouseEvent += (_, mouse) =>
+        table.Input = mouse =>
         {
             if (mouse.Position is not {} pos) return;
             var flags = mouse.Flags;
+            inputTrace?.MouseAt("table-mouse",mouse);
             var cell = table.ScreenToCell(pos,out int? header);
             var row = cell is {} hit && hit.Y >= 0 && hit.Y < lines.Count ? lines[hit.Y].Record : null;
             bool shift = flags.HasFlag(MouseFlags.Shift), ctrl = flags.HasFlag(MouseFlags.Ctrl);
@@ -198,6 +200,14 @@ internal sealed partial class ManagerScreen : IDisposable
             if (!flags.HasFlag(MouseFlags.LeftButtonClicked) && !flags.HasFlag(MouseFlags.LeftButtonDoubleClicked)
                 && !flags.HasFlag(MouseFlags.LeftButtonTripleClicked)) return;
             if (rangeGesture.ConsumeClick(row?.Id)) { mouse.Handled = true; return; }
+            if (flags.HasFlag(MouseFlags.LeftButtonDoubleClicked) && row!=null && cell is {} detailCell)
+            {
+                table.SetSelection(1,detailCell.Y,false);
+                table.SetFocus();
+                OnKey(null,Key.Enter);
+                mouse.Handled=true;
+                return;
+            }
             if (!flags.HasFlag(MouseFlags.LeftButtonClicked)) return;
             if (header is > 0 && header <= columns.Length)
             {
@@ -208,16 +218,20 @@ internal sealed partial class ManagerScreen : IDisposable
             {
                 if (row == null) { mouse.Handled = true; return; }
                 if (shift) { SelectMouseRange(row,clicked.Y,ctrl); mouse.Handled = true; }
-                else if (ctrl)
+                else if (ctrl || clicked.X==0)
                 {
                     ActiveSelection.Toggle(row);
+                    table.SetFocus();
                     table.SetSelection(1,clicked.Y,false);
                     Render();
                     mouse.Handled = true;
                 }
-                else ActiveSelection.AnchorAt(row);
+                else { ActiveSelection.AnchorAt(row); table.SetSelection(1,clicked.Y,false); table.SetFocus(); mouse.Handled=true; }
             }
         };
+        table.VerticalScrollBar.VisibilityMode=ScrollBarVisibilityMode.Auto;
+        table.HorizontalScrollBar.VisibilityMode=ScrollBarVisibilityMode.Auto;
+        navigation.VerticalScrollBar.VisibilityMode=ScrollBarVisibilityMode.Auto;
         table.Style.ShowVerticalCellLines = false;
         table.Style.ShowVerticalHeaderLines = false;
         table.Style.ShowHorizontalHeaderOverline = false;
@@ -372,6 +386,7 @@ internal sealed partial class ManagerScreen : IDisposable
 
     private void SelectMouseRange(ViewRow row,int index,bool additive)
     {
+        inputTrace?.Record("table-range",additive ? "add" : "replace");
         ActiveSelection.Range(DisplayedRecords(),Current?.Id,row,additive);
         table.SetSelection(1,index,false);
         Render();
@@ -988,6 +1003,12 @@ internal sealed partial class ManagerScreen : IDisposable
 
     private sealed class GroupTable : TableView
     {
+        internal Action<Mouse>? Input { get; set; }
+        protected override bool OnMouseEvent(Mouse mouse)
+        {
+            Input?.Invoke(mouse);
+            return mouse.Handled || base.OnMouseEvent(mouse);
+        }
         protected override bool OnDrawingContent(DrawContext? context)
         {
             bool result = base.OnDrawingContent(context);

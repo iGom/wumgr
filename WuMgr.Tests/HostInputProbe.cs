@@ -18,6 +18,8 @@ internal static class HostInputProbe
         [FieldOffset(12)] public ushort Scan;
         [FieldOffset(14)] public ushort Character;
         [FieldOffset(16)] public uint Modifiers;
+        [FieldOffset(8)] public uint Buttons;
+        [FieldOffset(12)] public uint MouseModifiers;
     }
 
     [DllImport("kernel32.dll", SetLastError = true)]
@@ -55,14 +57,14 @@ internal static class HostInputProbe
                 if (!GetConsoleMode(handle, out uint effective)) throw new Win32Exception(Marshal.GetLastWin32Error());
                 Write(new { layer = "console-mode", original, requested, effective,
                     windowsTerminalSession = !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("WT_SESSION")) });
-                foreach (var gesture in new[] { "F2", "F3", "Ctrl+F3" }) Capture(handle, gesture, Write);
+                foreach (var gesture in new[] { "F2", "F3", "Ctrl+F3", "Click", "Ctrl+Click", "Shift+Click", "Ctrl+Shift+Click" }) Capture(handle, gesture, Write);
             }
             finally
             {
                 if (!SetConsoleMode(handle, original)) throw new Win32Exception(Marshal.GetLastWin32Error());
             }
 
-            Console.WriteLine("WuMgr Overview: press F2 then Esc, F3 twice, Ctrl+F3 then Esc if the chooser opens. Quit with F10.");
+            Console.WriteLine("WuMgr Overview: press F2 then Esc, F3 twice, Ctrl+F3 then Esc if the chooser opens. Click a row, Shift+click another, then Ctrl+Shift+click a third. Quit with F10.");
             int count = 0;
             var timer = Stopwatch.StartNew();
             Write(new { layer = "tui-start", utc = DateTimeOffset.UtcNow });
@@ -94,6 +96,10 @@ internal static class HostInputProbe
             if (wait == 258) continue; // WAIT_TIMEOUT
             if (wait != 0 || !ReadConsoleInputW(handle, out var record, 1, out uint read))
                 throw new Win32Exception(Marshal.GetLastWin32Error());
+            if (read!=0 && record.Type==2 && gesture.EndsWith("Click",StringComparison.Ordinal) &&
+                record.Modifiers==0 && (record.Buttons&1)!=0 && observations++<12) {
+                write(new { layer="console-mouse",gesture,shift=(record.MouseModifiers&16)!=0,ctrl=(record.MouseModifiers&12)!=0 });
+            }
             if (read == 0 || record.Type != 1 || record.Down == 0) continue;
             string? label = sequence.Feed((char)record.Character);
             if (observations >= 24) continue;

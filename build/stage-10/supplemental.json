@@ -116,5 +116,11 @@
     "phase": "Failure",
     "expected": "Local deadline with one abort, confirmed native completion, EndDownload and CleanUp; independently usable settings.",
     "status": "PENDING_MANUAL_VALIDATION"
+  },
+  {
+    "id": "fix17-host-input",
+    "phase": "HostInput",
+    "expected": "Mouse reach at host/driver/table and owner-visible replace and additive ranges.",
+    "status": "PENDING_MANUAL_VALIDATION"
   }
 ]

@@ -462,7 +462,7 @@ function Measure-HostInput {
             foreach ($arg in '--owner-stage10-host-input',$raw,(Join-Path $Workspace ('HostInput-'+[guid]::NewGuid().ToString('N')))) {
                 $psi.ArgumentList.Add($arg)
             }
-            Write-Host 'First follow the three six-second console prompts. In Overview press F2, Esc, F3 twice, Ctrl+F3, Esc if a chooser opened, then F10.'
+            Write-Host 'First follow the seven six-second console prompts. In Overview press F2, Esc, F3 twice, Ctrl+F3, Esc if a chooser opened, then Click, Shift+click, Ctrl+Shift+click distinct rows and F10.'
             $child=[Diagnostics.Process]::Start($psi)
             try { $child.WaitForExit();$exit=$child.ExitCode } finally { $child.Dispose() }
             $file=Join-Path $raw 'host-input.jsonl'
@@ -486,6 +486,18 @@ function Measure-HostInput {
             "Owner confirmed both reversals and chooser on $hostLabel. See the separate native and TUI samples."
         } finally { [IO.Directory]::Delete($tmp,$true) }
     }
+    Probe 'fix17-host-input' {
+        $file=Join-Path $raw 'host-input.jsonl'
+        if (!(Test-Path -LiteralPath $file)) { Pending 'No trace from this foreground session.' }
+        $trace=@(Get-Content -LiteralPath $file | ForEach-Object { $_ | ConvertFrom-Json })
+        $script:proof.Add('raw/host-input.jsonl')
+        $visible=Read-Host 'Did the selected rows visibly replace and extend the range for Shift+click and Ctrl+Shift+click? yes / no / pending'
+        if ($visible -eq 'pending') { Pending 'Gestures not observed.' }
+        Assert ($visible -eq 'yes' -and 'replace' -in @($trace | Where-Object layer -eq 'table-range' | ForEach-Object value) -and
+            'add' -in @($trace | Where-Object layer -eq 'table-range' | ForEach-Object value)) 'Range dispatch or visible selection missing.'
+        'Both native modifier gestures selected the expected rows.'
+    }
+
 }
 
 function Measure-Notice {

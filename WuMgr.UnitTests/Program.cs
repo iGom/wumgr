@@ -53,6 +53,8 @@ internal static class Program
 
     private static Task OwnerKeySequences()
     {
+        Assert(WuMgr.Tui.TerminalInputHost.UsesVt("wt",false) && !WuMgr.Tui.TerminalInputHost.UsesVt("wt",true) &&
+            !WuMgr.Tui.TerminalInputHost.UsesVt(null,false));
         var parser = new WuMgr.Tui.OwnerSortKeySequence();
         var seen = new List<string>();
         foreach (char ch in "private input\u001b[7;3R\u001bOR\u001b[13~\u001b[1;5R\u001b[incomplete\u001bOQ\u001b\u001b[13;5~")

@@ -100,7 +100,7 @@ internal static class AppUpdates
         var pending=new Stack<RevisionId>(roots.Select(n=>n.Id));
         var edges=graph.Edges.ToLookup(e=>e.Parent);
         while(pending.TryPop(out var id)) if(reached.Add(id)) foreach(var edge in edges[id]) pending.Push(edge.Child);
-        string Key(RevisionId rev)=>OfferKey.Format(new(ApplicationCatalog.Service,rev.UpdateId,rev.Revision,graph.Plan.Scope,graph.Sid));
+        string Key(RevisionId rev)=>OfferKey.Format(new(ApplicationCatalog.Service,rev.UpdateId,rev.Revision,graph.Sid,graph.Plan.Scope));
         var leaves=new List<MatchedLeaf>();
         var choices=new List<(PackageIdentityInfo Main,CatalogFile File,CatalogNode Leaf)>();
         bool conflict=false;

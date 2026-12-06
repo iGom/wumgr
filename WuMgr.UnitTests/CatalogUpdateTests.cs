@@ -7,7 +7,7 @@ namespace WuMgr.UnitTests;
 internal static class CatalogUpdateTests
 {
     private sealed record Sample(RevisionId[] Roots,CatalogNode[] Nodes,BundleEdge[] Edges);
-    internal static void Run()
+    internal static Task Run()
     {
         string Read(string name)=>File.ReadAllText(Path.Combine(AppContext.BaseDirectory,"fixtures","catalog",name));
         var sample=JsonSerializer.Deserialize<Sample>(Read("graph.json"),OutputFormat.Json)!;
@@ -44,5 +44,6 @@ internal static class CatalogUpdateTests
         Check(display.Files.All(f=>ulong.TryParse(f.PackedVersion,out _)),"Packed versions remain exact decimal strings");
         Check(ManagementSession.Check(new(ActionId.AppUpdates,Section.Applications) { Market="GB",Locale="en-GB",Cached=true })==null &&
             ManagementSession.Check(new(ActionId.AppUpdates,Section.Applications) { Locale="en" })!=null,"Catalog validation");
+        return Task.CompletedTask;
     }
 }
