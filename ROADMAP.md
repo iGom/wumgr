@@ -1,5 +1,11 @@
 # WuMgr · plan migracji
 
+## Delta właściciela · 6 grudnia 2026
+
+Stage 10 OPEN. Enterprise N 26H2 x64 na NTFS z Microsoft Store stanowi drugie środowisko pełnej walidacji obok LTSC/ReFS bez Store. Pomiary rozróżniają 26300.9974 i 26300.10075. Historyczna macierz 42 ma 38 PASS, 2 FAIL i 2 PENDING. Na źródle `765b126` instalacja WUA Defender i polling mają funkcjonalny PASS, predykat historii FAIL. W Canary F3 dotarł do osobnego odczytu Win32, a w próbie TUI na poziomie driver-key odczytano tylko F2. Timeout transferu Enterprise N ma FAIL, a błąd dostawcy po 54 min 18 s dokumentuje ETL. FIX-18 ma zidentyfikowany mechanizm awarii gettera; wynik na wadliwej rewizji po poprawce jest otwarty.
+
+**10-effect jest wstrzymany decyzją właściciela.** Poprzedni eksperyment LTSC został przerwany, rollback zakończył się PASS. FIX-09 Reserved Storage 7/7 i DCAT CatalogCompare 8/8 są zamknięte. Osobne pomiary WPN potwierdziły rejestrację handlera przy pierwszym Show. [Handoff obu platform](validation/stage-10/remediation/owner-enterprise-n-20261206.md) · [Wyniki WPN](validation/stage-10/remediation/owner-wpn-20261204.md)
+
 ## Bieżący checkpoint Stage 10
 
 Pakiet po r5 jest gotowy do pomiaru właściciela. Najpierw HostInput w Canary. Classic i ManualClassic można wykonać przy pojawieniu się nowych ofert. Dalsze decyzje dla sortowania i kolektora zależą od tych wyników. [Instrukcja](build/stage-10/RETEST.md) · [Raport CI](validation/stage-10/remediation/ci-r5.json)
