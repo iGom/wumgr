@@ -25,6 +25,7 @@ internal static class Program
         var tests = new (string Name, Func<Task> Run)[] {
             ("Owner input diagnostic retains only allowlisted complete function-key sequences", OwnerKeySequences),
             ("WUA 45-offer projection isolates native getters and missing identity and preserves nullable state", ProjectionTests.Run),
+            ("Real catalog fixtures join only three WUA revisions and preserve main, bundle and framework versions", CatalogUpdateTests.Run),
             ("CBS parent identity, protected components, state and reboot codes", CbsTests.Run),
             ("WUA download deadlines, provider completion and bounded cleanup", DownloadDeadlineTests.Run),
             ("WPN first-use, disabled settings, warm, unrelated failures and post-Show diagnostics", NoticeTests.Run),

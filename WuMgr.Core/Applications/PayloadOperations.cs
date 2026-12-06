@@ -323,6 +323,18 @@ internal static class PayloadOperations
         var renewal = r.Action == ActionId.Renew ? Renewal(before, after, DateTimeOffset.UtcNow) : null;
         if (renewal == "unconfirmed") issues.Add(new("CDN renewal","No currently valid candidate URL with measurable expiry.",Update:id));
         bool? installedAfter = fresh?.IsInstalled, cachedAfter = fresh?.IsDownloaded;
+        if (fresh!=null && snapshot!=null && snapshot.Nodes.Any(n=>n.Id==id))
+        {
+            var folder=Path.Combine(workspace,"Applications",key.UserSid);
+            var store=new AppSnapshotStore<DcatGraph>(folder,key.Scope=="MachineOnly" ? "dcat.machine.v1.json" : "dcat.v1.json",key.UserSid);
+            try {
+                var (generation,current)=store.Read();
+                if (current!=null && generation!=null && current.ObservedAt==snapshot.ObservedAt)
+                    store.Save(current with { Nodes=current.Nodes.Select(n=>n.Id!=id ? n : n with { Metadata=n.Metadata with {
+                        Downloaded=cachedAfter,Installed=installedAfter,Contents=after.Select(a=>a.Resource).ToArray() } }).ToArray() },generation);
+            } catch(Exception e) when (e is IOException or InvalidDataException or UnauthorizedAccessException or System.Text.Json.JsonException)
+            { issues.Add(new("Post-transfer metadata cache",e.Message,e.HResult,id)); }
+        }
         if (r.Action == ActionId.Download && cachedAfter != true)
             issues.Add(new("WUA download","Post-download cache state is unconfirmed.",Update:id));
         if (r.Action == ActionId.Install && installedAfter != true && !native.Reboot)

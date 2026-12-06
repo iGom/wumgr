@@ -25,7 +25,8 @@ internal sealed class ApplicationReader(string workspace, string sid, SearchAudi
         var packages = new AppSnapshotStore<PackageInventory>(folder, "packages.v1.json", sid);
         var graphs = new AppSnapshotStore<DcatGraph>(folder, audience == SearchAudience.MachineOnly ? "dcat.machine.v1.json" : "dcat.v1.json", sid);
         var issues = new List<AppIssue>();
-        bool scanning = r.Action == ActionId.Search;
+        bool aggregated = r.Action == ActionId.AppUpdates;
+        bool scanning = r.Action == ActionId.Search || aggregated && !r.Cached;
         bool enumerate = audience == SearchAudience.CurrentUserOnly && !r.Cached && (r.Action == ActionId.List || scanning);
         (Guid? Generation, T? Value, bool Readable) Open<T>(AppSnapshotStore<T> store, string component) where T : class
         {
@@ -79,6 +80,11 @@ internal sealed class ApplicationReader(string workspace, string sid, SearchAudi
             if (g.Readable) Save(graphs, graph, g.Generation, "Save DCAT graph");
         }
 
+        if (aggregated)
+        {
+            if (local==null || graph==null) return Reply.Unavailable("snapshot_missing","Current-user package inventory and DCAT graph are required.");
+            return AppUpdates.Read(r,folder,local,graph,issues,token).GetAwaiter().GetResult();
+        }
         var view = new ApplicationView(sid, local, graph, r.Action == ActionId.AppGraph && r.Apps.HasSelector ? r.Apps : null, audience);
         if (local != null) issues.AddRange(local.Issues);
         bool packageDetail = r.Action == ActionId.Show && r.Ids[0].StartsWith("appx/", StringComparison.Ordinal);

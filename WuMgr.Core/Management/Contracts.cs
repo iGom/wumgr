@@ -55,7 +55,7 @@ public enum ActionId
     ResourceUrls,
     PolicyRead,
     PolicyHistory,
-    CbsList, CbsShow, CbsRemove
+    CbsList, CbsShow, CbsRemove, AppUpdates
 }
 
 public sealed record Request(ActionId Action, Section Section = Section.Overview)
@@ -67,6 +67,9 @@ public sealed record Request(ActionId Action, Section Section = Section.Overview
     public string? TargetUser { get; init; }
     public PackageView PackageView { get; init; }
     public PayloadOptions Payload { get; init; } = new();
+    public string? Market { get; init; }
+    public string? Locale { get; init; }
+    public bool WithoutCatalog { get; init; }
     public DcatOptions Apps { get; init; } = DcatOptions.All;
     public string[] Ids { get; init; } = [];
     public string? Name { get; init; }
@@ -214,6 +217,7 @@ public sealed record ViewRow(string Id, string Title, string State, string? Kind
 {
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Family { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public AppUpdateDetails? AppUpdate { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? ProductId { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

@@ -490,7 +490,8 @@ internal sealed partial class ManagerScreen : IDisposable
             Copy(Current.Id);
         else if (key == Key.Enter && table.HasFocus && section == Section.Applications && Current is {} app)
         {
-            if (appPage.Action == ActionId.PackageStates) Note(app.Title, JsonSerializer.Serialize(new { row = app, identity = app.AppDetail }, OutputFormat.Pretty));
+            if (app.AppUpdate!=null) Note(app.Title,JsonSerializer.Serialize(app.AppUpdate,OutputFormat.Pretty));
+            else if (appPage.Action == ActionId.PackageStates) Note(app.Title, JsonSerializer.Serialize(new { row = app, identity = app.AppDetail }, OutputFormat.Pretty));
             else Run(new Request(ActionId.Show, section) { Ids = [app.Id] }, result =>
                 Note(app.Title, JsonSerializer.Serialize(result, OutputFormat.Pretty)), operation: false);
         }
@@ -867,6 +868,8 @@ internal sealed partial class ManagerScreen : IDisposable
             Add("Export original packages from cache", () => CatalogAction(ActionId.Export));
             Add("Hide selected WUA revisions", () => CatalogAction(ActionId.Hide));
             Add("Unhide selected WUA revisions", () => CatalogAction(ActionId.Unhide));
+            Add("Check for application updates",()=>SetAppPage(new(ActionId.AppUpdates,Section.Applications)));
+            Add("Last application update observations",()=>SetAppPage(new(ActionId.AppUpdates,Section.Applications) { Cached=true }));
             Add("Family auto-update policy", () => FamilyPolicy(Current?.Family));
             Add("Install selected cached WUA offers", () => CatalogAction(ActionId.Install));
             Add("Verify a local package", () => LocalPackage(ActionId.VerifyPackage));

@@ -32,6 +32,13 @@ public sealed class ManagementSession : IAsyncDisposable
     private static bool NeedsAdmin(Request r) => !PayloadCommands.Handles(r) && (r.Action is ActionId.CbsRemove or ActionId.CbsList or ActionId.CbsShow or ActionId.Install or ActionId.Uninstall or ActionId.Hide or ActionId.Unhide or ActionId.RegisterSource or ActionId.RemoveSource or ActionId.SetPolicy or ActionId.EnableService or ActionId.DisableService || (r.Action == ActionId.Download && !r.Manual));
     public static Reply? Check(Request r)
     {
+        if (r.Market!=null || r.Locale!=null || r.WithoutCatalog || r.Action==ActionId.AppUpdates)
+        {
+            if (r.Action!=ActionId.AppUpdates || r.Section!=Section.Applications || r.Audience is not (null or SearchAudience.CurrentUserOnly)
+                || r.Apps.HasSelector || r.Ids.Length!=0 || r.Payload.HasOptions || r.Raw || r.Manual || r.Superseded || r.ExcludeSuperseded ||
+                r.TargetUser!=null || r.AcceptEula || r.Source!=null || r.Offline || r.RefreshCab) return Reply.Invalid("Catalog updates require the current user and a metadata scan.");
+            try { CatalogRegion.Resolve(r.Market,r.Locale); } catch(ArgumentException e) { return Reply.Invalid(e.Message); }
+        }
         if (r.Action is ActionId.CbsList or ActionId.CbsShow or ActionId.CbsRemove &&
             (r.Action != ActionId.CbsList && !CbsPackages.ValidIdentity(r.Name) || r.Ids.Length!=0 ||
              r.Cached || r.Manual || r.AcceptEula || r.Local || r.Source!=null || r.Superseded || r.Offline))
@@ -43,7 +50,7 @@ public sealed class ManagementSession : IAsyncDisposable
             return Reply.Invalid("Expected a canonical user SID on a supported command.");
         if (PayloadCommands.Handles(r)) return PayloadCommands.Check(r);
         if (r.Payload.HasOptions && !(r.Action == ActionId.Download && !r.Manual && r.Payload.ValidLimits && !(r.Payload with { Force = false, NoProgressSeconds = null, DownloadTimeoutSeconds = null }).HasOptions)) return Reply.Invalid("Payload options require a supported transfer or local package operation.");
-        if (r.Audience.HasValue && r.Action is not (ActionId.Search or ActionId.AppGraph))
+        if (r.Audience.HasValue && r.Action is not (ActionId.Search or ActionId.AppGraph or ActionId.AppUpdates))
             return Reply.Invalid("--scope applies to search and apps graph.");
         if (r.Action == ActionId.AppGraph && r.Audience == SearchAudience.Both)
             return Reply.Invalid("Choose a single scope for the graph.");
@@ -58,11 +65,11 @@ public sealed class ManagementSession : IAsyncDisposable
         {
             if (r.Raw && r.Action == ActionId.Show && r.Ids.Any(id => id.StartsWith("appx/", StringComparison.Ordinal)))
                 return Reply.Invalid("--raw selects the complete WUA graph for DCAT offers.");
-            if (r.Action is not (ActionId.List or ActionId.Search or ActionId.Show or ActionId.AppGraph or ActionId.PackageStates))
+            if (r.Action is not (ActionId.List or ActionId.Search or ActionId.Show or ActionId.AppGraph or ActionId.PackageStates or ActionId.AppUpdates))
                 return Reply.Unavailable("app_action_unavailable", "Application discovery is read-only in this stage.");
             if (r.Source != null || r.Offline || r.RefreshCab || r.Manual || r.AcceptEula ||
-                (r.Local || r.Superseded) && r.Action != ActionId.Search ||
-                (r.Apps.HasSelector || r.Apps.Revision != null) && r.Action is not (ActionId.Search or ActionId.AppGraph) ||
+                (r.Local || r.Superseded) && r.Action is not (ActionId.Search or ActionId.AppUpdates) ||
+                (r.Apps.HasSelector || r.Apps.Revision != null) && r.Action is not (ActionId.Search or ActionId.AppGraph or ActionId.AppUpdates) ||
                 r.Cached && r.Action == ActionId.Search)
                 return Reply.Invalid("Application search uses the native DCAT service; --local selects its local WUA metadata.");
             if (r.Action is ActionId.AppGraph or ActionId.Show && (r.Filter.Length != 0 || r.Sort != "title" || r.Descending || r.Group))
@@ -270,6 +277,7 @@ public sealed class ManagementSession : IAsyncDisposable
                 if (r.Action is ActionId.Hide or ActionId.Unhide && !Context.Administrator) return new(3,"elevation_required","WUA visibility changes require an active administrator token.");
                 if (IsChange(r) && !r.Confirmed)
                     return new(2, "confirmation_required", "Confirm the complete operation.", Describe(r).Data);
+                if (r.Action is ActionId.Download or ActionId.Install or ActionId.Renew) applications.Clear();
                 return await Task.Run(() => r.Action is ActionId.VerifyPackage or ActionId.ResourceUrls
                     ? PayloadOperations.Execute(r, Workspace.Root, Context, progress, token).GetAwaiter().GetResult()
                     : OperationGate.WithMutationLease(() => PayloadOperations.Execute(r, Workspace.Root, Context, progress, token).GetAwaiter().GetResult(),

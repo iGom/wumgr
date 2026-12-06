@@ -44,6 +44,8 @@ Otwarte FAIL: 10-network i 10-notice. PENDING_MANUAL_VALIDATION: 10-uninstall (W
 
 ### Checkpointy poprawek r7/r3
 
+- FIX-DCAT · udostępniono apps updates i tę samą operację w TUI. Wynik łączy zarejestrowane Main, stosowalność WUA, FE3 po dokładnej rewizji i katalog po PFN, korzeniu, rozmiarze i SHA-256. Wersje Bundle/Main oraz wielkości WUA i FE3 są odrębne. Cache per SID/region/kategoria działa offline, transfer WUA odświeża metadane rewizji. Test rzeczywistych fixture wymaga 3/15 dokładnych liści, siedmiu Bundle i odrzuca konflikt, inną rewizję oraz downgrade. Weryfikacja Windows PENDING_MANUAL_VALIDATION.
+
 - FIX-DCAT · klient metadanych DisplayCatalog i FE3 używa publicznego produktu oraz GetCookie/SyncUpdates. Zachowuje dokładne rewizje, SHA-256, rozmiary i jawny profil urządzenia, a parser wiąże obie części odpowiedzi po NumericId. Wyciągi fixture pochodzą z trzech sprawdzonych plików właściciela. XML odtwarza strukturę protokołu z pomiaru JSON. Liczby min/max i opis WUA mają osobne odczyty. Pozostaje podłączenie listy aplikacji do CLI/TUI i odbiór na Windows.
 
 - FIX-10-uninstall · DISM online enumeruje pakiety, wiąże manifest nadrzędny z dokładną tożsamością, sprawdza stan pod blokadą i usuwa jedynie jawnie potwierdzoną tożsamość CBS. Dodano CLI cbs list/show/remove, selektor TUI, niezależny odczyt po operacji, obsługę restartu i testy kwalifikacji. WUSA/KB usunięte ze ścieżki wykonawczej. Pomiar referencyjny właściciela zachowuje PASS, nowy backend PENDING_MANUAL_VALIDATION.

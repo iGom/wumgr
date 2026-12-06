@@ -17,7 +17,7 @@ internal static class Arguments
     internal static bool CanPrompt(Invocation call, bool terminal) => terminal && !call.Json && !call.NonInteractive;
 
     internal static StartupMode Route(int count, bool terminal) => count > 0 ? StartupMode.Cli : terminal ? StartupMode.Tui : StartupMode.TerminalRequired;
-    internal static readonly string[] Usage = ["apps urls ID... [--show-urls] | apps download ID... [--force] | apps renew ID... [--show-urls] | apps export ID... --out DIRECTORY | apps install ID...", "Native download/renew: --no-progress-seconds N --download-timeout-seconds N", "apps verify --file PACKAGE | apps deploy --file PACKAGE [--dependency FILE ...]", "verify/deploy/export: --sha256 HEX --size BYTES --block-map XML. Export/verify: --no-network. Mutations: --yes; WUA licence: --accept-eula.", "cbs list | cbs show PACKAGE | cbs remove PACKAGE [--dry-run|--yes]", "context | apps registered [--user SID] | apps users [--user SID] | apps provisioned", "updates|drivers|apps search [--scope machine|current|both] | apps graph [--scope machine|current]", "--expect-user SID checks the executing token", "overview | diagnostics | sources list | sources register/remove GUID", "updates|drivers|installed|hidden|history|apps list | search | show ID", "apps list | apps show ID [--raw] | apps graph [--raw] [selector] | apps search [--local] [--superseded|--no-superseded] [--category GUID ... | --update-id GUID [--revision N] | --pfn PFN | --product-id ID]", "download|install|uninstall|hide|unhide ID [ID ...] [--id ID] [--manual] [--accept-eula]", "policies list | get NAME | plan/apply NAME VALUE | history | restore JOURNAL-GUID", "policies get pfn --pfn FAMILY | policies plan/apply pfn block|allow --pfn FAMILY", "settings get [NAME] | set NAME VALUE", "service status|enable|disable | jobs list | schedule daily|weekly|monthly|logon | clear | check", "tools list | run ID | hook OnStart|OnClose | session elevate", "--json --verbose --dry-run --non-interactive --yes --workspace PATH", "--source NAME_OR_GUID --local --cab --refresh-cab --superseded --cached", "--filter TEXT --sort title|date|size|kb|state|kind|source|current|available|category --desc --group", "No arguments open the TUI. A full offer ID includes source/update/revision/scope/SID."];
+    internal static readonly string[] Usage = ["apps urls ID... [--show-urls] | apps download ID... [--force] | apps renew ID... [--show-urls] | apps export ID... --out DIRECTORY | apps install ID...", "Native download/renew: --no-progress-seconds N --download-timeout-seconds N", "apps verify --file PACKAGE | apps deploy --file PACKAGE [--dependency FILE ...]", "verify/deploy/export: --sha256 HEX --size BYTES --block-map XML. Export/verify: --no-network. Mutations: --yes; WUA licence: --accept-eula.", "apps updates [--market GB --locale en-GB] [--local|--cached] [--no-catalog]", "cbs list | cbs show PACKAGE | cbs remove PACKAGE [--dry-run|--yes]", "context | apps registered [--user SID] | apps users [--user SID] | apps provisioned", "updates|drivers|apps search [--scope machine|current|both] | apps graph [--scope machine|current]", "--expect-user SID checks the executing token", "overview | diagnostics | sources list | sources register/remove GUID", "updates|drivers|installed|hidden|history|apps list | search | show ID", "apps list | apps show ID [--raw] | apps graph [--raw] [selector] | apps search [--local] [--superseded|--no-superseded] [--category GUID ... | --update-id GUID [--revision N] | --pfn PFN | --product-id ID]", "download|install|uninstall|hide|unhide ID [ID ...] [--id ID] [--manual] [--accept-eula]", "policies list | get NAME | plan/apply NAME VALUE | history | restore JOURNAL-GUID", "policies get pfn --pfn FAMILY | policies plan/apply pfn block|allow --pfn FAMILY", "settings get [NAME] | set NAME VALUE", "service status|enable|disable | jobs list | schedule daily|weekly|monthly|logon | clear | check", "tools list | run ID | hook OnStart|OnClose | session elevate", "--json --verbose --dry-run --non-interactive --yes --workspace PATH", "--source NAME_OR_GUID --local --cab --refresh-cab --superseded --cached", "--filter TEXT --sort title|date|size|kb|state|kind|source|current|available|category --desc --group", "No arguments open the TUI. A full offer ID includes source/update/revision/scope/SID."];
     internal static Invocation Parse(string[] args)
     {
         var words = new List<string>();
@@ -81,6 +81,8 @@ internal static class Arguments
                 case "--product-id":
                 case "--update-id":
                 case "--revision":
+                case "--market":
+                case "--locale":
                 case "--workspace":
                 case "--source":
                 case "--filter":
@@ -90,6 +92,7 @@ internal static class Arguments
                     break;
                 case "--force":
                 case "--show-urls":
+                case "--no-catalog":
                 case "--no-network":
                 case "--json":
                 case "--verbose":
@@ -178,6 +181,7 @@ internal static class Arguments
                 action = sub switch
                 {
                     "" or "list" => ActionId.List,
+                    "updates" when area == Section.Applications => ActionId.AppUpdates,
                     "registered" or "users" or "provisioned" when area == Section.Applications => ActionId.PackageStates,
                     "urls" when area == Section.Applications => ActionId.ResourceUrls,
                     "verify" when area == Section.Applications => ActionId.VerifyPackage,
@@ -187,7 +191,7 @@ internal static class Arguments
                     "show" => ActionId.Show,
                     "search" => ActionId.Search,
                     _ => UpdateAction(sub)};
-                if (action is ActionId.List or ActionId.Search or ActionId.AppGraph or ActionId.PackageStates)
+                if (action is ActionId.List or ActionId.Search or ActionId.AppGraph or ActionId.PackageStates or ActionId.AppUpdates)
                     Arity(0, 0);
                 else
                     ids.AddRange(rest);
@@ -334,6 +338,7 @@ internal static class Arguments
                 Size = Val("--size") is {} size ? long.TryParse(size, NumberStyles.None, CultureInfo.InvariantCulture, out long bytes) ? bytes :
                     throw new ArgumentException("Expected a nonnegative byte length.") : null,
                 Dependencies = [.. dependencies] },
+            Market = Val("--market"), Locale = Val("--locale"), WithoutCatalog=Has("--no-catalog"),
             Family = area == Section.Policies ? Val("--pfn") : null,
             Apps = selector,
             Ids = [..ids.Distinct()],
@@ -361,8 +366,8 @@ internal static class Arguments
             PackageView = sub switch { "users" => PackageView.UserStates, "provisioned" => PackageView.Provisioned, _ => PackageView.Registered },
             Scheduled = Has("--scheduled")
         };
-        bool mutation = ManagementSession.IsUpdateAction(action), scan = action is ActionId.Search or ActionId.BackgroundScan;
-        if ((req.Ids.Length > 0 && !mutation && action is not (ActionId.Show or ActionId.Export or ActionId.Renew or ActionId.ResourceUrls)) || (req.RefreshCab && !scan) || (req.Manual || req.AcceptEula) && action is not (ActionId.Install or ActionId.Download or ActionId.Renew) || req.Scheduled && action != ActionId.BackgroundScan || (req.Source != null || req.Local || req.Offline || req.Superseded) && !scan && !mutation || req.Cached && action is not (ActionId.List or ActionId.Show or ActionId.AppGraph) || (req.Filter.Length > 0 || Val("--sort") != null || req.Descending || req.Group) && action is not (ActionId.List or ActionId.Search or ActionId.Show or ActionId.PackageStates))
+        bool mutation = ManagementSession.IsUpdateAction(action), scan = action is ActionId.Search or ActionId.BackgroundScan or ActionId.AppUpdates;
+        if ((req.Ids.Length > 0 && !mutation && action is not (ActionId.Show or ActionId.Export or ActionId.Renew or ActionId.ResourceUrls)) || (req.RefreshCab && !scan) || (req.Manual || req.AcceptEula) && action is not (ActionId.Install or ActionId.Download or ActionId.Renew) || req.Scheduled && action != ActionId.BackgroundScan || (req.Source != null || req.Local || req.Offline || req.Superseded) && !scan && !mutation || req.Cached && action is not (ActionId.List or ActionId.Show or ActionId.AppGraph or ActionId.AppUpdates) || (req.Filter.Length > 0 || Val("--sort") != null || req.Descending || req.Group) && action is not (ActionId.List or ActionId.Search or ActionId.Show or ActionId.PackageStates or ActionId.AppUpdates))
             throw new ArgumentException("An option does not apply to this command.");
         return Make(req);
     }
