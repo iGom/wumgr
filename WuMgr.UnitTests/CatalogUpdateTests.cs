@@ -44,6 +44,20 @@ internal static class CatalogUpdateTests
         Check(display.Files.All(f=>ulong.TryParse(f.PackedVersion,out _)),"Packed versions remain exact decimal strings");
         Check(ManagementSession.Check(new(ActionId.AppUpdates,Section.Applications) { Market="GB",Locale="en-GB",Cached=true })==null &&
             ManagementSession.Check(new(ActionId.AppUpdates,Section.Applications) { Locale="en" })!=null,"Catalog validation");
+        using var xboxDoc=JsonDocument.Parse(Read("xbox-graph.json"));
+        var xb=JsonSerializer.Deserialize<Sample>(xboxDoc.RootElement,OutputFormat.Json)!;
+        graph=graph with { Roots=xb.Roots,Nodes=xb.Nodes,Edges=xb.Edges };
+        root=graph.Nodes.Single(n=>graph.Roots.Contains(n.Id));
+        product=DcatIdentity.Read(root.Metadata).Product!;
+        var xp=CatalogMetadata.Display(Read("xbox-display.json"),product);
+        var xf=xboxDoc.RootElement.GetProperty("fe3").EnumerateArray().Select(e=>new Fe3File(
+            new(e.GetProperty("UpdateId").GetGuid(),e.GetProperty("Revision").GetInt32()),"",CatalogMetadata.Full(e.GetProperty("Identity").GetString())!,
+            e.GetProperty("Size").GetInt64(),CatalogMetadata.Hash(e.GetProperty("Sha256").GetString()),e.GetProperty("IsFramework").GetBoolean(),e.GetProperty("IsMainPackage").GetBoolean())).ToArray();
+        var xbox=local with { Identity=CatalogMetadata.Full("Microsoft.XboxIdentityProvider_12.130.2510.6003_x64__8wekyb3d8bbwe")! };
+        var observed=Join(xf,xp,pkg:xbox)!;
+        Check(xf.Length==21 && observed.AppUpdate!.Leaves.Count(l=>l.Evidence=="exact WUA/FE3")==5 &&
+            observed.AvailableVersion=="12.130.16001.0" && observed.AppUpdate.LatestCatalogBundle!.StartsWith("2017.") &&
+            observed.State=="Unknown","Xbox pre-transfer exact identity with unreported native visibility");
         return Task.CompletedTask;
     }
 }

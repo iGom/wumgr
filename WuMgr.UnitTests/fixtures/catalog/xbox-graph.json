@@ -1,0 +1,505 @@
+{
+  "roots": [
+    {
+      "updateId": "67e25b73-d93d-4232-a082-2222607ecdb3",
+      "revision": 1
+    }
+  ],
+  "nodes": [
+    {
+      "id": {
+        "updateId": "67e25b73-d93d-4232-a082-2222607ecdb3",
+        "revision": 1
+      },
+      "metadata": {
+        "title": "9WZDNCRD1HKW-Microsoft.XboxIdentityProvider",
+        "description": "9WZDNCRD1HKW-1152921505700048164",
+        "installed": false,
+        "downloaded": false,
+        "minDownloadSize": 0.0,
+        "maxDownloadSize": 42065072.0,
+        "categories": [],
+        "contents": []
+      }
+    },
+    {
+      "id": {
+        "updateId": "6bb4c2e0-fdbe-4ede-8f2b-644b7b027650",
+        "revision": 1
+      },
+      "metadata": {
+        "title": "9WZDNCRD1HKW-Microsoft.XboxIdentityProvider",
+        "description": "9WZDNCRD1HKW-1152921505700048164",
+        "installed": false,
+        "downloaded": false,
+        "minDownloadSize": 0.0,
+        "maxDownloadSize": 42065072.0,
+        "categories": [],
+        "contents": []
+      }
+    },
+    {
+      "id": {
+        "updateId": "d818c45d-8314-4554-975c-2e1658135671",
+        "revision": 1
+      },
+      "metadata": {
+        "title": "9WZDNCRD1HKW-Microsoft.XboxIdentityProvider",
+        "description": "9WZDNCRD1HKW-1152921505700048164",
+        "installed": false,
+        "downloaded": false,
+        "minDownloadSize": 0.0,
+        "maxDownloadSize": 30100844.0,
+        "categories": [],
+        "contents": []
+      }
+    },
+    {
+      "id": {
+        "updateId": "6dfb9d43-4d89-4e6a-a2bf-98feaead42a1",
+        "revision": 1
+      },
+      "metadata": {
+        "title": "9MW2LKJ0TPJF-Microsoft.NET.Native.Framework.2.2",
+        "description": "9MW2LKJ0TPJF-1152921505692414645",
+        "installed": false,
+        "downloaded": false,
+        "minDownloadSize": 0.0,
+        "maxDownloadSize": 9860790.0,
+        "categories": [],
+        "contents": []
+      }
+    },
+    {
+      "id": {
+        "updateId": "98e5b059-5337-4e08-aff3-f474421cfba6",
+        "revision": 1
+      },
+      "metadata": {
+        "title": "9MW2LKJ0TPJF-Microsoft.NET.Native.Framework.2.2",
+        "description": "9MW2LKJ0TPJF-1152921505692414645",
+        "installed": true,
+        "downloaded": false,
+        "minDownloadSize": 0.0,
+        "maxDownloadSize": 5211443.0,
+        "categories": [],
+        "contents": []
+      }
+    },
+    {
+      "id": {
+        "updateId": "b015f07a-ff6b-4cf4-9546-c5a1e8b135c7",
+        "revision": 1
+      },
+      "metadata": {
+        "title": "9MW2LKJ0TPJF-Microsoft.NET.Native.Framework.2.2",
+        "description": "9MW2LKJ0TPJF-1152921505692414645",
+        "installed": false,
+        "downloaded": false,
+        "minDownloadSize": 0.0,
+        "maxDownloadSize": 4649347.0,
+        "categories": [],
+        "contents": []
+      }
+    },
+    {
+      "id": {
+        "updateId": "7dd36a88-18a0-4765-8aa7-92c5968c4137",
+        "revision": 1
+      },
+      "metadata": {
+        "title": "9PLL735RFDSM-Microsoft.NET.Native.Runtime.2.2",
+        "description": "9PLL735RFDSM-1152921505689378154",
+        "installed": false,
+        "downloaded": false,
+        "minDownloadSize": 0.0,
+        "maxDownloadSize": 445155.0,
+        "categories": [],
+        "contents": []
+      }
+    },
+    {
+      "id": {
+        "updateId": "227b3c13-e787-42b9-908c-b81be2e9087e",
+        "revision": 1
+      },
+      "metadata": {
+        "title": "9PLL735RFDSM-Microsoft.NET.Native.Runtime.2.2",
+        "description": "9PLL735RFDSM-1152921505689378154",
+        "installed": true,
+        "downloaded": false,
+        "minDownloadSize": 0.0,
+        "maxDownloadSize": 245313.0,
+        "categories": [],
+        "contents": []
+      }
+    },
+    {
+      "id": {
+        "updateId": "293f4548-98e2-418f-a78a-efee0abaf9d2",
+        "revision": 1
+      },
+      "metadata": {
+        "title": "9PLL735RFDSM-Microsoft.NET.Native.Runtime.2.2",
+        "description": "9PLL735RFDSM-1152921505689378154",
+        "installed": false,
+        "downloaded": false,
+        "minDownloadSize": 0.0,
+        "maxDownloadSize": 199842.0,
+        "categories": [],
+        "contents": []
+      }
+    },
+    {
+      "id": {
+        "updateId": "0a4f2a27-94ad-47a1-b8b3-e0736726e762",
+        "revision": 1
+      },
+      "metadata": {
+        "title": "9NBLGGH3FRZM-Microsoft.VCLibs.140.00",
+        "description": "9NBLGGH3FRZM-1152921505697343200",
+        "installed": false,
+        "downloaded": false,
+        "minDownloadSize": 0.0,
+        "maxDownloadSize": 1658283.0,
+        "categories": [],
+        "contents": []
+      }
+    },
+    {
+      "id": {
+        "updateId": "9e6286e9-c493-45c7-b12a-1bd1cce93d72",
+        "revision": 1
+      },
+      "metadata": {
+        "title": "9NBLGGH3FRZM-Microsoft.VCLibs.140.00",
+        "description": "9NBLGGH3FRZM-1152921505697343200",
+        "installed": true,
+        "downloaded": false,
+        "minDownloadSize": 0.0,
+        "maxDownloadSize": 898248.0,
+        "categories": [],
+        "contents": []
+      }
+    },
+    {
+      "id": {
+        "updateId": "e64aa8f3-81c6-4ddc-84cf-bf3302c71a34",
+        "revision": 1
+      },
+      "metadata": {
+        "title": "9NBLGGH3FRZM-Microsoft.VCLibs.140.00",
+        "description": "9NBLGGH3FRZM-1152921505697343200",
+        "installed": false,
+        "downloaded": false,
+        "minDownloadSize": 0.0,
+        "maxDownloadSize": 760035.0,
+        "categories": [],
+        "contents": []
+      }
+    }
+  ],
+  "edges": [
+    {
+      "parent": {
+        "updateId": "67e25b73-d93d-4232-a082-2222607ecdb3",
+        "revision": 1
+      },
+      "child": {
+        "updateId": "6bb4c2e0-fdbe-4ede-8f2b-644b7b027650",
+        "revision": 1
+      }
+    },
+    {
+      "parent": {
+        "updateId": "6bb4c2e0-fdbe-4ede-8f2b-644b7b027650",
+        "revision": 1
+      },
+      "child": {
+        "updateId": "d818c45d-8314-4554-975c-2e1658135671",
+        "revision": 1
+      }
+    },
+    {
+      "parent": {
+        "updateId": "6bb4c2e0-fdbe-4ede-8f2b-644b7b027650",
+        "revision": 1
+      },
+      "child": {
+        "updateId": "6dfb9d43-4d89-4e6a-a2bf-98feaead42a1",
+        "revision": 1
+      }
+    },
+    {
+      "parent": {
+        "updateId": "6dfb9d43-4d89-4e6a-a2bf-98feaead42a1",
+        "revision": 1
+      },
+      "child": {
+        "updateId": "98e5b059-5337-4e08-aff3-f474421cfba6",
+        "revision": 1
+      }
+    },
+    {
+      "parent": {
+        "updateId": "6dfb9d43-4d89-4e6a-a2bf-98feaead42a1",
+        "revision": 1
+      },
+      "child": {
+        "updateId": "b015f07a-ff6b-4cf4-9546-c5a1e8b135c7",
+        "revision": 1
+      }
+    },
+    {
+      "parent": {
+        "updateId": "6bb4c2e0-fdbe-4ede-8f2b-644b7b027650",
+        "revision": 1
+      },
+      "child": {
+        "updateId": "7dd36a88-18a0-4765-8aa7-92c5968c4137",
+        "revision": 1
+      }
+    },
+    {
+      "parent": {
+        "updateId": "7dd36a88-18a0-4765-8aa7-92c5968c4137",
+        "revision": 1
+      },
+      "child": {
+        "updateId": "227b3c13-e787-42b9-908c-b81be2e9087e",
+        "revision": 1
+      }
+    },
+    {
+      "parent": {
+        "updateId": "7dd36a88-18a0-4765-8aa7-92c5968c4137",
+        "revision": 1
+      },
+      "child": {
+        "updateId": "293f4548-98e2-418f-a78a-efee0abaf9d2",
+        "revision": 1
+      }
+    },
+    {
+      "parent": {
+        "updateId": "6bb4c2e0-fdbe-4ede-8f2b-644b7b027650",
+        "revision": 1
+      },
+      "child": {
+        "updateId": "0a4f2a27-94ad-47a1-b8b3-e0736726e762",
+        "revision": 1
+      }
+    },
+    {
+      "parent": {
+        "updateId": "0a4f2a27-94ad-47a1-b8b3-e0736726e762",
+        "revision": 1
+      },
+      "child": {
+        "updateId": "9e6286e9-c493-45c7-b12a-1bd1cce93d72",
+        "revision": 1
+      }
+    },
+    {
+      "parent": {
+        "updateId": "0a4f2a27-94ad-47a1-b8b3-e0736726e762",
+        "revision": 1
+      },
+      "child": {
+        "updateId": "e64aa8f3-81c6-4ddc-84cf-bf3302c71a34",
+        "revision": 1
+      }
+    }
+  ],
+  "fe3": [
+    {
+      "UpdateId": "d818c45d-8314-4554-975c-2e1658135671",
+      "Revision": 1,
+      "Identity": "Microsoft.XboxIdentityProvider_12.130.16001.0_neutral_~_8wekyb3d8bbwe",
+      "IsFramework": false,
+      "IsMainPackage": true,
+      "Sha256": "7SIN/7Go2sR49vVIlgTJZp2zXibQnjjhR7c1f5GLwaw=",
+      "Size": 30062765
+    },
+    {
+      "UpdateId": "6eed7873-18bc-4ae4-853d-663d381743e9",
+      "Revision": 1,
+      "Identity": "Microsoft.XboxIdentityProvider_2017.523.613.1070_neutral_~_8wekyb3d8bbwe",
+      "IsFramework": false,
+      "IsMainPackage": true,
+      "Sha256": "C6WqKAyT7Ecp33zSElipUbF4G4Pgzsu37skJwIXcbAQ=",
+      "Size": 15334288
+    },
+    {
+      "UpdateId": "442a1d63-e7de-4c59-9041-1afc5e5344e0",
+      "Revision": 1,
+      "Identity": "Microsoft.XboxIdentityProvider_2017.523.613.1000_neutral_~_8wekyb3d8bbwe",
+      "IsFramework": false,
+      "IsMainPackage": true,
+      "Sha256": "L2keqpUsOyJLqHxsmLr28zIEeKoA12V0utcXyxRcRUg=",
+      "Size": 6260570
+    },
+    {
+      "UpdateId": "98e5b059-5337-4e08-aff3-f474421cfba6",
+      "Revision": 1,
+      "Identity": "Microsoft.NET.Native.Framework.2.2_2.2.29512.0_x64__8wekyb3d8bbwe",
+      "IsFramework": true,
+      "IsMainPackage": false,
+      "Sha256": "wZUEf0r5w/89ksQOVakBz3z6CKZ5uMolQ7sQS6svf/E=",
+      "Size": 5204216
+    },
+    {
+      "UpdateId": "06544ee6-0871-4d42-8e9d-08ef6808df19",
+      "Revision": 1,
+      "Identity": "Microsoft.NET.Native.Framework.2.2_2.2.29512.0_arm64__8wekyb3d8bbwe",
+      "IsFramework": true,
+      "IsMainPackage": false,
+      "Sha256": "szyH1gqcho7CObfmpiV1FRYo8p9F5DB+9KFymNwYUAg=",
+      "Size": 5172939
+    },
+    {
+      "UpdateId": "05eb5e56-33e9-431a-8ba2-8ede2d8faf7d",
+      "Revision": 1,
+      "Identity": "Microsoft.NET.Native.Framework.2.2_2.2.29512.0_arm__8wekyb3d8bbwe",
+      "IsFramework": true,
+      "IsMainPackage": false,
+      "Sha256": "vfnHDklmpPfOAMp/xReZYiOVFL6HnyqjwXlAdrf/m8Y=",
+      "Size": 4973262
+    },
+    {
+      "UpdateId": "b015f07a-ff6b-4cf4-9546-c5a1e8b135c7",
+      "Revision": 1,
+      "Identity": "Microsoft.NET.Native.Framework.2.2_2.2.29512.0_x86__8wekyb3d8bbwe",
+      "IsFramework": true,
+      "IsMainPackage": false,
+      "Sha256": "5MXf8oe1nifrnabM0C7Rx20/YAHs6w8g5x7r1QezqtI=",
+      "Size": 4642818
+    },
+    {
+      "UpdateId": "9ce0e100-63e2-4975-ba4b-97040919e6d4",
+      "Revision": 1,
+      "Identity": "Microsoft.NET.Native.Framework.1.3_1.3.24211.0_x64__8wekyb3d8bbwe",
+      "IsFramework": true,
+      "IsMainPackage": false,
+      "Sha256": "+VbQhd8xMqo98wSKzvCIg2wfsPK0ehrz0Iz8P1b/yEk=",
+      "Size": 3017618
+    },
+    {
+      "UpdateId": "f220e9fc-3a41-49e5-a530-8f6f83404f37",
+      "Revision": 1,
+      "Identity": "Microsoft.NET.Native.Framework.1.3_1.3.24211.0_arm__8wekyb3d8bbwe",
+      "IsFramework": true,
+      "IsMainPackage": false,
+      "Sha256": "8yfcfr/1w7HMFOkILu+GAxVghBI+W61A/VNG+JQO/9o=",
+      "Size": 2825812
+    },
+    {
+      "UpdateId": "f0a9f418-00a9-4236-82f3-d6de2096f822",
+      "Revision": 1,
+      "Identity": "Microsoft.NET.Native.Framework.1.3_1.3.24211.0_x86__8wekyb3d8bbwe",
+      "IsFramework": true,
+      "IsMainPackage": false,
+      "Sha256": "AzYAhuyzTIT0J3+yc1I8jZqSKeqFBpUuYiZ9Gx8BAu8=",
+      "Size": 2666998
+    },
+    {
+      "UpdateId": "a7e4cb99-6cdc-407f-89b8-b29603b0f6ad",
+      "Revision": 1,
+      "Identity": "Microsoft.VCLibs.140.00_14.0.33519.0_arm64__8wekyb3d8bbwe",
+      "IsFramework": true,
+      "IsMainPackage": false,
+      "Sha256": "xz0PVd2jMfncvvyZ/1pCC2ISB3PSkXOHY5OCqkeFM+4=",
+      "Size": 1570406
+    },
+    {
+      "UpdateId": "c4ff03ea-fff6-41b2-8d48-299c1125a989",
+      "Revision": 1,
+      "Identity": "Microsoft.VCLibs.140.00_14.0.33519.0_x64__8wekyb3d8bbwe",
+      "IsFramework": true,
+      "IsMainPackage": false,
+      "Sha256": "nBe1IfnWkKH1BNpRCO1u7FZp6zqP0TMe70PkDYTnQoM=",
+      "Size": 896581
+    },
+    {
+      "UpdateId": "d9988b14-d565-497c-996d-b3404c8deb9b",
+      "Revision": 1,
+      "Identity": "Microsoft.VCLibs.140.00_14.0.33519.0_arm__8wekyb3d8bbwe",
+      "IsFramework": true,
+      "IsMainPackage": false,
+      "Sha256": "LEIlI/9pNomoTBCVhc+kRBQ6w7a3pcrfSFivxqPLdQ8=",
+      "Size": 835614
+    },
+    {
+      "UpdateId": "a6ec01db-8639-4afe-9311-228d9cdc6f3b",
+      "Revision": 1,
+      "Identity": "Microsoft.VCLibs.140.00_14.0.33519.0_x86__8wekyb3d8bbwe",
+      "IsFramework": true,
+      "IsMainPackage": false,
+      "Sha256": "e6bqe8Ms1Yt+BoPaWIeWCGrM+3Tvt6PlJen4AU0q1mM=",
+      "Size": 758544
+    },
+    {
+      "UpdateId": "b852f70e-d7af-41e0-84b5-4ddc1963dc8a",
+      "Revision": 1,
+      "Identity": "Microsoft.NET.Native.Runtime.2.2_2.2.28604.0_arm64__8wekyb3d8bbwe",
+      "IsFramework": true,
+      "IsMainPackage": false,
+      "Sha256": "R94nr2Kpox0SOlIsSnQFa4oQ0VMH3p6+rQrfaE899F0=",
+      "Size": 248183
+    },
+    {
+      "UpdateId": "227b3c13-e787-42b9-908c-b81be2e9087e",
+      "Revision": 1,
+      "Identity": "Microsoft.NET.Native.Runtime.2.2_2.2.28604.0_x64__8wekyb3d8bbwe",
+      "IsFramework": true,
+      "IsMainPackage": false,
+      "Sha256": "J/rmYNjGCeAgcDu0Y7ZgHmKBHcddsZl1vLfWjZWbUn0=",
+      "Size": 244530
+    },
+    {
+      "UpdateId": "643f8b17-1424-472b-ad65-c476846ac34a",
+      "Revision": 1,
+      "Identity": "Microsoft.NET.Native.Runtime.1.3_1.3.23901.0_x64__8wekyb3d8bbwe",
+      "IsFramework": true,
+      "IsMainPackage": false,
+      "Sha256": "EmC+t7YHr9d8vk19UCYvd5JLBShHuKdaNlfoTGPSxwQ=",
+      "Size": 244453
+    },
+    {
+      "UpdateId": "9aa3130d-8235-4fa3-9c1c-aeb4915538f8",
+      "Revision": 1,
+      "Identity": "Microsoft.NET.Native.Runtime.2.2_2.2.28604.0_arm__8wekyb3d8bbwe",
+      "IsFramework": true,
+      "IsMainPackage": false,
+      "Sha256": "fM9O8YFdR5Vw/c9ORivX2A8bya48OckyIP20DMDrrKk=",
+      "Size": 215296
+    },
+    {
+      "UpdateId": "891b54ba-28da-4d06-b716-2626de43c788",
+      "Revision": 1,
+      "Identity": "Microsoft.NET.Native.Runtime.1.3_1.3.23901.0_arm__8wekyb3d8bbwe",
+      "IsFramework": true,
+      "IsMainPackage": false,
+      "Sha256": "VboSLUyXb9fnn7jZ/Lqy7N93PTlnZPh5bYjOy6NMpsQ=",
+      "Size": 214856
+    },
+    {
+      "UpdateId": "e4c59add-8a33-4528-97bb-e61cb57f2b17",
+      "Revision": 1,
+      "Identity": "Microsoft.NET.Native.Runtime.1.3_1.3.23901.0_x86__8wekyb3d8bbwe",
+      "IsFramework": true,
+      "IsMainPackage": false,
+      "Sha256": "p09LJrAC1D0DdSrhPlcaYBYnbLx5COOYUCJ+v07N4XY=",
+      "Size": 199727
+    },
+    {
+      "UpdateId": "293f4548-98e2-418f-a78a-efee0abaf9d2",
+      "Revision": 1,
+      "Identity": "Microsoft.NET.Native.Runtime.2.2_2.2.28604.0_x86__8wekyb3d8bbwe",
+      "IsFramework": true,
+      "IsMainPackage": false,
+      "Sha256": "7H6BHcoMtRHGmFnGWqHZTM1cw8qz7H+da6uVq7AxSag=",
+      "Size": 199111
+    }
+  ]
+}

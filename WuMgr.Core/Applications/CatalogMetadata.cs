@@ -9,7 +9,10 @@ internal sealed record CatalogFile(Guid Root, Guid Category, PackageIdentityInfo
     long? Bytes,string? PackedVersion,PackageIdentityInfo[] Members);
 internal sealed record DisplayProduct(string ProductId,string? Title,string? Publisher,string? Notes,string? Publication,CatalogFile[] Files);
 internal sealed record Fe3File(RevisionId Revision,string NumericId,PackageIdentityInfo Identity,long? Bytes,string? Sha256,bool Framework,bool Main);
-internal sealed record MetadataObservation<T>(string Source,string Market,string Locale,DateTimeOffset ObservedAt,T Data);
+internal sealed record MetadataObservation<T>(string Source,string Market,string Locale,DateTimeOffset ObservedAt,T Data)
+{
+    public string? Selector { get; init; }
+}
 
 internal static class CatalogMetadata
 {

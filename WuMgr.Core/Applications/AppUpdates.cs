@@ -16,12 +16,12 @@ internal static class AppUpdates
     private static string CacheKey(string text)=>Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text)));
     private static bool FreshAt(DateTimeOffset stamp,DateTimeOffset now)=>stamp<=now && now-stamp<=Fresh;
 
-    internal static async Task<Reply> Read(Request r,string folder,PackageInventory local,DcatGraph graph,List<AppIssue> issues,CancellationToken token)
+    internal static async Task<Reply> Read(Request r,string folder,PackageInventory local,DcatGraph graph,List<AppIssue> issues,CancellationToken token,HttpClient? http=null,string? deviceProfile=null)
     {
         var region=CatalogRegion.Resolve(r.Market,r.Locale);
         bool offline=r.Cached || r.Local;
-        string device=r.WithoutCatalog ? "" : CatalogClient.Device(region.Locale);
-        var client=new CatalogClient(CatalogClient.Http,region,device);
+        string device=r.WithoutCatalog ? "" : deviceProfile ?? CatalogClient.Device(region.Locale);
+        var client=new CatalogClient(http ?? CatalogClient.Http,region,device);
         var diagnostics=new ConcurrentQueue<AppIssue>(issues.Concat(local.Issues).Concat(graph.Issues));
         async Task<MetadataObservation<T>?> Observe<T>(string source,string key,Func<Task<T>> read)
         {
@@ -31,11 +31,11 @@ internal static class AppUpdates
             MetadataObservation<T>? prior=null;
             try {
                 (generation,prior)=store.Read();
-                if (prior!=null && (prior.Source!=source || prior.Locale!=region.Locale || prior.Market!=region.Market))
+                if (prior!=null && (prior.Source!=source || prior.Locale!=region.Locale || prior.Market!=region.Market || prior.Selector!=key))
                     throw new InvalidDataException("Catalog cache provenance mismatch.");
                 if (prior!=null && FreshAt(prior.ObservedAt,DateTimeOffset.UtcNow)) return prior;
                 if (offline) { diagnostics.Enqueue(new(source,prior==null ? "Metadata missing offline." : "Metadata expired offline.")); return prior; }
-                var next=new MetadataObservation<T>(source,region.Market,region.Locale,DateTimeOffset.UtcNow,await read().ConfigureAwait(false));
+                var next=new MetadataObservation<T>(source,region.Market,region.Locale,DateTimeOffset.UtcNow,await read().ConfigureAwait(false)) { Selector=key };
                 token.ThrowIfCancellationRequested();
                 try { store.Save(next,generation); }
                 catch(IOException e) { diagnostics.Enqueue(new(source,"Cache write failed: "+e.Message,e.HResult)); }

@@ -1,0 +1,122 @@
+{
+  "Product": {
+    "ProductId": "9WZDNCRD1HKW",
+    "PreferredSkuId": "0010",
+    "DisplaySkuAvailabilities": [
+      {
+        "Sku": {
+          "SkuId": "0010",
+          "Properties": {
+            "Packages": [
+              {
+                "PackageFullName": "Microsoft.XboxIdentityProvider_2017.523.613.1070_neutral_~_8wekyb3d8bbwe",
+                "PackageFamilyName": "Microsoft.XboxIdentityProvider_8wekyb3d8bbwe",
+                "PackageFormat": "EAppxBundle",
+                "Hash": "C6WqKAyT7Ecp33zSElipUbF4G4Pgzsu37skJwIXcbAQ=",
+                "HashAlgorithm": "SHA256",
+                "MaxDownloadSizeInBytes": 15334288,
+                "Version": "567737274333463598",
+                "FulfillmentData": {
+                  "ProductId": "9WZDNCRD1HKW",
+                  "WuBundleId": "67e25b73-d93d-4232-a082-2222607ecdb3",
+                  "WuCategoryId": "9db724c9-966d-4aeb-9d3b-d6b2c77f3de3",
+                  "PackageFamilyName": "Microsoft.XboxIdentityProvider_8wekyb3d8bbwe"
+                },
+                "PlatformDependencyXmlBlob": "{\"content.bundledPackages\": [\"Microsoft.XboxIdentityProvider_11.29.23003.1070_x64__8wekyb3d8bbwe\", \"Microsoft.XboxIdentityProvider_11.29.23003.1070_arm__8wekyb3d8bbwe\", \"Microsoft.XboxIdentityProvider_11.29.23003.1070_x86__8wekyb3d8bbwe\"]}"
+              },
+              {
+                "PackageFullName": "Microsoft.XboxIdentityProvider_2017.523.613.1000_neutral_~_8wekyb3d8bbwe",
+                "PackageFamilyName": "Microsoft.XboxIdentityProvider_8wekyb3d8bbwe",
+                "PackageFormat": "AppxBundle",
+                "Hash": "L2keqpUsOyJLqHxsmLr28zIEeKoA12V0utcXyxRcRUg=",
+                "HashAlgorithm": "SHA256",
+                "MaxDownloadSizeInBytes": 6260570,
+                "Version": "567737274333463528",
+                "FulfillmentData": {
+                  "ProductId": "9WZDNCRD1HKW",
+                  "WuBundleId": "67e25b73-d93d-4232-a082-2222607ecdb3",
+                  "WuCategoryId": "9db724c9-966d-4aeb-9d3b-d6b2c77f3de3",
+                  "PackageFamilyName": "Microsoft.XboxIdentityProvider_8wekyb3d8bbwe"
+                },
+                "PlatformDependencyXmlBlob": "{\"content.bundledPackages\": [\"Microsoft.XboxIdentityProvider_11.29.23003.1000_x64__8wekyb3d8bbwe\", \"Microsoft.XboxIdentityProvider_11.29.23003.1000_arm__8wekyb3d8bbwe\", \"Microsoft.XboxIdentityProvider_11.29.23003.1000_x86__8wekyb3d8bbwe\"]}"
+              },
+              {
+                "PackageFullName": "Microsoft.XboxIdentityProvider_12.130.16001.0_neutral_~_8wekyb3d8bbwe",
+                "PackageFamilyName": "Microsoft.XboxIdentityProvider_8wekyb3d8bbwe",
+                "PackageFormat": "AppxBundle",
+                "Hash": "7SIN/7Go2sR49vVIlgTJZp2zXibQnjjhR7c1f5GLwaw=",
+                "HashAlgorithm": "SHA256",
+                "MaxDownloadSizeInBytes": 30062765,
+                "Version": "3378259114917888",
+                "FulfillmentData": {
+                  "ProductId": "9WZDNCRD1HKW",
+                  "WuBundleId": "67e25b73-d93d-4232-a082-2222607ecdb3",
+                  "WuCategoryId": "9db724c9-966d-4aeb-9d3b-d6b2c77f3de3",
+                  "PackageFamilyName": "Microsoft.XboxIdentityProvider_8wekyb3d8bbwe"
+                },
+                "PlatformDependencyXmlBlob": "{\"content.bundledPackages\": [\"Microsoft.XboxIdentityProvider_12.130.16001.0_arm__8wekyb3d8bbwe\", \"Microsoft.XboxIdentityProvider_12.130.16001.0_arm64__8wekyb3d8bbwe\", \"Microsoft.XboxIdentityProvider_12.130.16001.0_x86__8wekyb3d8bbwe\", \"Microsoft.XboxIdentityProvider_12.130.16001.0_x64__8wekyb3d8bbwe\"]}"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "Sku": {
+          "SkuId": "0011",
+          "Properties": {
+            "Packages": [
+              {
+                "PackageFullName": "Microsoft.XboxIdentityProvider_2017.523.613.1070_neutral_~_8wekyb3d8bbwe",
+                "PackageFamilyName": "Microsoft.XboxIdentityProvider_8wekyb3d8bbwe",
+                "PackageFormat": "EAppxBundle",
+                "Hash": "C6WqKAyT7Ecp33zSElipUbF4G4Pgzsu37skJwIXcbAQ=",
+                "HashAlgorithm": "SHA256",
+                "MaxDownloadSizeInBytes": 15334288,
+                "Version": "567737274333463598",
+                "FulfillmentData": {
+                  "ProductId": "9WZDNCRD1HKW",
+                  "WuBundleId": "67e25b73-d93d-4232-a082-2222607ecdb3",
+                  "WuCategoryId": "9db724c9-966d-4aeb-9d3b-d6b2c77f3de3",
+                  "PackageFamilyName": "Microsoft.XboxIdentityProvider_8wekyb3d8bbwe"
+                },
+                "PlatformDependencyXmlBlob": "{\"content.bundledPackages\": [\"Microsoft.XboxIdentityProvider_11.29.23003.1070_x64__8wekyb3d8bbwe\", \"Microsoft.XboxIdentityProvider_11.29.23003.1070_arm__8wekyb3d8bbwe\", \"Microsoft.XboxIdentityProvider_11.29.23003.1070_x86__8wekyb3d8bbwe\"]}"
+              },
+              {
+                "PackageFullName": "Microsoft.XboxIdentityProvider_2017.523.613.1000_neutral_~_8wekyb3d8bbwe",
+                "PackageFamilyName": "Microsoft.XboxIdentityProvider_8wekyb3d8bbwe",
+                "PackageFormat": "AppxBundle",
+                "Hash": "L2keqpUsOyJLqHxsmLr28zIEeKoA12V0utcXyxRcRUg=",
+                "HashAlgorithm": "SHA256",
+                "MaxDownloadSizeInBytes": 6260570,
+                "Version": "567737274333463528",
+                "FulfillmentData": {
+                  "ProductId": "9WZDNCRD1HKW",
+                  "WuBundleId": "67e25b73-d93d-4232-a082-2222607ecdb3",
+                  "WuCategoryId": "9db724c9-966d-4aeb-9d3b-d6b2c77f3de3",
+                  "PackageFamilyName": "Microsoft.XboxIdentityProvider_8wekyb3d8bbwe"
+                },
+                "PlatformDependencyXmlBlob": "{\"content.bundledPackages\": [\"Microsoft.XboxIdentityProvider_11.29.23003.1000_x64__8wekyb3d8bbwe\", \"Microsoft.XboxIdentityProvider_11.29.23003.1000_arm__8wekyb3d8bbwe\", \"Microsoft.XboxIdentityProvider_11.29.23003.1000_x86__8wekyb3d8bbwe\"]}"
+              },
+              {
+                "PackageFullName": "Microsoft.XboxIdentityProvider_12.130.16001.0_neutral_~_8wekyb3d8bbwe",
+                "PackageFamilyName": "Microsoft.XboxIdentityProvider_8wekyb3d8bbwe",
+                "PackageFormat": "AppxBundle",
+                "Hash": "7SIN/7Go2sR49vVIlgTJZp2zXibQnjjhR7c1f5GLwaw=",
+                "HashAlgorithm": "SHA256",
+                "MaxDownloadSizeInBytes": 30062765,
+                "Version": "3378259114917888",
+                "FulfillmentData": {
+                  "ProductId": "9WZDNCRD1HKW",
+                  "WuBundleId": "67e25b73-d93d-4232-a082-2222607ecdb3",
+                  "WuCategoryId": "9db724c9-966d-4aeb-9d3b-d6b2c77f3de3",
+                  "PackageFamilyName": "Microsoft.XboxIdentityProvider_8wekyb3d8bbwe"
+                },
+                "PlatformDependencyXmlBlob": "{\"content.bundledPackages\": [\"Microsoft.XboxIdentityProvider_12.130.16001.0_arm__8wekyb3d8bbwe\", \"Microsoft.XboxIdentityProvider_12.130.16001.0_arm64__8wekyb3d8bbwe\", \"Microsoft.XboxIdentityProvider_12.130.16001.0_x86__8wekyb3d8bbwe\", \"Microsoft.XboxIdentityProvider_12.130.16001.0_x64__8wekyb3d8bbwe\"]}"
+              }
+            ]
+          }
+        }
+      }
+    ]
+  }
+}
