@@ -92,5 +92,23 @@
     "phase": "HostInput",
     "expected": "Owner confirms gestures in the named host. Compare foreground console records, Terminal.Gui driver and keyboard events, main-view dispatch, two opposite F3 sorts and the Ctrl+F3 chooser.",
     "status": "PENDING_MANUAL_VALIDATION"
+  },
+  {
+    "id": "fix13-first",
+    "phase": "Notice",
+    "expected": "Setting 0x80070490, one Show, visible toast and matching receipt.",
+    "status": "PENDING_MANUAL_VALIDATION"
+  },
+  {
+    "id": "fix13-warm",
+    "phase": "Notice",
+    "expected": "Setting Enabled, one Show, visible toast and matching receipt.",
+    "status": "PENDING_MANUAL_VALIDATION"
+  },
+  {
+    "id": "fix13-disabled",
+    "phase": "Notice",
+    "expected": "Explicit Disabled setting, zero toast.create and zero Show.",
+    "status": "PENDING_MANUAL_VALIDATION"
   }
 ]

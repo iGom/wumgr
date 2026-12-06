@@ -488,6 +488,58 @@ function Measure-HostInput {
     }
 }
 
+function Measure-Notice {
+    Probe "fix13-$($NoticeCase.ToLowerInvariant())" {
+        Confirm-Apply
+        if ($envInfo.role -ne 'StandardUser') { Pending 'Use an interactive standard user profile reserved for this measurement.' }
+        $app=Join-Path $kit 'app'
+        $exe=Join-Path $app 'wumgr.exe'
+        $registered=Get-ItemProperty 'HKCU:\Software\Classes\wumgr-jobs' -ErrorAction SilentlyContinue
+        if ($registered -and ($registered.Application -ne $exe -or $registered.Workspace -ne $Workspace)) {
+            Pending 'This profile already has a different WuMgr registration.'
+        }
+        $created=[Collections.Generic.List[string]]::new()
+        try {
+            # Run the diagnostic beside the certified activation target; never replace an existing file.
+            foreach ($f in (Get-Content -Raw (Join-Path $kit 'diagnostics/layout.json') | ConvertFrom-Json)) {
+                $name="$($f.from)/$($f.name)";$source=Join-Path $kit $name
+                Assert ((Get-FileHash -LiteralPath $source).Hash -eq $m.files[$name]) "Diagnostic dependency $name"
+                if ($f.from -eq 'app') { continue }
+                $dest=Join-Path $app $f.name
+                if (Test-Path -LiteralPath $dest) { Assert ((Get-FileHash $dest).Hash -eq $m.files[$name]) "Conflicting file $dest";continue }
+                [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($dest))
+                [IO.File]::Copy($source,$dest);$created.Add($dest)
+            }
+            $json=& (Join-Path $app 'WuMgr.Tests.exe') --owner-stage10-notice $Workspace --confirmed
+            $exit=$LASTEXITCODE
+            $notice=$json | ConvertFrom-Json
+            Evidence 'notice' @{diagnosticPending=1;exit=$exit;notification=$notice}
+        } finally { foreach ($path in $created) { [IO.File]::Delete($path) } }
+        $setting=@($notice.phases | Where-Object name -ceq Setting)
+        Assert ($setting.Count -eq 1) 'Missing unique Setting observation.'
+        if ($NoticeCase -eq 'Disabled') {
+            if ($setting[0].detail -notlike 'Disabled*') { Pending "Explicit Disabled setting unavailable: $($setting[0].detail)" }
+            Assert ($exit -eq 1 -and $notice.status -eq 'failed' -and $setting[0].outcome -eq 'completed' -and
+                !($notice.phases | Where-Object name -in 'toast.create','Show')) 'Disabled path must stop before creating a toast.'
+            return 'Explicitly disabled by Windows. Zero Show calls.'
+        }
+        if ($NoticeCase -eq 'First' -and $setting[0].outcome -eq 'completed' -and $setting[0].detail -eq 'Enabled') { Pending 'Already warm. Fresh-handler prerequisite absent.' }
+        $bootstrap=$setting[0].outcome -eq 'recoverable' -and $setting[0].hResult -eq '0x80070490'
+        $warm=$setting[0].outcome -eq 'completed' -and $setting[0].detail -eq 'Enabled'
+        Assert (($NoticeCase -eq 'First' -and $bootstrap) -or ($NoticeCase -eq 'Warm' -and $warm)) 'Unexpected Setting result for this case.'
+        Assert ($exit -eq 0 -and $notice.status -eq 'submitted' -and @($notice.phases | Where-Object { $_.name -eq 'Show' -and $_.outcome -eq 'completed' }).Count -eq 1) 'Missing successful single submission.'
+        $visible=Read-Host 'Did you see the toast? yes / no / pending'
+        $opened=if ($visible -eq 'yes') { Read-Host 'Click the toast. Did Jobs open in this workspace? yes / no / pending' }
+        $id=[guid]$notice.activationId;$path=Join-Path $Workspace ("Jobs/Activations/"+$id.ToString('N')+".json")
+        $receipt=if (Test-Path -LiteralPath $path) { Get-Content -Raw $path | ConvertFrom-Json }
+        Evidence 'notice-delivery' @{visible=$visible;opened=$opened;receipt=$receipt;workspace=$Workspace}
+        if ($visible -eq 'no' -or $opened -eq 'no') { throw 'Observed delivery or activation failure.' }
+        if ($visible -ne 'yes' -or $opened -ne 'yes') { Pending 'Owner delivery observation incomplete.' }
+        Assert ($receipt.phase -eq 'protocol_received' -and [guid]$receipt.activationId -eq $id) 'Matching activation receipt missing.'
+        "Owner confirmed $NoticeCase delivery and matching workspace activation."
+    }
+}
+
 function Invoke-OwnerPhase {
     switch ($Phase) {
         'Plan' { Write-Host "Selected retests in observations.csv. Conditions and historical results are in RETEST.md." }
@@ -581,6 +633,7 @@ function Invoke-OwnerPhase {
                 } finally { [IO.Directory]::Delete($tmp,$true) }
             }
         }
+        'Notice' { Measure-Notice }
         'HostInput' { Measure-HostInput }
         'Scheduler' { Schedule-Probe }
         'PolicyFault' { if (!$Apply -or $envInfo.role -notin 'ElevatedAdministrator','SYSTEM') { Write-Host 'PolicyFault requires -Apply and administrator.' } else { Policy-Faults } }

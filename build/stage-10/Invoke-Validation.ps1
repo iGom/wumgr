@@ -2,8 +2,8 @@
 [CmdletBinding()]
 param(
     [ValidateSet('Plan','Contracts','History','Sources','Cab','NativeSettings','Scheduler','Interactive','PolicyFault','R1','Transfer','Renew',
-        'Export','Archive','Install','Classic','ManualClassic','Uninstall','Deploy','Dependency','Resolution','Failure','Observe','StorageRead','ExportAccess','InstallerPaths','CatalogCompare','PowerRoles','HostInput')][string]$Phase='Plan',
-    [string]$Workspace,[string]$SourceId,[string]$Cab,[string]$OfferId,[string]$ArchiveDirectory,
+        'Export','Archive','Install','Classic','ManualClassic','Uninstall','Deploy','Dependency','Resolution','Failure','Observe','StorageRead','ExportAccess','InstallerPaths','CatalogCompare','PowerRoles','HostInput','Notice')][string]$Phase='Plan',
+    [ValidateSet('First','Warm','Disabled')][string]$NoticeCase='First',[string]$Workspace,[string]$SourceId,[string]$Cab,[string]$OfferId,[string]$ArchiveDirectory,
     [string]$Package,[string[]]$Dependency=@(),[ValidateSet('disk','network','service')][string]$Failure='network',
     [string]$Family='Microsoft.GamingServices_8wekyb3d8bbwe',[string]$ControlFamily,
     [ValidateSet('A','B','A2')][string]$Window='A',[ValidateSet('Before','After')][string]$Capture='Before',

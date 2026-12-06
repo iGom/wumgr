@@ -9,7 +9,7 @@ using Windows.UI.Notifications;
 
 namespace WuMgr.Core.Management;
 
-internal sealed record NoticePhase(string Name,string Outcome,string? Detail = null);
+internal sealed record NoticePhase(string Name,string Outcome,string? Detail = null,string? HResult = null);
 internal sealed record NoticeResult(string Status, string? Reason = null, string? HResult = null,
     string? Phase = null, NoticePhase[]? Phases = null, string? ActivationId = null);
 internal sealed class NoticeAttempt
@@ -26,8 +26,33 @@ internal sealed class NoticeAttempt
     }
 
     public void Step(string name,Action operation) => Step(name,() => { operation(); return true; });
+    internal NoticeResult Deliver<TSetting,TToast>(Guid id, Func<TSetting> read, TSetting enabled,
+        Func<TToast> create, Action<TToast> show) where TSetting : struct, Enum
+    {
+        current = "Setting";
+        TSetting? setting = null;
+        try { setting = read(); }
+        catch (Exception e) when (e.HResult == unchecked((int)0x80070490))
+        {
+            phases.Add(new(current,"recoverable","Setting unknown before first Show.","0x80070490"));
+        }
+        if (setting is {} known)
+        {
+            phases.Add(new(current,"completed",known.ToString()));
+            if (!EqualityComparer<TSetting>.Default.Equals(known,enabled)) return Unavailable(known.ToString());
+        }
+        var toast = Step("toast.create",create);
+        Step("Show",() => show(toast));
+        if (setting == null)
+        {
+            try { phases.Add(new("Setting.afterShow","completed",read().ToString())); }
+            catch (Exception e) { phases.Add(new("Setting.afterShow","unavailable",e.GetType().Name,$"0x{e.HResult:X8}")); }
+        }
+        return Submitted(id);
+    }
+
     public NoticeResult Failed(Exception error) => new("failed",error.Message,$"0x{error.HResult:X8}",current,
-        [..phases,new(current,"failed",error.Message)]);
+        [..phases,new(current,"failed",error.Message,$"0x{error.HResult:X8}")]);
     public NoticeResult Unavailable(string setting) => new("failed",setting,null,current,[..phases]);
     public NoticeResult Submitted(Guid id) => new("submitted",Phase:"Show",Phases:[..phases],ActivationId:id.ToString("N"));
 }
@@ -58,16 +83,12 @@ internal static class UserNotice
             trace.Step("app-identity",RegisterIdentity);
             trace.Step("shortcut-aumid",EnsureShortcut,value=>value);
             var client = trace.Step("CreateToastNotifier",() => ToastNotificationManager.CreateToastNotifier(Identity));
-            var setting = trace.Step("Setting",() => client.Setting,value=>value.ToString());
-            if (setting != NotificationSetting.Enabled) return trace.Unavailable(setting.ToString());
-            var toast = trace.Step("toast.create",() =>
+            return trace.Deliver(activation,() => client.Setting,NotificationSetting.Enabled,() =>
             {
                 var xml = new XmlDocument();
                 xml.LoadXml($"<toast activationType=\"protocol\" launch=\"{HistoryUri}/{route}/{activation:N}\"><visual><binding template=\"ToastGeneric\"><text>WuMgr</text><text>Pending updates: {pending}</text></binding></visual></toast>");
                 return new ToastNotification(xml);
-            });
-            trace.Step("Show",() => client.Show(toast));
-            return trace.Submitted(activation);
+            },client.Show);
         }
         catch (Exception e) { return trace.Failed(e); }
     }
