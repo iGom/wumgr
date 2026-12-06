@@ -58,7 +58,7 @@ public sealed record MsUpdate
     internal bool CanAttempt(UpdateAction action) => action switch {
         UpdateAction.Install or UpdateAction.ManualInstall => Installed.HasValue && Hidden.HasValue &&
             Flag(UpdateAttr.Exclusive).HasValue && (action != UpdateAction.Install || Downloaded.HasValue),
-        UpdateAction.Uninstall => Installed.HasValue && Uninstallable.HasValue,
+        UpdateAction.Uninstall => false, // Read-only legacy value; CBS has its own authority and identity.
         UpdateAction.Hide or UpdateAction.Unhide => Hidden.HasValue,
         _ => true };
     public int ResultCode { get; init; }

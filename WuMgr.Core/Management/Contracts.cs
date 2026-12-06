@@ -54,7 +54,8 @@ public enum ActionId
     DeployPackage,
     ResourceUrls,
     PolicyRead,
-    PolicyHistory
+    PolicyHistory,
+    CbsList, CbsShow, CbsRemove
 }
 
 public sealed record Request(ActionId Action, Section Section = Section.Overview)

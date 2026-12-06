@@ -111,17 +111,6 @@ internal sealed class ManualPackages(string root, PackageTransfer transfer)
         finally { if (unpack != null) Directory.Delete(unpack, recursive: true); }
     }
 
-    internal static async Task<ItemResult> Uninstall(MsUpdate offer, CancellationToken token, bool nonInteractive)
-    {
-        if ((offer.Attributes & (int)MsUpdate.UpdateAttr.Uninstallable) == 0 || !offer.KB.StartsWith("KB",StringComparison.OrdinalIgnoreCase)
-            || !uint.TryParse(offer.KB.AsSpan(2),NumberStyles.None,CultureInfo.InvariantCulture,out var kb))
-            return new(offer.Identity, Outcome.Skipped, Detail: "WUSA requires an uninstallable update with a numeric KB.");
-        return ProcessResult(offer.Identity!, await Run(SystemTool("wusa.exe"), UninstallArguments(kb, nonInteractive), token));
-    }
-
-    internal static string[] UninstallArguments(uint kb, bool nonInteractive) => nonInteractive
-        ? ["/uninstall", "/kb:" + kb, "/quiet", "/norestart"]
-        : ["/uninstall", "/kb:" + kb, "/norestart"];
 
     private static string SystemTool(string name) => Path.Combine(Environment.SystemDirectory, name);
     internal static ItemResult ProcessResult(UpdateIdentity id, int code) =>

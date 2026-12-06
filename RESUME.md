@@ -44,6 +44,8 @@ Otwarte FAIL: 10-network i 10-notice. PENDING_MANUAL_VALIDATION: 10-uninstall (W
 
 ### Checkpointy poprawek r7/r3
 
+- FIX-10-uninstall · DISM online enumeruje pakiety, wiąże manifest nadrzędny z dokładną tożsamością, sprawdza stan pod blokadą i usuwa jedynie jawnie potwierdzoną tożsamość CBS. Dodano CLI cbs list/show/remove, selektor TUI, niezależny odczyt po operacji, obsługę restartu i testy kwalifikacji. WUSA/KB usunięte ze ścieżki wykonawczej. Pomiar referencyjny właściciela zachowuje PASS, nowy backend PENDING_MANUAL_VALIDATION.
+
 - FIX-10 · dodano osobne limity bez postępu bajtowego i czasu całkowitego, pojedynczy RequestAbort, odczyt EndDownload oraz ograniczone oczekiwanie na CleanUp. Klasyczne WUA i DCAT zachowują natywne wyniki i stan zakończenia. Walidator rozróżnia deadline aplikacji, watchdog i błąd sieci dostawcy. Dodano siedem przebiegów z kontrolowanym zegarem. Odbiór Windows PENDING_MANUAL_VALIDATION.
 
 - FIX-13 · wyłącznie ERROR_NOT_FOUND w getterze Setting dopuszcza jeden właściwy Show. Stan nieustalony i post-check są zachowane w śladzie. Osobne próby first/warm/Disabled nie skanują WUA, rzeczywisty scheduler ma odrębny odbiór. Dodano testy z wstrzykniętymi getterami i Show, bez Windows. Pełny odbiór PENDING_MANUAL_VALIDATION.

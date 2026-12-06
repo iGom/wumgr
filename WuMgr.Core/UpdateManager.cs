@@ -190,7 +190,7 @@ public sealed class UpdateManager
                 for (int i = 0; i < selected.Count; i++)
                 {
                     var offer = selected[i];
-                    if (reboot && action is UpdateAction.ManualInstall or UpdateAction.Uninstall)
+                    if (reboot && action == UpdateAction.ManualInstall)
                     {
                         rows.Add(new(offer.Identity, Outcome.Skipped, Detail: "Restart required before the next package."));
                         continue;
@@ -203,7 +203,6 @@ public sealed class UpdateManager
                         var result = action switch {
                             UpdateAction.ManualDownload => await manual.Download(offer, Report, token).ConfigureAwait(false),
                             UpdateAction.ManualInstall => await manual.Install(offer, token).ConfigureAwait(false),
-                            UpdateAction.Uninstall => await ManualPackages.Uninstall(offer, token, nonInteractive).ConfigureAwait(false),
                             _ => throw new ArgumentOutOfRangeException(nameof(action))
                         };
                         rows.Add(result);
@@ -220,7 +219,7 @@ public sealed class UpdateManager
             if (!hasLiveInventory || selected.Count == 0) return summary;
             Volatile.Write(ref snapshot, Snapshot with { Offers = UpdateBatch.Apply(Snapshot.Offers, action, summary) });
             // An external installer or a pending reboot requires a new WUA observation of applicability.
-            if ((action is UpdateAction.ManualInstall or UpdateAction.Uninstall && rows.Any(r => r.ExitCode.HasValue))
+            if ((action == UpdateAction.ManualInstall && rows.Any(r => r.ExitCode.HasValue))
                 || (action == UpdateAction.Install && summary.Reboot))
             {
                 hasLiveInventory = false;

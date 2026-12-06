@@ -52,8 +52,7 @@ internal static class TerminalContracts
             var normal = Arguments.Parse(["uninstall", Key]);
             Check(!Arguments.CanPrompt(json, true) && !Arguments.CanPrompt(batch, true) && !Arguments.CanPrompt(normal, false));
             Check(Arguments.CanPrompt(normal, true) && json.Request!.NonInteractive && batch.Request!.NonInteractive);
-            Check(ManualPackages.UninstallArguments(42, true).SequenceEqual(["/uninstall", "/kb:42", "/quiet", "/norestart"]));
-            Check(!ManualPackages.UninstallArguments(42, false).Contains("/quiet"));
+            Check(Invalid("cbs","remove","KB42") && Parse("cbs","list").Action == ActionId.CbsList);
         });
         yield return Case("CLI rejects malformed and inapplicable options", () => Check(Invalid("updates", "list", "--source", "wrong") && Invalid("download", Key, "--cached") && Invalid("overview", "--workspace") && Invalid("jobs", "schedule", "hourly") && Invalid("updates", "search", "--local", "--cab") && Invalid("updates", "list", "--sort", "nonsense") && Invalid("unknown")));
         yield return Case("Offer keys round-trip service, CAB digest, revision, scope and SID", () =>

@@ -813,13 +813,21 @@ internal sealed partial class ManagerScreen : IDisposable
             Apply(new(op, section) { Ids = ids, Manual = manual, AcceptEula = eula });
         }
 
+        if (section is Section.Installed or Section.Updates)
+            Add("CBS servicing packages / removal",()=>Run(new(ActionId.CbsList),reply=>{
+                if (reply.Data is not CbsPackage[] packages) { Note("CBS",reply.Message); return; }
+                int choice=Choose("Installed system updates",packages.Select(p=>$"{p.Kb}  {p.Identity}  {p.State}  {p.Eligibility}").ToArray());
+                if (choice<0) return;
+                var selectedPackage=packages[choice];
+                if (selectedPackage.Eligibility!="candidate") Note("CBS details",JsonSerializer.Serialize(selectedPackage,OutputFormat.Pretty));
+                else Apply(new(ActionId.CbsRemove,Section.Installed) { Name=selectedPackage.Identity });
+            }));
         if (HasRows)
         {
             foreach (var op in new[]
             {
                 ActionId.Download,
                 ActionId.Install,
-                ActionId.Uninstall,
                 ActionId.Hide,
                 ActionId.Unhide
             }

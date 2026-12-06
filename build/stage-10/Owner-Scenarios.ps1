@@ -640,7 +640,30 @@ function Invoke-OwnerPhase {
         'Interactive' { Write-Host 'Follow MANUAL.md, edit observations.csv and return the edited file with evidence.' }
         'Observe' { Observe-Auto }
         { $_ -in 'Classic','ManualClassic' } { Classic-Probe $false }
-        'Uninstall' { Classic-Probe $true }
+        'Uninstall' {
+            Probe '10-uninstall' {
+                $catalog=Wu 'cbs-inventory' @('cbs','list')
+                Success $catalog
+                if (!$Package) { Pending 'Choose an exact candidate from raw/cbs-inventory.stdout.json and supply -Package.' }
+                $exact=@($catalog.data | Where-Object { $_.identity -ceq $Package -and $_.eligibility -eq 'candidate' })
+                if ($exact.Count -ne 1) { Pending 'No matching installed removal candidate in current CBS.' }
+                $before=Get-WindowsPackage -Online -PackageName $Package -ErrorAction Stop
+                Evidence 'cbs-reference-before' ($before | Select-Object PackageName,PackageState,ReleaseType)
+                Assert ([string]$before.PackageState -eq 'Installed') 'Independent package state differs.'
+                $plan=Wu 'cbs-plan' @('cbs','remove',$Package,'--dry-run')
+                Success $plan
+                Assert ($plan.data.before.identity -ceq $Package) 'Plan identity mismatch.'
+                Confirm-Apply
+                $r=Wu 'cbs-remove' @('cbs','remove',$Package,'--yes')
+                Success $r
+                $all=Get-WindowsPackage -Online -ErrorAction Stop
+                $after=@($all | Where-Object PackageName -ceq $Package)
+                Evidence 'cbs-reference-after' @($after | Select-Object PackageName,PackageState)
+                if ($r.rebootRequired) { Pending 'Servicing accepted and requires reboot. Record a read-only post-restart CBS inventory and independent reference.' }
+                Assert (!$after.Count -or [string]$after[0].PackageState -in 'NotPresent','Removed','Superseded') 'Target still active.'
+                "CBS removed the selected identity. Keep both independent reads."
+            }
+        }
         'Transfer' {
             Probe '10-ordinary' {
                 Offer;Confirm-Apply

@@ -28,10 +28,14 @@ public sealed class ManagementSession : IAsyncDisposable
     }
 
     public static bool IsUpdateAction(ActionId action) => action is ActionId.Download or ActionId.Install or ActionId.Uninstall or ActionId.Hide or ActionId.Unhide;
-    public static bool IsChange(Request r) => IsUpdateAction(r.Action) || r.Action is ActionId.Export or ActionId.Renew or ActionId.DeployPackage || r.RefreshCab || r.Action is ActionId.SetPolicy or ActionId.RestorePolicy or ActionId.SetSetting or ActionId.RegisterSource or ActionId.RemoveSource or ActionId.EnableService or ActionId.DisableService or ActionId.Schedule or ActionId.CancelSchedule or ActionId.RunTool or ActionId.RunHook or ActionId.Elevate;
-    private static bool NeedsAdmin(Request r) => !PayloadCommands.Handles(r) && (r.Action is ActionId.Install or ActionId.Uninstall or ActionId.Hide or ActionId.Unhide or ActionId.RegisterSource or ActionId.RemoveSource or ActionId.SetPolicy or ActionId.EnableService or ActionId.DisableService || (r.Action == ActionId.Download && !r.Manual));
+    public static bool IsChange(Request r) => IsUpdateAction(r.Action) || r.Action is ActionId.CbsRemove or ActionId.Export or ActionId.Renew or ActionId.DeployPackage || r.RefreshCab || r.Action is ActionId.SetPolicy or ActionId.RestorePolicy or ActionId.SetSetting or ActionId.RegisterSource or ActionId.RemoveSource or ActionId.EnableService or ActionId.DisableService or ActionId.Schedule or ActionId.CancelSchedule or ActionId.RunTool or ActionId.RunHook or ActionId.Elevate;
+    private static bool NeedsAdmin(Request r) => !PayloadCommands.Handles(r) && (r.Action is ActionId.CbsRemove or ActionId.CbsList or ActionId.CbsShow or ActionId.Install or ActionId.Uninstall or ActionId.Hide or ActionId.Unhide or ActionId.RegisterSource or ActionId.RemoveSource or ActionId.SetPolicy or ActionId.EnableService or ActionId.DisableService || (r.Action == ActionId.Download && !r.Manual));
     public static Reply? Check(Request r)
     {
+        if (r.Action is ActionId.CbsList or ActionId.CbsShow or ActionId.CbsRemove &&
+            (r.Action != ActionId.CbsList && !CbsPackages.ValidIdentity(r.Name) || r.Ids.Length!=0 ||
+             r.Cached || r.Manual || r.AcceptEula || r.Local || r.Source!=null || r.Superseded || r.Offline))
+            return Reply.Invalid("Select a complete CBS package identity from cbs list.");
         if (r.ExcludeSuperseded && (r.Section != Section.Applications || r.Action != ActionId.Search || r.Superseded))
             return Reply.Invalid("--no-superseded applies only to a DCAT search and conflicts with --superseded.");
         if (r.ExpectedUser != null && !SessionIdentity.ValidSid(r.ExpectedUser) ||
@@ -153,6 +157,12 @@ public sealed class ManagementSession : IAsyncDisposable
         var plan = Plan(r);
         if (plan.ExitCode != 0)
             return plan;
+        if (r.Action==ActionId.CbsRemove)
+        {
+            if (!Context.Administrator) return new(3,"elevation_required","Reading the online CBS servicing image requires an administrator.");
+            try { return CbsPackages.Execute(r with { DryRun=true },null,CancellationToken.None); }
+            catch (Exception e) { return Reply.Error(e); }
+        }
         if (PolicyControls.Handles(r.Action) && r.Action is not (ActionId.PolicyHistory or ActionId.PolicyRead))
             return PolicyControls.Execute(r,Context,Workspace.Root,true,CancellationToken.None) with { Context = Context };
         var config = r.Section != Section.Applications && r.Action is (ActionId.Search or ActionId.BackgroundScan) ? Workspace.Scan(r) : null;
@@ -277,6 +287,16 @@ public sealed class ManagementSession : IAsyncDisposable
                 return new(3, "elevation_required", "This machine operation requires an administrator session.", Describe(r).Data);
             switch (r.Action)
             {
+                case ActionId.CbsList: case ActionId.CbsShow: case ActionId.CbsRemove:
+                    var servicing = await Task.Run(() => r.Action==ActionId.CbsRemove ?
+                        OperationGate.WithMutationLease(()=>CbsPackages.Execute(r,progress,token),new Reply(6,"busy","Another servicing operation is running.")) :
+                        CbsPackages.Execute(r,progress,token),token).ConfigureAwait(false);
+                    if (r.Action!=ActionId.CbsRemove || servicing.Code is not ("ok" or "restart_required" or "servicing_state_unconfirmed" or "servicing_readback_failed")) return servicing;
+                    var connection=await Connect(CancellationToken.None).ConfigureAwait(false);
+                    var reread=connection ?? Reply.From(await updates.SearchAsync(new(LocalMetadata:true),null,CancellationToken.None).ConfigureAwait(false));
+                    saved=updates.Snapshot; cacheLoaded=true; searched=reread.ExitCode==0; historyNeedsRefresh=true;
+                    return servicing with { Data=new { servicing=servicing.Data,wuaLocalRefresh=new { reread.ExitCode,reread.Code,reread.Message } },
+                        ExitCode=reread.ExitCode==0 ? servicing.ExitCode : 5 };
                 case ActionId.Context:
                     return Reply.Ok(Context, "Windows token");
                 case ActionId.List:
@@ -526,11 +546,20 @@ public sealed class ManagementSession : IAsyncDisposable
             searched = true;
         }
 
+        if (r.Action==ActionId.Uninstall)
+        {
+            var packages=CbsPackages.List(token);
+            var mappings=keys.Select(key=>{
+                var offer=updates.Snapshot.Offers.SingleOrDefault(o=>o.Identity==key);
+                return new { revision=key, kb=offer?.KB, packageCandidates=packages.Where(p=>p.Kb!=null &&
+                    string.Equals(p.Kb,offer?.KB,StringComparison.OrdinalIgnoreCase)).ToArray() };
+            }).ToArray();
+            return new(4,"cbs_identity_required","Select an exact servicing package with cbs show/remove. A WUA revision and KB alone cannot authorize removal.",mappings);
+        }
         var action = r.Action switch
         {
             ActionId.Download => r.Manual ? UpdateAction.ManualDownload : UpdateAction.Download,
             ActionId.Install => r.Manual ? UpdateAction.ManualInstall : UpdateAction.Install,
-            ActionId.Uninstall => UpdateAction.Uninstall,
             ActionId.Hide => UpdateAction.Hide,
             ActionId.Unhide => UpdateAction.Unhide,
             _ => throw new ArgumentException("Unknown operation.")};

@@ -30,7 +30,7 @@ internal static class ReservedStorage
         return true;
     });
 
-    private static T WithSession<T>(Func<uint,T> action)
+    internal static T WithSession<T>(Func<uint,T> action)
     {
         lock (Gate)
         {
@@ -46,10 +46,10 @@ internal static class ReservedStorage
                 finally { DismShutdown(); }
             }
             catch (Exception e) when (e is EntryPointNotFoundException or DllNotFoundException)
-            { throw new NotSupportedException("DISM reserved storage provider unavailable.",e); }
+            { throw new NotSupportedException("Online DISM provider unavailable.",e); }
         }
     }
-    private static void Check(int hr)
+    internal static void Check(int hr)
     {
         if (hr < 0) throw new COMException($"DISM returned 0x{hr:X8}.",hr);
     }
