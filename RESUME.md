@@ -44,6 +44,8 @@ Otwarte FAIL: 10-network i 10-notice. PENDING_MANUAL_VALIDATION: 10-uninstall (W
 
 ### Checkpointy poprawek r7/r3
 
+- FIX-10-uninstall/10-network · po mutacji CBS unieważniane są oferty WUA bieżącego kontekstu z kontrolą wersji pliku. Wynik DISM, restart, odczyt WUA i błąd dostawcy mają oddzielne pola. Skrypt zachowuje niezależny odczyt CBS przy częściowym wyniku i pierwotny błąd transferu przy błędzie odczytu ustawień. Dodano regresję kombinacji wyników. Następny wspólny run CI dotyczy nowych źródeł, odbiór Windows pozostaje PENDING_MANUAL_VALIDATION.
+
 - FIX-DCAT/TUI · CI 47711975671 dla f8db19c5 zakończyło się powodzeniem. W przeglądzie ścieżek wykryto możliwość skojarzenia stosowalności innego korzenia oraz zwrócenia migawki o błędnym rynku. Powiązano rodzinę, kategorię FE3 i ścieżkę właściwego korzenia, rozdzielono zaznaczenie tabel i cele install/download, dodano testy konfliktu korzeni, cache innego konta/rynku i timeoutu HTTP. Kontrola diff przeszła. Zmiany obejmie wspólne CI z poprawką dowodów CBS.
 
 - FIX-10 · CI 47711791165 wykryło konflikt nazwy TaskScheduler z interopem. Jawny alias System.Threading.Tasks obsługuje kontynuacje. Oba limity są teraz dostępne także jako ustawienia workspace w TUI, z możliwością nadpisania dla pojedynczego polecenia. Usunięto martwą gałąź WUA uninstall z poprzedniej procedury właściciela. Nowy run wykonuje dozwolone testy.

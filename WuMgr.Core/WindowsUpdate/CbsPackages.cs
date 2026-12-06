@@ -100,6 +100,17 @@ internal static class CbsPackages
         } finally { DismDelete(buffer); }
     });
 
+    internal static Reply WithInventoryReadback(Reply servicing,Reply invalidation,Reply refresh)
+    {
+        bool partial=invalidation.ExitCode!=0 || refresh.ExitCode!=0;
+        return servicing with {
+            ExitCode=partial ? 5 : servicing.ExitCode,
+            Code=partial && servicing.ExitCode==0 ? "servicing_inventory_partial" : servicing.Code,
+            Data=new { servicing=servicing.Data,servicingResult=new { servicing.ExitCode,servicing.Code,servicing.Message },
+                inventoryInvalidation=invalidation,wuaLocalRefresh=refresh }
+        };
+    }
+
     internal static bool Restart(int hr) => hr is 3010 or unchecked((int)0x80070BC2);
     internal static Reply Execute(Request r,IProgress<UpdateProgress>? progress,CancellationToken token)
     {

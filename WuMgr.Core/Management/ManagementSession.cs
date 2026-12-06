@@ -311,11 +311,14 @@ public sealed class ManagementSession : IAsyncDisposable
                         OperationGate.WithMutationLease(()=>CbsPackages.Execute(r,progress,token),new Reply(6,"busy","Another servicing operation is running.")) :
                         CbsPackages.Execute(r,progress,token),token).ConfigureAwait(false);
                     if (r.Action!=ActionId.CbsRemove || servicing.Code is not ("ok" or "restart_required" or "servicing_state_unconfirmed" or "servicing_readback_failed")) return servicing;
-                    var connection=await Connect(CancellationToken.None).ConfigureAwait(false);
-                    var reread=connection ?? Reply.From(await updates.SearchAsync(new(LocalMetadata:true),null,CancellationToken.None).ConfigureAwait(false));
-                    saved=updates.Snapshot; cacheLoaded=true; searched=reread.ExitCode==0; historyNeedsRefresh=true;
-                    return servicing with { Data=new { servicing=servicing.Data,wuaLocalRefresh=new { reread.ExitCode,reread.Code,reread.Message } },
-                        ExitCode=reread.ExitCode==0 ? servicing.ExitCode : 5 };
+                    var invalidated=Reply.From(await updates.InvalidateServicedOffersAsync().ConfigureAwait(false));
+                    Reply reread;
+                    try {
+                        var connection=await Connect(CancellationToken.None).ConfigureAwait(false);
+                        reread=connection ?? Reply.From(await updates.SearchAsync(new(LocalMetadata:true),null,CancellationToken.None).ConfigureAwait(false));
+                    } catch(Exception readbackError) { reread=Reply.Error(readbackError); }
+                    saved=updates.Snapshot; cacheLoaded=true; searched=updates.HasLiveInventory; historyNeedsRefresh=true;
+                    return CbsPackages.WithInventoryReadback(servicing,invalidated,reread);
                 case ActionId.Context:
                     return Reply.Ok(Context, "Windows token");
                 case ActionId.List:

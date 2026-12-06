@@ -17,6 +17,17 @@ internal static class CbsTests
             Enumerable.Range(0,8).Any(s=>s!=4 && Candidate(m,s)=="candidate") ||
             !CbsPackages.Restart(unchecked((int)0x80070BC2)) || !CbsPackages.Restart(3010) || CbsPackages.Restart(1))
             throw new Exception("CBS identity or state guard");
+        var reboot=new Reply(0,"restart_required","Read CBS again after restart.",new { hResult=3010 },true);
+        var ok=Reply.Ok(null);
+        var offline=Reply.Unavailable("service_unavailable","Local WUA is offline");
+        var partial=CbsPackages.WithInventoryReadback(reboot,ok,offline);
+        var evidence=System.Text.Json.JsonSerializer.SerializeToElement(partial,OutputFormat.Json).GetProperty("data");
+        if (partial.ExitCode!=5 || partial.Code!="servicing_inventory_partial" || !partial.RebootRequired ||
+            evidence.GetProperty("servicing").GetProperty("hResult").GetInt32()!=3010 ||
+            evidence.GetProperty("wuaLocalRefresh").GetProperty("code").GetString()!="service_unavailable" ||
+            CbsPackages.WithInventoryReadback(reboot,ok,ok).Code!="restart_required" ||
+            CbsPackages.WithInventoryReadback(new(5,"servicing_readback_failed","CBS readback incomplete"),offline,offline).Code!="servicing_readback_failed")
+            throw new Exception("CBS outcome and post-servicing WUA evidence must remain independent");
         return Task.CompletedTask;
     }
 }

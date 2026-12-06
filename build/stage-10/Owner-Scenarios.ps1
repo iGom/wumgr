@@ -667,10 +667,11 @@ function Invoke-OwnerPhase {
                 Assert ($plan.data.before.identity -ceq $CbsIdentity) 'Plan identity mismatch.'
                 Confirm-Apply
                 $r=Wu 'cbs-remove' @('cbs','remove',$CbsIdentity,'--yes')
-                Success $r
+                if ($r.exitCode -ne 0 -and !$r.data.servicingResult) { Success $r }
                 $all=Get-WindowsPackage -Online -ErrorAction Stop
                 $after=@($all | Where-Object PackageName -ceq $CbsIdentity)
                 Evidence 'cbs-reference-after' @($after | Select-Object PackageName,PackageState)
+                if ($r.exitCode -ne 0) { throw "Servicing $($r.data.servicingResult.code), WUA refresh $($r.data.wuaLocalRefresh.code), combined $($r.code). Independent CBS evidence saved." }
                 if ($r.rebootRequired) { Pending 'Servicing accepted and requires reboot. Record a read-only post-restart CBS inventory and independent reference.' }
                 Assert (!$after.Count -or [string]$after[0].PackageState -in 'NotPresent','Removed','Superseded') 'Target still active.'
                 "CBS removed the selected identity. Keep both independent reads."
@@ -822,6 +823,7 @@ function Invoke-OwnerPhase {
                     Assert ($TimeoutSeconds -ge 180) 'Use an outer watchdog of at least 180 s for resolution and cleanup.'
                     $deadlineArgs=@('--no-progress-seconds','45','--download-timeout-seconds','120')
                 }
+                $primaryError=$null
                 try {
                 if ($Failure -eq 'disk') { $r=Export-Leaf 'provider-failure' $ArchiveDirectory }
                 else { $r=Wu 'provider-failure' (@('apps','download',$OfferId,'--yes')+$deadlineArgs+@($licence | Where-Object { $_ })) }
@@ -851,7 +853,16 @@ function Invoke-OwnerPhase {
                     Assert (!(Get-ChildItem -LiteralPath $ArchiveDirectory -Recurse -Filter 'archive.v1.json' -File)) 'Unexpected published receipt in the empty test destination.'
                 }
                 "$($item.code); preserve raw HRESULT and independent section."
-                } finally { Success (Wu 'independent-settings' @('settings','get','group')) }
+                } catch {
+                    $primaryError=$_
+                    throw
+                } finally {
+                    try { Success (Wu 'independent-settings' @('settings','get','group')) }
+                    catch {
+                        Evidence 'independent-settings-failure' @{message=$_.Exception.Message;primary=if ($primaryError) {$primaryError.Exception.Message} else {$null}}
+                        if (!$primaryError) { throw }
+                    }
+                }
             }
         }
     }

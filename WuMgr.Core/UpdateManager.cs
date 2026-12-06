@@ -87,6 +87,17 @@ public sealed class UpdateManager
         return Task.FromResult(new OperationResult(Outcome.Succeeded, []));
     }, default);
 
+    internal Task<OperationResult> InvalidateServicedOffersAsync() => gate.Run(() =>
+    {
+        hasLiveInventory=false;
+        Volatile.Write(ref snapshot,Snapshot with { Offers=[],MetadataIssues=[] });
+        var cached=cache.Read();
+        if (!Active) Volatile.Write(ref snapshot,Snapshot with { History=cached.Inventory.History });
+        if (!cached.Inventory.Offers.IsEmpty || !cached.Inventory.MetadataIssues.IsEmpty)
+            cache.Write(cached.Inventory with { Offers=[],MetadataIssues=[] },cached.Version);
+        return Task.FromResult(new OperationResult(Outcome.Succeeded,[]));
+    },CancellationToken.None);
+
     public Task<OperationResult> SearchAsync(SearchOptions options, IProgress<UpdateProgress>? progress = null,
         CancellationToken token = default) => gate.Run(async () =>
     {
