@@ -4,6 +4,11 @@ namespace WuMgr.Core.Applications;
 
 public sealed record PayloadOptions
 {
+    public int? NoProgressSeconds { get; init; }
+    public int? DownloadTimeoutSeconds { get; init; }
+    internal bool HasLimits => NoProgressSeconds != null || DownloadTimeoutSeconds != null;
+    internal DownloadLimits Limits => new(NoProgressSeconds ?? 300, DownloadTimeoutSeconds ?? 1800);
+    internal bool ValidLimits => DownloadLimits.Valid(Limits.NoProgressSeconds) && DownloadLimits.Valid(Limits.TotalSeconds);
     public bool Force { get; init; }
     public bool NoNetwork { get; init; }
     public bool ShowUrls { get; init; }
@@ -13,7 +18,7 @@ public sealed record PayloadOptions
     public long? Size { get; init; }
     public string? BlockMap { get; init; }
     public string[] Dependencies { get; init; } = [];
-    internal bool HasOptions => Force || NoNetwork || ShowUrls || Directory != null || File != null ||
+    internal bool HasOptions => HasLimits || Force || NoNetwork || ShowUrls || Directory != null || File != null ||
         Sha256 != null || Size != null || BlockMap != null || Dependencies.Length != 0;
 }
 
@@ -32,7 +37,7 @@ internal static class PayloadCommands
             r.Source != null || r.Cached || r.Raw || r.Manual || r.Offline || r.Local || r.Superseded || r.RefreshCab ||
             r.Apps.HasSelector || r.Apps.Revision != null || r.Filter.Length != 0 || r.Sort != "title" || r.Group || r.Descending)
             return Reply.Invalid("Payload operations use exact scoped IDs or local files. Use --no-network for cache-only work.");
-        if (p.Force && r.Action != ActionId.Download || p.ShowUrls && r.Action is not (ActionId.Renew or ActionId.ResourceUrls) ||
+        if (!p.ValidLimits || p.HasLimits && r.Action is not (ActionId.Download or ActionId.Renew) || p.Force && r.Action != ActionId.Download || p.ShowUrls && r.Action is not (ActionId.Renew or ActionId.ResourceUrls) ||
             p.Directory != null && !export || p.Dependencies.Length != 0 && r.Action != ActionId.DeployPackage ||
             (p.BlockMap != null || p.Sha256 != null || p.Size != null) && !local && !export ||
             r.AcceptEula && r.Action is not (ActionId.Download or ActionId.Renew or ActionId.Install))
@@ -62,6 +67,7 @@ internal static class PayloadCommands
     internal static Reply Plan(Request r) => Reply.Ok(new
     {
         action = r.Action, ids = r.Ids, r.Payload, r.AcceptEula,
+        downloadLimits = r.Action is ActionId.Download or ActionId.Renew ? r.Payload.Limits : null,
         resolvesLocalWuaMetadata = r.Ids.Length > 0,
         forcesDownload = r.Action == ActionId.Renew || r.Payload.Force,
         transfersPayloads = r.Action is ActionId.Download or ActionId.Renew,

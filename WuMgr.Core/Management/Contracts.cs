@@ -150,6 +150,7 @@ public sealed record Reply(int ExitCode, string Code, string Message, object? Da
             _ when result.HResult == UnsupportedScope => (4, "unsupported_search_scope"),
             _ when ServiceUnavailable(result.HResult) => (4, "service_unavailable"),
             _ => (1, "operation_failed")};
+        if (result.DownloadJob?.LocalCode is {} stop) (exit,code) = (stop == "canceled" ? 130 : 1,stop);
         return new Reply(exit, code, result.Detail ?? result.Status.ToString(), data ?? result, result.Reboot)
         {
             Searches = result.Searches, MetadataIssues = result.MetadataIssues,

@@ -1,3 +1,4 @@
+using WuMgr.Core;
 using WuMgr.Core.Management;
 using WuMgr.Core.Applications;
 using System.Globalization;
@@ -16,7 +17,7 @@ internal static class Arguments
     internal static bool CanPrompt(Invocation call, bool terminal) => terminal && !call.Json && !call.NonInteractive;
 
     internal static StartupMode Route(int count, bool terminal) => count > 0 ? StartupMode.Cli : terminal ? StartupMode.Tui : StartupMode.TerminalRequired;
-    internal static readonly string[] Usage = ["apps urls ID... [--show-urls] | apps download ID... [--force] | apps renew ID... [--show-urls] | apps export ID... --out DIRECTORY | apps install ID...", "apps verify --file PACKAGE | apps deploy --file PACKAGE [--dependency FILE ...]", "verify/deploy/export: --sha256 HEX --size BYTES --block-map XML. Export/verify: --no-network. Mutations: --yes; WUA licence: --accept-eula.", "context | apps registered [--user SID] | apps users [--user SID] | apps provisioned", "updates|drivers|apps search [--scope machine|current|both] | apps graph [--scope machine|current]", "--expect-user SID checks the executing token", "overview | diagnostics | sources list | sources register/remove GUID", "updates|drivers|installed|hidden|history|apps list | search | show ID", "apps list | apps show ID [--raw] | apps graph [--raw] [selector] | apps search [--local] [--superseded|--no-superseded] [--category GUID ... | --update-id GUID [--revision N] | --pfn PFN | --product-id ID]", "download|install|uninstall|hide|unhide ID [ID ...] [--id ID] [--manual] [--accept-eula]", "policies list | get NAME | plan/apply NAME VALUE | history | restore JOURNAL-GUID", "policies get pfn --pfn FAMILY | policies plan/apply pfn block|allow --pfn FAMILY", "settings get [NAME] | set NAME VALUE", "service status|enable|disable | jobs list | schedule daily|weekly|monthly|logon | clear | check", "tools list | run ID | hook OnStart|OnClose | session elevate", "--json --verbose --dry-run --non-interactive --yes --workspace PATH", "--source NAME_OR_GUID --local --cab --refresh-cab --superseded --cached", "--filter TEXT --sort title|date|size|kb|state|kind|source|current|available|category --desc --group", "No arguments open the TUI. A full offer ID includes source/update/revision/scope/SID."];
+    internal static readonly string[] Usage = ["apps urls ID... [--show-urls] | apps download ID... [--force] | apps renew ID... [--show-urls] | apps export ID... --out DIRECTORY | apps install ID...", "Native download/renew: --no-progress-seconds N --download-timeout-seconds N", "apps verify --file PACKAGE | apps deploy --file PACKAGE [--dependency FILE ...]", "verify/deploy/export: --sha256 HEX --size BYTES --block-map XML. Export/verify: --no-network. Mutations: --yes; WUA licence: --accept-eula.", "context | apps registered [--user SID] | apps users [--user SID] | apps provisioned", "updates|drivers|apps search [--scope machine|current|both] | apps graph [--scope machine|current]", "--expect-user SID checks the executing token", "overview | diagnostics | sources list | sources register/remove GUID", "updates|drivers|installed|hidden|history|apps list | search | show ID", "apps list | apps show ID [--raw] | apps graph [--raw] [selector] | apps search [--local] [--superseded|--no-superseded] [--category GUID ... | --update-id GUID [--revision N] | --pfn PFN | --product-id ID]", "download|install|uninstall|hide|unhide ID [ID ...] [--id ID] [--manual] [--accept-eula]", "policies list | get NAME | plan/apply NAME VALUE | history | restore JOURNAL-GUID", "policies get pfn --pfn FAMILY | policies plan/apply pfn block|allow --pfn FAMILY", "settings get [NAME] | set NAME VALUE", "service status|enable|disable | jobs list | schedule daily|weekly|monthly|logon | clear | check", "tools list | run ID | hook OnStart|OnClose | session elevate", "--json --verbose --dry-run --non-interactive --yes --workspace PATH", "--source NAME_OR_GUID --local --cab --refresh-cab --superseded --cached", "--filter TEXT --sort title|date|size|kb|state|kind|source|current|available|category --desc --group", "No arguments open the TUI. A full offer ID includes source/update/revision/scope/SID."];
     internal static Invocation Parse(string[] args)
     {
         var words = new List<string>();
@@ -69,6 +70,8 @@ internal static class Arguments
                 case "--out":
                 case "--file":
                 case "--sha256":
+                case "--no-progress-seconds":
+                case "--download-timeout-seconds":
                 case "--size":
                 case "--block-map":
                 case "--scope":
@@ -315,9 +318,12 @@ internal static class Arguments
             CultureInfo.InvariantCulture, out int n) ? n : throw new ArgumentException("Expected a nonnegative revision.") : null;
         var selector = new DcatOptions([.. categories], Val("--update-id") is {} u ? ParseGuid(u) : null,
             revision, area == Section.Policies ? null : Val("--pfn"), Val("--product-id"));
+        int? Seconds(string name) => Val(name) is {} raw ?
+            int.TryParse(raw,NumberStyles.None,CultureInfo.InvariantCulture,out int seconds) && DownloadLimits.Valid(seconds)
+                ? seconds : throw new ArgumentException(name + " expects 1..86400 seconds.") : null;
         var req = new Request(action, area)
         {
-            Payload = new() { Force = Has("--force"), ShowUrls = Has("--show-urls"), NoNetwork = Has("--no-network"),
+            Payload = new() { NoProgressSeconds = Seconds("--no-progress-seconds"), DownloadTimeoutSeconds = Seconds("--download-timeout-seconds"), Force = Has("--force"), ShowUrls = Has("--show-urls"), NoNetwork = Has("--no-network"),
                 Directory = Val("--out"), File = Val("--file"), Sha256 = Val("--sha256"), BlockMap = Val("--block-map"),
                 Size = Val("--size") is {} size ? long.TryParse(size, NumberStyles.None, CultureInfo.InvariantCulture, out long bytes) ? bytes :
                     throw new ArgumentException("Expected a nonnegative byte length.") : null,

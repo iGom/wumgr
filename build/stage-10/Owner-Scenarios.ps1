@@ -782,13 +782,24 @@ function Invoke-OwnerPhase {
         'Failure' {
             Probe "10-$Failure" {
                 Offer;Confirm-Apply
+                $deadlineArgs=@()
+                if ($Failure -in 'network','stall') {
+                    Assert ($TimeoutSeconds -ge 180) 'Use an outer watchdog of at least 180 s for resolution and cleanup.'
+                    $deadlineArgs=@('--no-progress-seconds','45','--download-timeout-seconds','120')
+                }
+                try {
                 if ($Failure -eq 'disk') { $r=Export-Leaf 'provider-failure' $ArchiveDirectory }
-                else { $r=Wu 'provider-failure' (@('apps','download',$OfferId,'--yes')+@($licence | Where-Object { $_ })) }
+                else { $r=Wu 'provider-failure' (@('apps','download',$OfferId,'--yes')+$deadlineArgs+@($licence | Where-Object { $_ })) }
                 $item=if ($r.data -is [array] -and $r.data.Count -gt 0) { Item $r } else { $r }
                 $code=@{disk='disk_full';network='network_error';service='service_unavailable'}[$Failure]
                 if ($item.exitCode -eq 0) { Pending 'Requested fault did not occur.' }
+                if ($Failure -eq 'stall') {
+                    $j=$item.data.downloadJob
+                    Assert ($item.code -in 'download_no_progress','download_timeout') 'Expected an application deadline.'
+                    Assert ($j.abort -eq 'requested' -and $j.completionObserved -and $j.end -eq 'confirmed' -and $j.cleanup -eq 'confirmed') 'Missing confirmed native abort/end/cleanup.'
+                    return "Controlled deadline $($j.stopReason) after $($j.elapsedMs) ms."
+                }
                 Assert ($item.code -eq $code) "Observed $($item.code) instead of $code."
-                Success (Wu 'independent-settings' @('settings','get','group'))
                 if ($Failure -eq 'network') {
                     $native=$item.data.native
                     if ($null -eq $native) { Pending 'The failure occurred before a native job reported both outcomes.' }
@@ -805,6 +816,7 @@ function Invoke-OwnerPhase {
                     Assert (!(Get-ChildItem -LiteralPath $ArchiveDirectory -Recurse -Filter 'archive.v1.json' -File)) 'Unexpected published receipt in the empty test destination.'
                 }
                 "$($item.code); preserve raw HRESULT and independent section."
+                } finally { Success (Wu 'independent-settings' @('settings','get','group')) }
             }
         }
     }

@@ -139,7 +139,7 @@ public sealed class UpdateManager
     }, token, machineMutation: options.OfflineCab);
 
     public Task<OperationResult> ExecuteAsync(UpdateAction action, IEnumerable<UpdateIdentity?> selection,
-        IProgress<UpdateProgress>? progress = null, CancellationToken token = default, bool acceptEula = false, bool nonInteractive = false, bool forceDownload = false)
+        IProgress<UpdateProgress>? progress = null, CancellationToken token = default, bool acceptEula = false, bool nonInteractive = false, bool forceDownload = false, DownloadLimits? limits = null)
     {
         var keys = selection.Distinct().ToArray();
         return gate.Run(async () =>
@@ -157,6 +157,7 @@ public sealed class UpdateManager
                 else selected.Add(offer);
             }
 
+            DownloadJobEvidence? downloadJob = null;
             OperationResult? batchFailure = null;
             bool reboot = false;
             if (action is UpdateAction.Download or UpdateAction.Install or UpdateAction.Hide or UpdateAction.Unhide)
@@ -172,12 +173,13 @@ public sealed class UpdateManager
                         continue;
                     }
                     OperationResult result;
-                    try { result = native.Change(action, group, progress, token, acceptEula, nonInteractive, forceDownload); }
+                    try { result = native.Change(action, group, progress, token, acceptEula, nonInteractive, forceDownload,limits ?? new()); }
                     catch (Exception e)
                     {
                         result = OperationResult.Error(e) with { Items = [.. group.Select(o =>
                             new ItemResult(o.Identity, Outcome.Failed, e.HResult, e.Message))] };
                     }
+                    downloadJob ??= result.DownloadJob;
                     rows.AddRange(result.Items);
                     if (result.Status != Outcome.Succeeded) batchFailure = result;
                     reboot |= result.Reboot;
@@ -214,7 +216,7 @@ public sealed class UpdateManager
             var summary = OperationResult.FromItems(rows);
             if (batchFailure is { } failed)
                 summary = summary with { Status = summary.Status == Outcome.Succeeded ? failed.Status : summary.Status, HResult = failed.HResult, Detail = failed.Detail };
-            summary = summary with { Reboot = summary.Reboot || reboot };
+            summary = summary with { Reboot = summary.Reboot || reboot, DownloadJob = downloadJob };
             if (!hasLiveInventory || selected.Count == 0) return summary;
             Volatile.Write(ref snapshot, Snapshot with { Offers = UpdateBatch.Apply(Snapshot.Offers, action, summary) });
             // An external installer or a pending reboot requires a new WUA observation of applicability.

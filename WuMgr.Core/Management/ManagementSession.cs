@@ -38,7 +38,7 @@ public sealed class ManagementSession : IAsyncDisposable
             r.TargetUser != null && (r.Action != ActionId.PackageStates || !SessionIdentity.ValidSid(r.TargetUser)))
             return Reply.Invalid("Expected a canonical user SID on a supported command.");
         if (PayloadCommands.Handles(r)) return PayloadCommands.Check(r);
-        if (r.Payload.HasOptions && !(r.Action == ActionId.Download && !r.Manual && r.Payload.Force && !(r.Payload with { Force = false }).HasOptions)) return Reply.Invalid("Payload options require a supported transfer or local package operation.");
+        if (r.Payload.HasOptions && !(r.Action == ActionId.Download && !r.Manual && r.Payload.ValidLimits && !(r.Payload with { Force = false, NoProgressSeconds = null, DownloadTimeoutSeconds = null }).HasOptions)) return Reply.Invalid("Payload options require a supported transfer or local package operation.");
         if (r.Audience.HasValue && r.Action is not (ActionId.Search or ActionId.AppGraph))
             return Reply.Invalid("--scope applies to search and apps graph.");
         if (r.Action == ActionId.AppGraph && r.Audience == SearchAudience.Both)
@@ -174,7 +174,7 @@ public sealed class ManagementSession : IAsyncDisposable
         if (IsUpdateAction(r.Action) && !PayloadCommands.Handles(r))
             return r with
             {
-                Manual = r.Manual || (r.Action is ActionId.Install or ActionId.Download && !r.Payload.Force && Workspace.Get("manual") == "1")
+                Manual = r.Manual || (r.Action is ActionId.Install or ActionId.Download && !r.Payload.Force && !r.Payload.HasLimits && Workspace.Get("manual") == "1")
             };
         return r;
     }
@@ -541,7 +541,7 @@ public sealed class ManagementSession : IAsyncDisposable
                 return token.IsCancellationRequested && preparation.Status == Outcome.Succeeded ? new(130, "canceled", "Download finished. Installation canceled.", preparation) : Reply.From(preparation);
         }
 
-        var applied = await updates.ExecuteAsync(action, keys, progress, token, r.AcceptEula, r.NonInteractive, r.Payload.Force).ConfigureAwait(false);
+        var applied = await updates.ExecuteAsync(action, keys, progress, token, r.AcceptEula, r.NonInteractive, r.Payload.Force,r.Payload.Limits).ConfigureAwait(false);
         saved = updates.Snapshot;
         cacheLoaded = true;
         return Reply.From(applied);

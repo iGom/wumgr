@@ -110,5 +110,11 @@
     "phase": "Notice",
     "expected": "Explicit Disabled setting, zero toast.create and zero Show.",
     "status": "PENDING_MANUAL_VALIDATION"
+  },
+  {
+    "id": "10-stall",
+    "phase": "Failure",
+    "expected": "Local deadline with one abort, confirmed native completion, EndDownload and CleanUp; independently usable settings.",
+    "status": "PENDING_MANUAL_VALIDATION"
   }
 ]

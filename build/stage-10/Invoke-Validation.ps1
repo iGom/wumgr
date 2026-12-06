@@ -4,7 +4,7 @@ param(
     [ValidateSet('Plan','Contracts','History','Sources','Cab','NativeSettings','Scheduler','Interactive','PolicyFault','R1','Transfer','Renew',
         'Export','Archive','Install','Classic','ManualClassic','Uninstall','Deploy','Dependency','Resolution','Failure','Observe','StorageRead','ExportAccess','InstallerPaths','CatalogCompare','PowerRoles','HostInput','Notice')][string]$Phase='Plan',
     [ValidateSet('First','Warm','Disabled')][string]$NoticeCase='First',[string]$Workspace,[string]$SourceId,[string]$Cab,[string]$OfferId,[string]$ArchiveDirectory,
-    [string]$Package,[string[]]$Dependency=@(),[ValidateSet('disk','network','service')][string]$Failure='network',
+    [string]$Package,[string[]]$Dependency=@(),[ValidateSet('disk','network','service','stall')][string]$Failure='network',
     [string]$Family='Microsoft.GamingServices_8wekyb3d8bbwe',[string]$ControlFamily,
     [ValidateSet('A','B','A2')][string]$Window='A',[ValidateSet('Before','After')][string]$Capture='Before',
     [datetimeoffset]$Since=[datetimeoffset]::UtcNow.AddHours(-2),
@@ -82,16 +82,18 @@ function Wu([string]$name,[string[]]$words,[switch]$NoGuard,[scriptblock]$WhileR
     try {
         $p.StandardInput.Close()
         $a=$p.StandardOutput.ReadToEndAsync(); $b=$p.StandardError.ReadToEndAsync()
-        $until=[datetime]::UtcNow.AddSeconds($TimeoutSeconds)
+        $timer=[Diagnostics.Stopwatch]::StartNew()
+        $timedOut=$false
         while (!$p.WaitForExit(750)) {
-            if ([datetime]::UtcNow -ge $until) { $p.Kill($true);$p.WaitForExit();break }
+            if ($timer.Elapsed.TotalSeconds -ge $TimeoutSeconds) { $timedOut=$true; $p.Kill($true);$p.WaitForExit();break }
             if ($WhileRunning) { & $WhileRunning }
         }
         $stdout=$a.GetAwaiter().GetResult(); $stderr=$b.GetAwaiter().GetResult()
         [IO.File]::WriteAllText((Join-Path $raw "$name.stdout.json"),(Redact $stdout))
         [IO.File]::WriteAllText((Join-Path $raw "$name.stderr.txt"),(Redact $stderr))
-        Evidence "$name.exit" @{exit=$p.ExitCode;command=$words}
+        Evidence "$name.exit" @{exit=$p.ExitCode;command=$words;elapsedMs=$timer.ElapsedMilliseconds;watchdog=$timedOut}
         if ($null -ne $script:proof) { $script:proof.Add("raw/$name.stdout.json");$script:proof.Add("raw/$name.stderr.txt") }
+        if ($timedOut) { throw [TimeoutException]::new("$name exceeded external watchdog ($TimeoutSeconds s). Streams retained.") }
         $r=ConvertFrom-Json -AsHashtable -Depth 96 -InputObject $stdout
         Assert ($r -is [System.Collections.IDictionary] -and $r.Contains('exitCode') -and $r.exitCode -eq $p.ExitCode) "$name process exit or JSON envelope mismatch"
         return $r

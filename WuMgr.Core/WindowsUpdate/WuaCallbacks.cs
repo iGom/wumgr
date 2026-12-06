@@ -11,6 +11,15 @@ public sealed class WuaCallbacks : ISearchCompletedCallback, IDownloadCompletedC
     private readonly IProgress<UpdateProgress>? progress;
     internal WuaCallbacks(IProgress<UpdateProgress>? progress) => this.progress = progress;
 
+    private readonly TaskCompletionSource downloadCompleted = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private readonly object heartbeat = new();
+    private decimal bytes;
+    private long callbacks;
+    private (decimal,long) Sample() { lock (heartbeat) return (bytes,callbacks); }
+    internal DownloadCompletion<T> FinishDownload<T>(Guid id,string client,DateTimeOffset started,DownloadLimits limits,
+        CancellationToken token, Action abort, Func<T> end, Action cleanup) where T : class =>
+        DownloadJob.Run(id,client,started,limits,downloadCompleted.Task,Sample,token,abort,end,cleanup);
+
     internal T End<T>(CancellationToken token, Action abort, Func<T> end, Action cleanup)
     {
         try
@@ -33,10 +42,20 @@ public sealed class WuaCallbacks : ISearchCompletedCallback, IDownloadCompletedC
     }
 
     public void Invoke(ISearchJob job, ISearchCompletedCallbackArgs args) => completed.Set();
-    public void Invoke(IDownloadJob job, IDownloadCompletedCallbackArgs args) => completed.Set();
+    public void Invoke(IDownloadJob job, IDownloadCompletedCallbackArgs args) => downloadCompleted.TrySetResult();
     public void Invoke(IInstallationJob job, IInstallationCompletedCallbackArgs args) => completed.Set();
-    public void Invoke(IDownloadJob job, IDownloadProgressChangedCallbackArgs args) =>
-        Report(job.Updates, args.Progress.CurrentUpdateIndex, args.Progress.PercentComplete, args.Progress.CurrentUpdatePercentComplete);
+    public void Invoke(IDownloadJob job, IDownloadProgressChangedCallbackArgs args)
+    {
+        lock (heartbeat) callbacks++;
+        try
+        {
+            var current = args.Progress;
+            var received = current.TotalBytesDownloaded;
+            lock (heartbeat) bytes = Math.Max(bytes,received);
+            if (progress != null) Report(job.Updates,current.CurrentUpdateIndex,current.PercentComplete,current.CurrentUpdatePercentComplete);
+        }
+        catch (Exception e) when (WuaProjection.ReadError(e)) { AppLog.Line("WUA progress: 0x{0:X8}", e.HResult); }
+    }
     public void Invoke(IInstallationJob job, IInstallationProgressChangedCallbackArgs args) =>
         Report(job.Updates, args.Progress.CurrentUpdateIndex, args.Progress.PercentComplete, args.Progress.CurrentUpdatePercentComplete);
     private void Report(IUpdateCollection updates, int index, int percent, int itemPercent)

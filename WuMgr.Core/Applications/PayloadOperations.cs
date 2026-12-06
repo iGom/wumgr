@@ -14,6 +14,7 @@ internal sealed class SelectionProgress(int ordinal, int count, UpdateIdentity k
     private int percent;
     private string title = "";
     internal string Phase { get; private set; } = "Resolving";
+    internal bool MayStillRun { get; set; }
     internal bool Started { get; private set; }
     internal void Move(string phase, string? label = null, bool started = false)
     {
@@ -80,7 +81,7 @@ internal static class PayloadOperations
             string lastPhase = step.Phase;
             step.Move(result.ExitCode switch { 0 => "Completed", 130 => "Canceled", _ => "Failed" });
             items.Add(new(key,result,lastPhase,step.Started));
-            if (result.ExitCode == 130 || token.IsCancellationRequested) break;
+            if (step.MayStillRun || result.ExitCode == 130 || token.IsCancellationRequested) break;
         }
         if (items.Count == 0) return Reply.Invalid("Select at least one DCAT revision.");
         bool canceled = token.IsCancellationRequested || items.Any(i => i.Result.ExitCode == 130);
@@ -259,6 +260,7 @@ internal static class PayloadOperations
         var session = new UpdateSession { ClientApplicationID = "WuMgr.DCAT" };
         var selected = new UpdateCollection(); selected.Add(update);
         bool forced = r.Payload.Force || r.Action == ActionId.Renew;
+        DownloadJobEvidence? downloadJob = null;
         NativeOutcome native;
         using (var callback = new WuaCallbacks(progress))
         {
@@ -282,11 +284,21 @@ internal static class PayloadOperations
                 downloader.Updates = selected;
                 downloader.IsForced = forced;
                 progress.Move("Downloading",update.Title);
-                var job = downloader.BeginDownload(callback,callback,null);
+                var correlation = Guid.NewGuid();
+                var started = DateTimeOffset.UtcNow;
+                var job = downloader.BeginDownload(callback,callback,correlation.ToString("D"));
                 progress.Move("Downloading",update.Title,true);
-                var result = callback.End(token,() => { progress.Move("Canceling"); job.RequestAbort(); },() => downloader.EndDownload(job),job.CleanUp);
-                var item = result.GetUpdateResult(0);
-                native = new(result.ResultCode.ToString(),result.HResult,item.ResultCode.ToString(),item.HResult,false);
+                var completion = callback.FinishDownload(correlation,"WuMgr.DCAT",started,r.Payload.Limits,token,
+                    () => { progress.Move("Canceling"); job.RequestAbort(); }, () => {
+                        var result = downloader.EndDownload(job);
+                        var item = result.GetUpdateResult(0);
+                        return new NativeOutcome(result.ResultCode.ToString(),result.HResult,item.ResultCode.ToString(),item.HResult,false);
+                    },job.CleanUp);
+                downloadJob = completion.Job;
+                progress.MayStillRun = downloadJob.Cleanup != "confirmed";
+                if (downloadJob.LocalCode is {} reason)
+                    return new(reason == "canceled" ? 130 : 1,reason,"WUA download lifecycle.",new { native = completion.Value, downloadJob, forced, installed, cached, before, issues });
+                native = completion.Value!;
             }
         }
         if (native.Item != "orcSucceeded" || native.Overall != "orcSucceeded" || native.ItemHResult < 0 || native.OverallHResult < 0)
@@ -296,14 +308,14 @@ internal static class PayloadOperations
             var nativeError = Reply.Error(new COMException("WUA transfer",native.ItemHResult < 0 ? native.ItemHResult : native.OverallHResult));
             return new(abort ? 130 : partial ? 5 : nativeError.ExitCode,abort ? "canceled" : partial ? "partial" :
                 nativeError.Code == "error" ? "wua_failed" : nativeError.Code,
-                "Native WUA completion for the selected revision.",new { native, forced, installed, cached, before, issues },native.Reboot);
+                "Native WUA completion for the selected revision.",new { native, downloadJob, forced, installed, cached, before, issues },native.Reboot);
         }
         // Obtain a fresh COM object from the same local query. Dynamic contents can change after Download.
         progress.Move("Reading metadata",update.Title);
         IUpdate? fresh;
         try { fresh = Resolve(matched,id,issues,token); }
         catch (OperationCanceledException)
-        { return new(130,"canceled","Native operation completed before its metadata reread was canceled.",new { native, forced, before, issues },native.Reboot); }
+        { return new(130,"canceled","Native operation completed before its metadata reread was canceled.",new { native, downloadJob, forced, before, issues },native.Reboot); }
         catch (Exception e)
         { fresh = null; issues.Add(new("WUA reread",e.Message,e.HResult,id)); }
         if (fresh == null) issues.Add(new("WUA reread","Exact revision unavailable after native completion.",Update:id));
@@ -316,6 +328,6 @@ internal static class PayloadOperations
         if (r.Action == ActionId.Install && installedAfter != true && !native.Reboot)
             issues.Add(new("WUA installation","Post-installation state is unconfirmed.",Update:id));
         return new(issues.Count == 0 ? 0 : 5,issues.Count == 0 ? "ok" : "partial","Native completion and exact revision reread.",
-            new { native, forced, installedBefore = installed, cachedBefore = cached, installedAfter, cachedAfter, before, after, renewal, issues },native.Reboot);
+            new { native, downloadJob, forced, installedBefore = installed, cachedBefore = cached, installedAfter, cachedAfter, before, after, renewal, issues },native.Reboot);
     }
 }

@@ -89,6 +89,7 @@ public sealed record OperationResult(Outcome Status, ImmutableArray<ItemResult> 
         return new(overall, rows, Reboot: rows.Any(r => r.Reboot));
     }
 
+    public DownloadJobEvidence? DownloadJob { get; init; }
     internal static OperationResult Error(Exception error)
     {
         var detail = error is System.Runtime.InteropServices.COMException

@@ -216,7 +216,7 @@ internal sealed class WuaSession
 
     internal bool Has(UpdateIdentity key) => live.ContainsKey(key);
 
-    internal OperationResult Change(UpdateAction action, IReadOnlyList<MsUpdate> selection, IProgress<UpdateProgress>? progress, CancellationToken token, bool acceptEula, bool nonInteractive, bool forceDownload)
+    internal OperationResult Change(UpdateAction action, IReadOnlyList<MsUpdate> selection, IProgress<UpdateProgress>? progress, CancellationToken token, bool acceptEula, bool nonInteractive, bool forceDownload, DownloadLimits limits)
     {
         var rows = new List<ItemResult>();
         var submitted = new List<MsUpdate>();
@@ -252,6 +252,7 @@ internal sealed class WuaSession
         using var callback = new WuaCallbacks(progress);
         OperationResultCode overall;
         int globalHr;
+        DownloadJobEvidence? downloadJob = null;
         bool reboot = false;
         try
         {
@@ -260,8 +261,14 @@ internal sealed class WuaSession
                 var downloader = session.CreateUpdateDownloader();
                 downloader.Updates = updates;
                 downloader.IsForced = forceDownload;
-                var job = downloader.BeginDownload(callback, callback, null);
-                var res = callback.End(token,job.RequestAbort,() => downloader.EndDownload(job),job.CleanUp);
+                var id = Guid.NewGuid();
+                var started = DateTimeOffset.UtcNow;
+                var job = downloader.BeginDownload(callback,callback,id.ToString("D"));
+                var finished = callback.FinishDownload(id,"WuMgr",started,limits,token,job.RequestAbort,() => downloader.EndDownload(job),job.CleanUp);
+                downloadJob = finished.Job;
+                if (finished.Value is not {} res)
+                    return new OperationResult(downloadJob.StopReason == "user_cancel" ? Outcome.Canceled : Outcome.Failed,[..rows],
+                        downloadJob.LocalCode,downloadJob.EndHResult) { DownloadJob = downloadJob };
                 overall = res.ResultCode; globalHr = res.HResult;
                 rows.AddRange(UpdateBatch.Results(submitted, i => {
                     var r = res.GetUpdateResult(i); return (Status(r.ResultCode), r.HResult, false);
@@ -291,7 +298,7 @@ internal sealed class WuaSession
         }
         var summary = OperationResult.FromItems(rows);
         var status = Status(overall);
-        return summary with { Status = status == Outcome.Succeeded ? summary.Status : status, HResult = globalHr, Reboot = reboot || summary.Reboot };
+        return summary with { DownloadJob = downloadJob, Status = status == Outcome.Succeeded ? summary.Status : status, HResult = globalHr, Reboot = reboot || summary.Reboot };
     }
 
     private static Outcome Status(OperationResultCode code) => code switch
