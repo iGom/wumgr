@@ -1,5 +1,9 @@
 # WuMgr · zgodność i procedury weryfikacji
 
+## Delta r6 · Enterprise N/NTFS i LTSC/ReFS
+
+Na 26300.10075 właściciel odebrał FIX-01, FIX-13 i FIX-18. Niezależne odczyty i pomiary CBS/DISM oraz DisplayCatalog/FE3 na Enterprise N mają status REFERENCE PASS. Próby nowych ścieżek WuMgr wymagają oddzielnej walidacji. Stage 10 OPEN. 10-effect OWNER HOLD. [Dowody i granice odbioru](validation/stage-10/remediation/owner-20261206-r6.md)
+
 ## Delta właściciela · 6 grudnia 2026
 
 Stage 10 OPEN. Enterprise N 26H2 x64 na NTFS z Microsoft Store stanowi drugie środowisko pełnej walidacji obok LTSC/ReFS bez Store. Pomiary rozróżniają 26300.9974 i 26300.10075. Historyczna macierz 42 ma 38 PASS, 2 FAIL i 2 PENDING. Na źródle `765b126` instalacja WUA Defender i polling mają funkcjonalny PASS, predykat historii FAIL. W Canary F3 dotarł do osobnego odczytu Win32, a w próbie TUI na poziomie driver-key odczytano tylko F2. Timeout transferu Enterprise N ma FAIL, a błąd dostawcy po 54 min 18 s dokumentuje ETL. FIX-18 ma zidentyfikowany mechanizm awarii gettera; wynik na wadliwej rewizji po poprawce jest otwarty.

@@ -1,5 +1,9 @@
 # WuMgr · punkt wznowienia
 
+## Bieżący odbiór r6
+
+FIX-01, FIX-13 i FIX-18 zamknięte na podstawie pomiarów właściciela z kitu 3ea4810. Otwarte prace obejmują limity transferów, wejście Canary i obsługę myszy, typowane ustawienia, CBS/DISM jako jedyny backend usuwania aktualizacji systemowych oraz skorelowaną listę aktualizacji aplikacji DCAT/DisplayCatalog/FE3. Stage 10 OPEN. 10-effect OWNER HOLD. [Dowody i granice odbioru](validation/stage-10/remediation/owner-20261206-r6.md)
+
 ## FIX-13 · korekta kompilacji CI · 6 grudnia 2026
 
 [Run 47673513299](https://github.com/iGom/wumgr/actions/runs/47673513299) na `0b13415` zakończył build błędem CS0136 w `WuMgr.Tests/Program.cs:62`: lokalna zmienna `report` w gałęzi owner-stage10-notice kolidowała z deklaracją `report` w zewnętrznym zakresie Main. Zmieniono wyłącznie nazwę lokalną i dwa odwołania na `noticeReport`, bez zmiany wywołania Submit, serializacji lub kodu wyjścia. Sprawdzenie statyczne zakresów i różnicy; kompilacja oraz jednostki wymagają nowego CI. FIX-18/01/13 odbiór PENDING_MANUAL_VALIDATION; FIX-10/07/17 nadal otwarte. 10-effect pozostaje OWNER HOLD.
