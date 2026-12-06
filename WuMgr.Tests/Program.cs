@@ -59,9 +59,9 @@ internal static class Program
         if (args is ["--owner-stage10-notice", var noticeWorkspace, "--confirmed"] && Path.IsPathFullyQualified(noticeWorkspace) &&
             File.Exists(Path.Combine(AppContext.BaseDirectory,"wumgr.exe")))
         {
-            var report = WuMgr.Core.Management.UserNotice.Submit(noticeWorkspace,1);
-            Console.WriteLine(JsonSerializer.Serialize(report,WuMgr.Core.Management.OutputFormat.Json));
-            return report.Status == "submitted" ? 0 : 1;
+            var noticeReport = WuMgr.Core.Management.UserNotice.Submit(noticeWorkspace,1);
+            Console.WriteLine(JsonSerializer.Serialize(noticeReport,WuMgr.Core.Management.OutputFormat.Json));
+            return noticeReport.Status == "submitted" ? 0 : 1;
         }
         if (args is ["--owner-stage10-host-input", var directory, var workspace]) return HostInputProbe.Run(directory, workspace);
         if (args is ["--owner-stage10-installer-paths"]) return InstallerPathProbe.Run();

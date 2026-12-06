@@ -1,5 +1,9 @@
 # WuMgr · punkt wznowienia
 
+## FIX-13 · korekta kompilacji CI · 6 grudnia 2026
+
+[Run 47673513299](https://github.com/iGom/wumgr/actions/runs/47673513299) na `0b13415` zakończył build błędem CS0136 w `WuMgr.Tests/Program.cs:62`: lokalna zmienna `report` w gałęzi owner-stage10-notice kolidowała z deklaracją `report` w zewnętrznym zakresie Main. Zmieniono wyłącznie nazwę lokalną i dwa odwołania na `noticeReport`, bez zmiany wywołania Submit, serializacji lub kodu wyjścia. Sprawdzenie statyczne zakresów i różnicy; kompilacja oraz jednostki wymagają nowego CI. FIX-18/01/13 odbiór PENDING_MANUAL_VALIDATION; FIX-10/07/17 nadal otwarte. 10-effect pozostaje OWNER HOLD.
+
 ## Delta właściciela · 6 grudnia 2026
 
 Stage 10 OPEN. Enterprise N 26H2 x64 na NTFS z Microsoft Store stanowi drugie środowisko pełnej walidacji obok LTSC/ReFS bez Store. Pomiary rozróżniają 26300.9974 i 26300.10075. Historyczna macierz 42 ma 38 PASS, 2 FAIL i 2 PENDING. Na źródle `765b126` instalacja WUA Defender i polling mają funkcjonalny PASS, predykat historii FAIL. W Canary F3 dotarł do osobnego odczytu Win32, a w próbie TUI na poziomie driver-key odczytano tylko F2. Timeout transferu Enterprise N ma FAIL, a błąd dostawcy po 54 min 18 s dokumentuje ETL. FIX-18 ma zidentyfikowany mechanizm awarii gettera; wynik na wadliwej rewizji po poprawce jest otwarty.
