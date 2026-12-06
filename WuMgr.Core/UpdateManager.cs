@@ -104,6 +104,7 @@ public sealed class UpdateManager
         native.ResetOffers();
         var offers = ImmutableArray.CreateBuilder<MsUpdate>();
         var observations = new List<ScopeObservation>();
+        var metadataIssues = new List<WuaPropertyIssue>();
         OperationResult? failure = null;
         foreach (var scope in SearchAudiences.Expand(options.Scope, false))
         {
@@ -114,7 +115,8 @@ public sealed class UpdateManager
                 token.ThrowIfCancellationRequested();
                 progress?.Report(new(0, -1, 0, -1, "WUA · " + scope));
                 var batch = native.Search(options with { Scope = scope }, DownloadDirectory, token);
-                result = new(batch.Status, []);
+                metadataIssues.AddRange(batch.Issues);
+                result = new(batch.Status, [], batch.Issues.Count == 0 ? null : $"Incomplete WUA metadata ({batch.Issues.Count} properties).");
                 if (batch.Status is Outcome.Succeeded or Outcome.Partial)
                 {
                     count = batch.Offers.Length;
@@ -129,11 +131,11 @@ public sealed class UpdateManager
             if (result.Status != Outcome.Succeeded) failure ??= result;
         }
         if (!observations.Any(s => s.Count.HasValue)) return failure! with { Searches = observations };
-        Volatile.Write(ref snapshot, new(offers.ToImmutable(), Snapshot.History));
+        Volatile.Write(ref snapshot, new(offers.ToImmutable(), Snapshot.History) { MetadataIssues=[..metadataIssues] });
         hasLiveInventory = true;
         AppLog.Line("Found {0} pending updates.", offers.Count(o => o.State == MsUpdate.UpdateState.Pending));
         return Persist(new OperationResult(failure == null ? Outcome.Succeeded : Outcome.Partial, [], failure?.Detail)
-            { Searches = observations }, expected);
+            { Searches = observations, MetadataIssues=metadataIssues.Count == 0 ? null : metadataIssues }, expected);
     }, token, machineMutation: options.OfflineCab);
 
     public Task<OperationResult> ExecuteAsync(UpdateAction action, IEnumerable<UpdateIdentity?> selection,
@@ -151,6 +153,7 @@ public sealed class UpdateManager
             {
                 if (!hasLiveInventory || key == null || !native.Has(key) || !active.TryGetValue(key, out var offer))
                     rows.Add(new(key, Outcome.Skipped, Detail: "A current scan of the same source, revision and user is required."));
+                else if (!offer.CanAttempt(action)) rows.Add(new(key, Outcome.Skipped, Detail: "Required revision metadata is unknown."));
                 else selected.Add(offer);
             }
 

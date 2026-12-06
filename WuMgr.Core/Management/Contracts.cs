@@ -100,6 +100,7 @@ public sealed record Reply(int ExitCode, string Code, string Message, object? Da
     public IReadOnlyList<ScopeObservation>? Searches { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public ApplicationObservation? Applications { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<WuaPropertyIssue>? MetadataIssues { get; init; }
     public OperationResult? Operation { get; init; }
 
     public static Reply Ok(object? data, string message = "") => new(0, "ok", message, data);
@@ -151,7 +152,7 @@ public sealed record Reply(int ExitCode, string Code, string Message, object? Da
             _ => (1, "operation_failed")};
         return new Reply(exit, code, result.Detail ?? result.Status.ToString(), data ?? result, result.Reboot)
         {
-            Searches = result.Searches,
+            Searches = result.Searches, MetadataIssues = result.MetadataIssues,
             Operation = data == null ? null : result
         };
     }
@@ -207,7 +208,7 @@ public sealed record HistoryEvidence(string? UpdateId, int? Revision, string? Se
     }
 }
 
-public sealed record ViewRow(string Id, string Title, string State, string? Kind = null, string? Source = null, string? KB = null, DateTime? Date = null, decimal? Size = null, string? CurrentVersion = null, string? AvailableVersion = null, string? Context = null, string? Rule = null, bool Downloaded = false, string? VersionSource = null)
+public sealed record ViewRow(string Id, string Title, string State, string? Kind = null, string? Source = null, string? KB = null, DateTime? Date = null, decimal? Size = null, string? CurrentVersion = null, string? AvailableVersion = null, string? Context = null, string? Rule = null, bool? Downloaded = false, string? VersionSource = null)
 {
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Family { get; init; }
@@ -220,6 +221,7 @@ public sealed record ViewRow(string Id, string Title, string State, string? Kind
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? NativeInstallState { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public HistoryEvidence? History { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<WuaPropertyIssue>? MetadataIssues { get; init; }
     [JsonIgnore] public object? AppDetail { get; init; }
     [JsonIgnore]
     public MsUpdate? Update { get; init; }
@@ -262,9 +264,10 @@ public static class InventoryView
                 if (kinds.Length == 1) historyKind = kinds[0] switch { OfferKind.Driver => "Drivers", OfferKind.Software => "Windows Updates", _ => null };
             }
             var available = o.OfferedVersion ?? (o.Kind == OfferKind.Driver ? DeviceVersions.Offered(o.Title) : null);
-            return new ViewRow(id, o.Title, section == Section.History ? ((HistoryResult)o.ResultCode).ToString() : o.State.ToString(), section == Section.History ? historyKind ?? "Unknown" : o.Kind.ToString(), o.Identity?.Service ?? o.HistoryServiceId, string.IsNullOrEmpty(o.KB) ? null : o.KB, o.Date, o.Size, CurrentVersion: o.CurrentDriverVersion, AvailableVersion: available, Context: o.Identity?.Scope == "MachineOnly" ? "machine" : o.Identity?.UserSid, VersionSource: o.VersionSource ?? (available == null ? null : "WUA title"), Downloaded: (o.Attributes & (int)MsUpdate.UpdateAttr.Downloaded) != 0)
+            return new ViewRow(id, o.Title, section == Section.History ? ((HistoryResult)o.ResultCode).ToString() : o.State.ToString(), section == Section.History ? historyKind ?? "Unknown" : o.Kind.ToString(), o.Identity?.Service ?? o.HistoryServiceId, string.IsNullOrEmpty(o.KB) ? null : o.KB, o.MetadataIssues.Any(x => x.Property == "LastDeploymentChangeTime") ? null : o.Date, o.MetadataIssues.Any(x => x.Property == "MaxDownloadSize") ? null : o.Size, CurrentVersion: o.CurrentDriverVersion, AvailableVersion: available, Context: o.Identity?.Scope == "MachineOnly" ? "machine" : o.Identity?.UserSid, VersionSource: o.VersionSource ?? (available == null ? null : "WUA title"), Downloaded: o.Downloaded)
             {
                 History = section == Section.History ? new(o.UUID,o.HistoryRevision,o.HistoryServiceId,o.HistoryAction,o.ApplicationID,o.ResultCode,o.HResult,o.UnmappedResultCode) : null,
+                MetadataIssues=o.MetadataIssues.Length == 0 ? null : o.MetadataIssues,
                 Scope = o.Identity?.Scope,
                 Update = o
             };

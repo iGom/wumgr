@@ -200,6 +200,6 @@ internal sealed class ApplicationView
         new(o.Id, string.IsNullOrEmpty(o.Metadata.Title) ? o.Revision.UpdateId.ToString() : o.Metadata.Title,
             o.Metadata.Hidden == true ? "Hidden" : o.Metadata.Installed switch { true => "Installed", false => "Offered", _ => "Unknown" },
             o.PackageKind ?? o.Role, ApplicationCatalog.Service, CurrentVersion:o.CurrentVersion, AvailableVersion:o.AvailableVersion,
-            Context:scope == nameof(SearchAudience.MachineOnly) ? "machine" : sid, Downloaded:o.Metadata.Downloaded == true, VersionSource:o.IdentityEvidence)
+            Context:scope == nameof(SearchAudience.MachineOnly) ? "machine" : sid, Downloaded:o.Metadata.Downloaded, VersionSource:o.IdentityEvidence)
             { Scope = scope, Family = o.Family, ProductId = o.ProductId, Role = o.Role, AppDetail = o };
 }

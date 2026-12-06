@@ -470,7 +470,13 @@ public sealed class ManagementSession : IAsyncDisposable
             Section.History => r.Cached ? "saved history" : "WUA history",
             _ => "rows"
         };
-        return Reply.Ok(rows, $"{rows.Count} · {mode}");
+        var reply = Reply.Ok(rows, $"{rows.Count} · {mode}");
+        if (r.Section is Section.Updates or Section.Drivers or Section.Installed or Section.Hidden)
+        {
+            var issues = (r.Cached ? Cached() : Visible).MetadataIssues;
+            if (issues.Length > 0) return reply with { MetadataIssues=issues };
+        }
+        return reply;
     }
 
     private async Task<Reply> Search(Request r, IProgress<UpdateProgress>? progress, CancellationToken token)
@@ -515,7 +521,7 @@ public sealed class ManagementSession : IAsyncDisposable
         {
             var cfg = new SearchOptions(r.Source ?? (keys[0].Service == "default" || cab ? null : keys[0].Service), OfflineCab: cab, IncludeSuperseded: r.Superseded || Workspace.Get("superseded") == "1", LocalMetadata: r.Local, Scope: Enum.Parse<SearchAudience>(keys[0].Scope));
             var scan = await updates.SearchAsync(cfg, progress, token).ConfigureAwait(false);
-            if (scan.Status != Outcome.Succeeded)
+            if (scan.Status != Outcome.Succeeded && !(scan.Status == Outcome.Partial && scan.MetadataIssues is { Count: > 0 } && keys.All(k => updates.Snapshot.Offers.Any(o => o.Identity == k))))
                 return Reply.From(scan);
             searched = true;
         }

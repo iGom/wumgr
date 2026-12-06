@@ -11,7 +11,7 @@ public enum HistoryResult { NotStarted, InProgress, Succeeded, SucceededWithErro
 
 public sealed record MsUpdate
 {
-    public enum UpdateState { None, Pending, Installed, Hidden, History }
+    public enum UpdateState { None, Pending, Installed, Hidden, History, Unknown }
     [Flags]
     public enum UpdateAttr { None = 0, Beta = 1, Downloaded = 2, Hidden = 4, Installed = 8, Mandatory = 16,
         Uninstallable = 32, Exclusive = 64, Reboot = 128, AutoSelect = 256 }
@@ -45,12 +45,29 @@ public sealed record MsUpdate
     public ImmutableArray<string> Downloads { get; init; } = [];
     public UpdateState State { get; init; }
     public int Attributes { get; init; }
+    public int UnknownAttributes { get; init; }
+    public ImmutableArray<WuaPropertyIssue> MetadataIssues { get; init; } = [];
+    public bool? Flag(UpdateAttr flag) => (UnknownAttributes & (int)flag) != 0 ? null : (Attributes & (int)flag) != 0;
+    public bool? Downloaded => Flag(UpdateAttr.Downloaded);
+    public bool? Installed => Flag(UpdateAttr.Installed);
+    public bool? Hidden => Flag(UpdateAttr.Hidden);
+    public bool? Uninstallable => Flag(UpdateAttr.Uninstallable);
+    internal UpdateState ObservedState() => Hidden switch {
+        true => UpdateState.Hidden, false when Installed == true => UpdateState.Installed,
+        false when Installed == false => UpdateState.Pending, _ => UpdateState.Unknown };
+    internal bool CanAttempt(UpdateAction action) => action switch {
+        UpdateAction.Install or UpdateAction.ManualInstall => Installed.HasValue && Hidden.HasValue &&
+            Flag(UpdateAttr.Exclusive).HasValue && (action != UpdateAction.Install || Downloaded.HasValue),
+        UpdateAction.Uninstall => Installed.HasValue && Uninstallable.HasValue,
+        UpdateAction.Hide or UpdateAction.Unhide => Hidden.HasValue,
+        _ => true };
     public int ResultCode { get; init; }
     public int HResult { get; init; }
 }
 
 public sealed record Inventory(ImmutableArray<MsUpdate> Offers, ImmutableArray<MsUpdate> History)
 {
+    public ImmutableArray<WuaPropertyIssue> MetadataIssues { get; init; } = [];
     public static Inventory Empty { get; } = new([], []);
 }
 
@@ -63,6 +80,7 @@ public sealed record OperationResult(Outcome Status, ImmutableArray<ItemResult> 
 {
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public IReadOnlyList<Management.ScopeObservation>? Searches { get; init; }
+    public IReadOnlyList<WuaPropertyIssue>? MetadataIssues { get; init; }
     internal static OperationResult FromItems(IEnumerable<ItemResult> items)
     {
         var rows = items.ToImmutableArray();

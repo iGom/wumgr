@@ -32,9 +32,10 @@ internal static class UpdateBatch
                 case UpdateAction.Unhide: flags &= ~MsUpdate.UpdateAttr.Hidden; break;
                 default: return offer;
             }
-            var state = flags.HasFlag(MsUpdate.UpdateAttr.Hidden) ? MsUpdate.UpdateState.Hidden :
-                flags.HasFlag(MsUpdate.UpdateAttr.Installed) ? MsUpdate.UpdateState.Installed : MsUpdate.UpdateState.Pending;
-            return offer with { Attributes = (int)flags, State = state };
+            var confirmed = action switch { UpdateAction.Download => MsUpdate.UpdateAttr.Downloaded, UpdateAction.Install => MsUpdate.UpdateAttr.Installed,
+                _ => MsUpdate.UpdateAttr.Hidden };
+            var observed = offer with { Attributes=(int)flags, UnknownAttributes=offer.UnknownAttributes & ~(int)confirmed };
+            return observed with { State=observed.ObservedState() };
         })];
     }
 

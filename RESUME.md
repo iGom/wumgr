@@ -36,6 +36,8 @@ Otwarte FAIL: 10-network i 10-notice. PENDING_MANUAL_VALIDATION: 10-uninstall (W
 
 ### Checkpointy poprawek r7/r3
 
+- FIX-18 · projekcja izoluje błędy natywnych getterów i pojedynczego ID, wystawia nieznane stany w cache/JSON/TUI i hamuje operacje wymagające nieustalonej właściwości. Regresja obejmuje zestaw 45 syntetycznych rewizji i oba typy wyjątku dla E_INVALIDARG. Sprawdzono diff, wykonanie regresji w zbiorczym CI. Odbiór na Windows PENDING_MANUAL_VALIDATION.
+
 - FIX-18/10/01/13/07/17 · zapisano wyniki 765b126 i właścicielski hold 10-effect. Remote przed zmianami 439413d. Kolejne grupy obejmują izolację metadanych WUA, cykl życia transferu, korelację historii, WPN i obsługę wejścia. Archiwa i udane próby pozostają historyczne.
 
 - FIX-01/07 · CI 47159664899 SUCCESS dla 765b12627f32befde48b86c52ee84c16b08a28c8. Raport i wyniki jednostkowe zapisane. Otwarte próby właściciela obejmują Canary, dwie nowe rewizje Defender, WPN i trwające A/B/A2. Stage 10 OPEN.

@@ -93,8 +93,8 @@ internal static class NativeCatalog
             T Read<T>(string field, Func<T> get, T fallback)
             {
                 try { return get(); }
-                catch (Exception e) when (MetadataError(e))
-                { issues.Add(new(field, e.Message, e.HResult, id)); return fallback; }
+                catch (Exception e) when (WuaProjection.ReadError(e))
+                { issues.Add(new(field, e.GetType().Name, e.HResult, id)); return fallback; }
             }
             var categories = new List<AppCategory>();
             Read("Categories", () =>
@@ -130,8 +130,8 @@ internal static class NativeCatalog
                 token.ThrowIfCancellationRequested();
                 IUpdate child;
                 try { child = nested[i]; }
-                catch (Exception e) when (MetadataError(e))
-                { issues.Add(new("BundledUpdates[" + i + "]", e.Message, e.HResult, Identity(update))); continue; }
+                catch (Exception e) when (WuaProjection.ReadError(e))
+                { issues.Add(new("BundledUpdates[" + i + "]", e.GetType().Name, e.HResult)); continue; }
                 yield return child;
             }
         }

@@ -33,10 +33,10 @@ internal static class BundleGraph
                     if (!frame.Items.MoveNext()) { Finish(); continue; }
                     item = frame.Items.Current;
                 }
-                catch (COMException e) { issues.Add(new("BundledUpdates", e.Message, e.HResult, frame.Parent)); Finish(); continue; }
+                catch (Exception e) when (WuaProjection.ReadError(e)) { issues.Add(new("BundledUpdates", e.Message, e.HResult, frame.Parent)); Finish(); continue; }
                 RevisionId id;
                 try { id = identity(item); }
-                catch (Exception e) when (e is COMException or FormatException or InvalidDataException)
+                catch (Exception e) when (WuaProjection.ReadError(e) || e is FormatException or InvalidDataException)
                 { issues.Add(new("UpdateIdentity", e.Message, e.HResult, frame.Parent)); continue; }
                 if (frame.Parent is {} parent) edges.Add(new(parent, id)); else roots.Add(id);
                 if (active.Contains(id)) { issues.Add(new("BundledUpdates", "Cycle in the catalog graph.", Update: id)); continue; }
@@ -49,7 +49,7 @@ internal static class BundleGraph
                     active.Add(id);
                     stack.Push((id, iterator));
                 }
-                catch (COMException e) { issues.Add(new("BundledUpdates",e.Message,e.HResult,id)); }
+                catch (Exception e) when (WuaProjection.ReadError(e)) { issues.Add(new("BundledUpdates",e.Message,e.HResult,id)); }
             }
         }
         finally { while (stack.Count > 0) Finish(); }

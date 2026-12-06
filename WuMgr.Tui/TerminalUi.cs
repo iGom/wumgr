@@ -1009,7 +1009,7 @@ internal sealed partial class ManagerScreen : IDisposable
                 if (col == 0) return selected.Contains(record.Id) ? "●" : " ";
                 string field = fields[col-1];
                 string text = TableLayout.Value(record,field) ?? "—";
-                if (field == "state" && record.Downloaded) text += " · downloaded";
+                if (field == "state" && record.Downloaded != false) text += record.Downloaded == true ? " · downloaded" : " · download unknown";
                 return Safe(text);
             }
         }

@@ -88,7 +88,7 @@ internal sealed class WuaSession
         offline = null;
     }
 
-    internal (ImmutableArray<MsUpdate> Offers, Outcome Status) Search(SearchOptions options, string directory, CancellationToken token)
+    internal (ImmutableArray<MsUpdate> Offers, Outcome Status, List<WuaPropertyIssue> Issues) Search(SearchOptions options, string directory, CancellationToken token)
     {
         var searcher = session.CreateUpdateSearcher();
         searcher.IncludePotentiallySupersededUpdates = options.IncludeSuperseded;
@@ -132,28 +132,12 @@ internal sealed class WuaSession
         var status = Status(result.ResultCode);
         if (status == Outcome.Failed && result.Warnings.Count > 0)
             throw new COMException(result.Warnings[0].Message, result.Warnings[0].HResult);
-        if (status is not (Outcome.Succeeded or Outcome.Partial)) return ([], status);
-        var next = new Dictionary<UpdateIdentity,IUpdate>();
-        var offers = ImmutableArray.CreateBuilder<MsUpdate>();
-        foreach (IUpdate u in result.Updates)
-        {
-            try
-            {
-                var key = Identity(source, u.Identity, options.Scope);
-                if (next.ContainsKey(key)) continue;
-                var offer = Project(u, key);
-                next.Add(key, u);
-                offers.Add(offer);
-            }
-            catch (Exception e) when (e is COMException or FormatException)
-            {
-                AppLog.Line("Cannot project a WUA offer (0x{0:X8}): {1}", e.HResult, e.Message);
-                status = Outcome.Partial;
-            }
-        }
-        var enriched = DeviceVersions.Enrich(offers.ToImmutable());
-        foreach (var pair in next) live.Add(pair.Key, pair.Value);
-        return (enriched, status);
+        var issues = new List<WuaPropertyIssue>();
+        if (status is not (Outcome.Succeeded or Outcome.Partial)) return ([], status, issues);
+        var updates = result.Updates;
+        var offers = WuaProjection.Collect(updates.Count, i => updates[i], u => Identity(source, u.Identity, options.Scope),
+            Project, source, options.Scope.ToString(), issues, live, token);
+        return (DeviceVersions.Enrich(offers), issues.Count > 0 ? Outcome.Partial : status, issues);
     }
 
     private static string? HistoryService(IUpdateHistoryEntry2 history)
@@ -187,49 +171,47 @@ internal sealed class WuaSession
         return product.Length == 0 ? classification : product + "; " + classification;
     }
 
-    private static MsUpdate Project(IUpdate u, UpdateIdentity key)
+    private static MsUpdate Project(IUpdate u, WuaProjection reader)
     {
         var urls = ImmutableArray.CreateBuilder<string>();
         void Add(IUpdateDownloadContentCollection contents)
         {
-            foreach (IUpdateDownloadContent2 c in contents)
-                if (!c.IsDeltaCompressedContent && !string.IsNullOrWhiteSpace(c.DownloadUrl)) urls.Add(c.DownloadUrl);
-        }
-        try
-        {
-            Add(u.DownloadContents);
-            if (urls.Count == 0) foreach (IUpdate child in u.BundledUpdates) Add(child.DownloadContents);
-        }
-        catch (COMException e) { AppLog.Line("Download URLs for {0}: 0x{1:X8}", key.UpdateId, e.HResult); }
-        var flags = MsUpdate.UpdateAttr.None;
-        if (u.IsBeta) flags |= MsUpdate.UpdateAttr.Beta;
-        if (u.IsDownloaded) flags |= MsUpdate.UpdateAttr.Downloaded;
-        if (u.IsHidden) flags |= MsUpdate.UpdateAttr.Hidden;
-        if (u.IsInstalled) flags |= MsUpdate.UpdateAttr.Installed;
-        if (u.IsMandatory) flags |= MsUpdate.UpdateAttr.Mandatory;
-        if (u.IsUninstallable) flags |= MsUpdate.UpdateAttr.Uninstallable;
-        if (u.AutoSelectOnWebSites) flags |= MsUpdate.UpdateAttr.AutoSelect;
-        if (u.InstallationBehavior.Impact == InstallationImpact.iiRequiresExclusiveHandling) flags |= MsUpdate.UpdateAttr.Exclusive;
-        if (u.InstallationBehavior.RebootBehavior == InstallationRebootBehavior.irbAlwaysRequiresReboot) flags |= MsUpdate.UpdateAttr.Reboot;
-        var kind = u.Type switch { UpdateType.utSoftware => OfferKind.Software, UpdateType.utDriver => OfferKind.Driver, _ => OfferKind.Unknown };
-        var offer = new MsUpdate { Identity = key, Kind = kind, UUID = key.UpdateId.ToString(), Title = u.Title, Description = u.Description,
-            KB = u.KBArticleIDs.Count > 0 ? "KB" + u.KBArticleIDs[0] : "KBUnknown", Classification = CategoryName(u.Categories,"UpdateClassification"), Product = CategoryName(u.Categories,"Product"),
-            DriverClass = (u as IWindowsDriverUpdate)?.DriverClass, Category = Category(u.Categories),
-            Date = u.LastDeploymentChangeTime, Size = u.MaxDownloadSize, SupportUrl = u.SupportUrl, Downloads = urls.ToImmutable(),
-            Attributes = (int)flags, State = u.IsHidden ? MsUpdate.UpdateState.Hidden : u.IsInstalled ? MsUpdate.UpdateState.Installed : MsUpdate.UpdateState.Pending };
-        if (kind == OfferKind.Driver)
-        {
-            var version = DeviceVersions.Offered(offer.Title);
-            offer = offer with { OfferedVersion = version, VersionSource = version == null ? null : "WUA title" };
-            try
+            foreach (IUpdateDownloadContent2 content in contents)
             {
-                if (u is IWindowsDriverUpdate driver)
-                    offer = offer with { DriverModel = driver.DriverModel, DriverManufacturer = driver.DriverManufacturer,
-                        HardwareId = driver.DriverHardwareID, DriverDate = driver.DriverVerDate };
+                bool? delta = reader.Get<bool?>("IsDeltaCompressedContent", () => content.IsDeltaCompressedContent, null);
+                if (delta != false) continue;
+                var url = reader.Get("DownloadUrl", () => content.DownloadUrl, "");
+                if (!string.IsNullOrWhiteSpace(url)) urls.Add(url);
             }
-            catch (COMException e) { AppLog.Line("Driver metadata: 0x{0:X8}", e.HResult); }
         }
-        return offer;
+        reader.Get("DownloadContents", () => { Add(u.DownloadContents); return true; }, false);
+        if (urls.Count == 0)
+            reader.Get("BundledUpdates.DownloadContents", () => { foreach (IUpdate child in u.BundledUpdates) Add(child.DownloadContents); return true; }, false);
+        reader.Flag("IsBeta", MsUpdate.UpdateAttr.Beta, () => u.IsBeta);
+        reader.Flag("IsDownloaded", MsUpdate.UpdateAttr.Downloaded, () => u.IsDownloaded);
+        reader.Flag("IsHidden", MsUpdate.UpdateAttr.Hidden, () => u.IsHidden);
+        reader.Flag("IsInstalled", MsUpdate.UpdateAttr.Installed, () => u.IsInstalled);
+        reader.Flag("IsMandatory", MsUpdate.UpdateAttr.Mandatory, () => u.IsMandatory);
+        reader.Flag("IsUninstallable", MsUpdate.UpdateAttr.Uninstallable, () => u.IsUninstallable);
+        reader.Flag("AutoSelectOnWebSites", MsUpdate.UpdateAttr.AutoSelect, () => u.AutoSelectOnWebSites);
+        reader.Flag("InstallationBehavior.Impact", MsUpdate.UpdateAttr.Exclusive, () => u.InstallationBehavior.Impact == InstallationImpact.iiRequiresExclusiveHandling);
+        reader.Flag("InstallationBehavior.RebootBehavior", MsUpdate.UpdateAttr.Reboot, () => u.InstallationBehavior.RebootBehavior == InstallationRebootBehavior.irbAlwaysRequiresReboot);
+        var kind = reader.Get("Type", () => u.Type switch { UpdateType.utSoftware => OfferKind.Software, UpdateType.utDriver => OfferKind.Driver, _ => OfferKind.Unknown },OfferKind.Unknown);
+        var key = reader.Key!;
+        var offer = new MsUpdate { UUID=key.UpdateId.ToString(), Kind=kind, Title=reader.Get("Title", () => u.Title,key.UpdateId.ToString()),
+            Description=reader.Get("Description", () => u.Description,""), KB=reader.Get("KBArticleIDs", () => u.KBArticleIDs.Count > 0 ? "KB"+u.KBArticleIDs[0] : "KBUnknown","KBUnknown"),
+            Classification=reader.Get("Categories.UpdateClassification", () => CategoryName(u.Categories,"UpdateClassification"),null),
+            Product=reader.Get("Categories.Product", () => CategoryName(u.Categories,"Product"),null), Category=reader.Get("Categories", () => Category(u.Categories),""),
+            Date=reader.Get("LastDeploymentChangeTime", () => u.LastDeploymentChangeTime,default), Size=reader.Get("MaxDownloadSize", () => u.MaxDownloadSize,0m),
+            SupportUrl=reader.Get("SupportUrl", () => u.SupportUrl,""), Downloads=urls.ToImmutable() };
+        if (kind != OfferKind.Driver || u is not IWindowsDriverUpdate driver) return offer;
+        var version = DeviceVersions.Offered(offer.Title);
+        return offer with { OfferedVersion=version, VersionSource=version == null ? null : "WUA title",
+            DriverClass=reader.Get<string?>("DriverClass", () => driver.DriverClass,null),
+            DriverModel=reader.Get<string?>("DriverModel", () => driver.DriverModel,null),
+            DriverManufacturer=reader.Get<string?>("DriverManufacturer", () => driver.DriverManufacturer,null),
+            HardwareId=reader.Get<string?>("DriverHardwareID", () => driver.DriverHardwareID,null),
+            DriverDate=reader.Get<DateTime?>("DriverVerDate", () => driver.DriverVerDate,null) };
     }
 
     internal bool Has(UpdateIdentity key) => live.ContainsKey(key);
