@@ -220,7 +220,11 @@ internal static class PayloadOperations
         if (r.Action == ActionId.Install && (role is "Bundle" or "Content" ||
             role != "Install" && update.DeploymentAction.ToString() is not ("daInstallation" or "daOptionalInstallation")))
             return Reply.Invalid("Select an installation offer. Content and bundle nodes are for transfer and export.");
-        if (r.Action != ActionId.Install && (role is "Install" or "Bundle" || update.BundledUpdates is { Count: >0 }))
+        if (r.Payload.InstallRoot && (snapshot==null || snapshot.Sid!=key.UserSid || snapshot.Plan.Scope!=key.Scope ||
+            !ApplicationCatalog.Equal(snapshot.Plan.Service,key.Service) || !snapshot.Roots.Contains(id) ||
+            role is "Bundle" or "Content" || update.DeploymentAction.ToString() is not ("daInstallation" or "daOptionalInstallation")))
+            return Reply.Invalid("Preparing an installation requires its exact installation root in the current account's DCAT graph.");
+        if (r.Action != ActionId.Install && !r.Payload.InstallRoot && (role is "Install" or "Bundle" || update.BundledUpdates is { Count: >0 }))
             return Reply.Invalid("Select the exact content leaf. Browse the graph to select each dependency explicitly.");
         if (r.Action == ActionId.Export)
         {

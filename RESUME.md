@@ -61,6 +61,8 @@ Otwarte FAIL: 10-network i 10-notice. PENDING_MANUAL_VALIDATION: 10-uninstall (W
 
 ### Checkpointy poprawek r7/r3
 
+- FIX-19 · CLI apps download --install-root i osobna akcja TUI pozwalają przygotować cache dokładnego korzenia natywnym WUA bez zewnętrznej sesji COM. Wymagane są bieżący graf, tożsamość, SID, scope i typ instalacyjny. Pobranie liścia i jawna instalacja mają odrębne plany. Dodano test kontraktu i przewidziano osobny pomiar właściciela.
+
 - FIX-20 · zachowano pola natywne DISM przy braku MUM. Dokładny kontener MumX i widoczna rejestracja o tej samej tożsamości mogą kwalifikować nadrzędny LCU do decyzji CBS. Właściwość ExpressType=Baseline z rzeczywistego pakietu kontrolnego blokuje zmianę. Przed wywołaniem DISM ponawiana jest pełna kwalifikacja. Dodano regresje z trzech rekordów RollupFix i receipt .NET. W10UI przypięto jako referencję bez kopiowania batch. Z oryginalnych bajtów odtworzono poprawny SHA-256 receipt .NET. Odbiór produktu LCU/CbsAfter nadal wymaga oryginalnego receipt po restarcie.
 
 - FIX-19 · wprowadzono profil ekspansji FE3 zweryfikowany w CU-02A (56/556 ID), klucz cache z wersją i kanałem, liczniki struktury SOAP i dodatkowe zapytania dla brakujących dokładnych rewizji w kategoriach zależności oraz Retail/WIS. Puste odpowiedzi nie są utrwalane jako świeże metadane. Stan natywny jest osobny od pewności tożsamości. Z czterech odpowiedzi właściciela utworzono redagowane fixture A/B. Ich struktury i pochodzenie zweryfikowano statycznie. Testy przenośne wykona wspólne CI.

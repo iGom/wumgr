@@ -1,5 +1,6 @@
 using System.IO.Compression;
 using WuMgr.Core.Applications;
+using WuMgr.Core.Management;
 
 namespace WuMgr.UnitTests;
 
@@ -26,6 +27,14 @@ internal static class CatalogRetest
                 expected.Any(id=>b.Files.Count(f=>f.Revision==new RevisionId(Guid.Parse(id),1))!=1))
                 throw new Exception("Owner FE3 controls differ for "+control);
         }
+        var root=new Request(ActionId.Download,Section.Applications) {
+            Ids=[OfferKey.Format(new(ApplicationCatalog.Service,Guid.NewGuid(),1,"S-1-5-18","CurrentUserOnly"))],Payload=new() { InstallRoot=true }
+        };
+        if (ManagementSession.Check(root)!=null || ManagementSession.Check(root with { Action=ActionId.Install })==null ||
+            ManagementSession.Check(root with { Section=Section.Updates })==null) throw new Exception("Exact root preparation scope");
+        var plan=System.Text.Json.JsonSerializer.SerializeToElement(PayloadCommands.Plan(root).Data,OutputFormat.Json);
+        if (plan.GetProperty("installs").GetBoolean() || !plan.GetProperty("transfersPayloads").GetBoolean())
+            throw new Exception("Preparing a native root is a separate download");
         return Task.CompletedTask;
     }
 }

@@ -915,6 +915,7 @@ internal sealed partial class ManagerScreen : IDisposable
             Add("Check for application updates",()=>SetAppPage(new(ActionId.AppUpdates,Section.Applications)));
             Add("Last application update observations",()=>SetAppPage(new(ActionId.AppUpdates,Section.Applications) { Cached=true }));
             Add("Family auto-update policy", () => FamilyPolicy(Current?.Family));
+            Add("Prepare selected installation roots",()=>CatalogAction(ActionId.Download,installRoot:true));
             Add("Install selected cached WUA offers", () => CatalogAction(ActionId.Install));
             Add("Verify a local package", () => LocalPackage(ActionId.VerifyPackage));
             Add("Deploy a verified local package", () => LocalPackage(ActionId.DeployPackage));

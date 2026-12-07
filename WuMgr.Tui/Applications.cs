@@ -55,16 +55,16 @@ internal sealed partial class ManagerScreen
         return map == null ? null : options with { Sha256 = sha.Length == 0 ? null : sha, Size = length, BlockMap = map.Length == 0 ? null : map };
     }
 
-    private void CatalogAction(ActionId action, bool force = false)
+    private void CatalogAction(ActionId action, bool force = false,bool installRoot=false,ViewRow? only=null)
     {
         var selection=ActiveSelection;
-        string[] ids=selection.Count>0 ? [..selection.Ids] : Current==null ? [] : [Current.Id];
+        string[] ids=only!=null ? [only.Id] : selection.Count>0 ? [..selection.Ids] : Current==null ? [] : [Current.Id];
         var titles=new Dictionary<string,string>(StringComparer.Ordinal);
         if (appPage.Action==ActionId.AppUpdates) {
             var rows=pages.GetValueOrDefault(Section.Applications)?.ToDictionary(row=>row.Id,StringComparer.Ordinal);
             foreach(var id in ids) {
                 var row=rows?.GetValueOrDefault(id);
-                if (row?.AppUpdate?.TargetFor(action,id) is not {} target) {
+                if (row?.AppUpdate?.TargetFor(installRoot ? ActionId.Install : action,id) is not {} target) {
                     Note("Application updates","The current observations do not identify a unique target for this action. Refresh the list or inspect the raw graph.");
                     return;
                 }
@@ -75,7 +75,7 @@ internal sealed partial class ManagerScreen
             foreach(var id in ids) titles[id]=selection.Contains(id) ? selection.Title(id) : Current?.Title ?? id;
         }
         if (ids.Length==0) { Note("Applications","Select an application offer first."); return; }
-        var options = new PayloadOptions { Force = force };
+        var options = new PayloadOptions { Force=force,InstallRoot=installRoot };
         if (action == ActionId.Export)
         {
             if (Browse("Archive directory",true) is not { Length: >0 } directory) return;
