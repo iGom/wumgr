@@ -4,7 +4,7 @@ using WuMgr.Core.Management;
 
 namespace WuMgr.Tui;
 
-internal enum RowCommand { Details, CheckApps, Download, Prepare, Install, Hide, Unhide, Cbs, Edit, Default, Family, Copy, Raw }
+internal enum RowCommand { Details, CheckApps, Download, Prepare, PlanInstall, Install, Hide, Unhide, Cbs, Edit, Default, Family, Copy, Raw }
 
 internal static class RowCommands
 {
@@ -21,13 +21,13 @@ internal static class RowCommands
                 if (row.State=="Pending" && aggregate.TargetFor(ActionId.Download,row.Id)!=null) yield return RowCommand.Download;
                 if (row.State=="Pending" && aggregate.InstallOfferId!=null) {
                     yield return RowCommand.Prepare;
-                    if (aggregate.InstallRootCached==true) yield return RowCommand.Install;
+                    yield return aggregate.InstallRootCached==true ? RowCommand.Install : RowCommand.PlanInstall;
                 }
             } else if (row.AppDetail is AppOffer offer) {
                 if (offer.Role=="Content") yield return RowCommand.Download;
                 if (offer.Role=="Install" && offer.Metadata is { Installed:false,Hidden:false }) {
                     yield return RowCommand.Prepare;
-                    if (offer.Metadata.Downloaded==true) yield return RowCommand.Install;
+                    yield return offer.Metadata.Downloaded==true ? RowCommand.Install : RowCommand.PlanInstall;
                 }
                 if (offer.Metadata.Hidden is bool hidden) yield return hidden ? RowCommand.Unhide : RowCommand.Hide;
             }
@@ -50,7 +50,7 @@ internal static class RowCommands
 
     internal static string Caption(RowCommand command)=>command switch {
         RowCommand.CheckApps=>"Check for application updates", RowCommand.Download=>"Download this revision",
-        RowCommand.Prepare=>"Prepare installation root", RowCommand.Install=>"Install cached offer", RowCommand.Hide=>"Hide exact revision",
+        RowCommand.Prepare=>"Prepare installation root", RowCommand.PlanInstall=>"Preview installation plan", RowCommand.Install=>"Install cached offer", RowCommand.Hide=>"Hide exact revision",
         RowCommand.Unhide=>"Unhide exact revision", RowCommand.Cbs=>"Inspect matching CBS packages", RowCommand.Default=>"Restore default…",
         RowCommand.Family=>"Family auto-update policy…", RowCommand.Copy=>"Copy identity", RowCommand.Raw=>"Technical details (JSON)", _=>command.ToString()
     };

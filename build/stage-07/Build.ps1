@@ -17,7 +17,7 @@ try {
         }
     }
     $stageFolder = Join-Path $root ('build/stage-{0:d2}' -f $Stage)
-    $ownerScripts = if ($Stage -eq 10) { @('Invoke-Validation.ps1','Owner-Scenarios.ps1','DefenderEvidence.ps1','Test-DefenderEvidence.ps1','CatalogComparison.ps1') } elseif ($Stage -eq 9) { @('Invoke-PolicyValidation.ps1') } elseif ($Stage -eq 8) { @('Invoke-Validation.ps1','Read-PackageReference.ps1') } else { @('Invoke-ContextValidation.ps1') }
+    $ownerScripts = if ($Stage -eq 10) { @('Invoke-Validation.ps1','Owner-Scenarios.ps1','DefenderEvidence.ps1','Test-DefenderEvidence.ps1','CatalogComparison.ps1','Owner-Delta.ps1','RetestEvidence.ps1','Test-RetestEvidence.ps1') } elseif ($Stage -eq 9) { @('Invoke-PolicyValidation.ps1') } elseif ($Stage -eq 8) { @('Invoke-Validation.ps1','Read-PackageReference.ps1') } else { @('Invoke-ContextValidation.ps1') }
     foreach ($name in $ownerScripts) {
         $tokens = $null
         $syntax = $null
@@ -49,8 +49,10 @@ try {
         Copy-Item (Join-Path $stageFolder 'RETEST.md'),(Join-Path $stageFolder 'supplemental.json') $kit
         Copy-Item (Join-Path $stageFolder 'Owner-Delta.ps1'),(Join-Path $stageFolder 'interaction.csv') $kit
         Copy-Item (Join-Path $stageFolder 'defender-history.fixture.json') $kit
+        Copy-Item (Join-Path $stageFolder 'RetestEvidence.ps1') $kit
+        & (Join-Path $stageFolder 'Test-RetestEvidence.ps1') | Tee-Object -FilePath (Join-Path $logs 'retest-predicates.txt') | Write-Host
         $ownerReports=Join-Path $root 'validation/stage-10/remediation'
-        foreach ($report in 'owner-r4.csv','owner-r5.md','owner-fix13-wpn.md','owner-20261206-r6.md','owner-xboxidentity-20261206.md') {
+        foreach ($report in 'owner-r4.csv','owner-r5.md','owner-fix13-wpn.md','owner-20261206-r6.md','owner-xboxidentity-20261206.md','owner-a04e166-r5.md') {
             Copy-Item (Join-Path $ownerReports $report) $kit
         }
         & (Join-Path $stageFolder 'Test-DefenderEvidence.ps1') | Tee-Object -FilePath (Join-Path $logs 'defender-predicates.txt') | Write-Host

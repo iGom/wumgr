@@ -286,7 +286,7 @@ public static class InventoryView
         if (!SortKeys.Contains(sort, StringComparer.OrdinalIgnoreCase))
             throw new ArgumentException("Unknown sort field: " + sort);
         var terms = filter.Split(' ', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
-        rows = rows.Where(r => terms.All(t => new[] { r.Title, r.KB, r.State, r.Kind, r.Source, r.Context, r.Id, r.Family, r.ProductId, r.Role, r.CurrentVersion, r.AvailableVersion, r.Update?.Category, r.Rule }.Any(s => s?.Contains(t, StringComparison.OrdinalIgnoreCase) == true)));
+        rows = rows.Where(r => terms.All(t => new[] { r.Title, r.KB, r.State, r.Kind, r.Source, r.Context, r.Id, r.Family, r.ProductId, r.Role, r.CurrentVersion, r.AvailableVersion, r.Update?.Category, r.Rule, r.AppUpdate?.NativeState, r.AppUpdate?.Confidence }.Any(s => s?.Contains(t, StringComparison.OrdinalIgnoreCase) == true)));
         var ordered = TableLayout.Sort(rows,sort,descending);
         return group ? ordered.OrderBy(r => r.Update?.Category, StringComparer.OrdinalIgnoreCase).ToArray() : ordered.ToArray();
     }

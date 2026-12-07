@@ -138,37 +138,55 @@
   {
     "id": "ui-navigation",
     "phase": "Interaction",
-    "expected": "Visit each section; repeat after resizing to a narrow terminal using Menu and Sections.",
+    "expected": "Footer and clickable Menu stay visible across all nine sections after navigation and narrow/wide resizing, including during progress.",
     "status": "PENDING_MANUAL_VALIDATION"
   },
   {
     "id": "ui-table",
     "phase": "Interaction",
-    "expected": "Click a checkbox and a row separately; check Ctrl toggle, ranges, headers, wheel, scrollbars, double-click details, select all and clear.",
+    "expected": "With other records marked, right-click a different row in each section. Only row-appropriate actions appear. Cancel preserves marked IDs; a plan names only the clicked identity. Double-click reads friendly details; Enter opens technical data.",
     "status": "PENDING_MANUAL_VALIDATION"
   },
   {
     "id": "ui-operations",
     "phase": "Interaction",
-    "expected": "Reach operations, filters, grouping, results, copy, Jobs, cancel and close from the command bar and its menu.",
+    "expected": "Use Menu, F6, mouse operations and F9 without obscuring progress. Use right-click on History to inspect details/copy without installation.",
     "status": "PENDING_MANUAL_VALIDATION"
   },
   {
     "id": "ui-settings",
     "phase": "Interaction",
-    "expected": "Select a toggle, registered source, PFN, AU mode/day/hour and reserved storage; inspect the current state and proposed change. Cancel plans.",
+    "expected": "Double-click an AU/settings row to edit. Compare applied mode (including notify with dormant day/hour), focused choice and proposed plan. Cancel and verify unchanged. Exercise default where supported.",
     "status": "PENDING_MANUAL_VALIDATION"
   },
   {
     "id": "ui-applications",
     "phase": "Interaction",
-    "expected": "Check for updates; inspect Main/Bundle, dependencies and exact IDs. Browse a file or folder, then cancel the operation.",
+    "expected": "Use the visible Check for updates button. Distinguish registrations, native WUA state and metadata confidence. Inspect exact Main/Bundle, versions and dependencies. For an uncached applicable offer preview Download leaf and Install root, then cancel both.",
     "status": "PENDING_MANUAL_VALIDATION"
   },
   {
     "id": "ui-keyboard",
     "phase": "Interaction",
     "expected": "Tab and Shift+Tab, Esc, Space, F2, F3, Ctrl+F3, F5–F10 and Enter remain usable.",
+    "status": "PENDING_MANUAL_VALIDATION"
+  },
+  {
+    "id": "ui-servicing",
+    "phase": "Interaction",
+    "expected": "On a software row with a KB open matching CBS packages. Inspect exact identity, KB source, format and guard reason. Only eligible packages offer a plan. From an approved removal receipt compare servicing, refresh and restart separately.",
+    "status": "PENDING_MANUAL_VALIDATION"
+  },
+  {
+    "id": "fix19-prepare-root",
+    "phase": "CatalogPrepare",
+    "expected": "One exact root, uncached to cached, unchanged registered Main, native job and item succeeded.",
+    "status": "PENDING_MANUAL_VALIDATION"
+  },
+  {
+    "id": "fix19-install-root",
+    "phase": "CatalogInstallRoot",
+    "expected": "Explicit install of the exact cached root, native job and item succeeded, expected Main registered independently.",
     "status": "PENDING_MANUAL_VALIDATION"
   }
 ]

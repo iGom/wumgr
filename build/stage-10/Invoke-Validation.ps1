@@ -2,11 +2,11 @@
 [CmdletBinding()]
 param(
     [ValidateSet('Plan','Contracts','History','Sources','Cab','NativeSettings','Scheduler','Interactive','PolicyFault','R1','Transfer','Renew',
-        'Export','Archive','Install','Classic','ManualClassic','Uninstall','Deploy','Dependency','Resolution','Failure','Observe','StorageRead','ExportAccess','InstallerPaths','CatalogCompare','PowerRoles','HostInput','Notice','CatalogUpdates','Interaction','CbsAfter')][string]$Phase='Plan',
+        'Export','Archive','Install','Classic','ManualClassic','Uninstall','Deploy','Dependency','Resolution','Failure','Observe','StorageRead','ExportAccess','InstallerPaths','CatalogCompare','PowerRoles','HostInput','Notice','CatalogUpdates','CatalogPrepare','CatalogInstallRoot','Interaction','CbsAfter')][string]$Phase='Plan',
     [ValidateSet('First','Warm','Disabled')][string]$NoticeCase='First',[string]$Workspace,[string]$SourceId,[string]$Cab,[string]$OfferId,[string]$ArchiveDirectory,
     [string]$Package,[string[]]$Dependency=@(),[ValidateSet('disk','network','service','stall')][string]$Failure='network',
     [string]$Family='Microsoft.GamingServices_8wekyb3d8bbwe',[string]$ControlFamily,
-    [string]$CbsIdentity,[string]$CatalogFamily,[string]$Reference,[string]$Market='GB',[string]$Locale='en-GB',
+    [string]$CbsIdentity,[ValidatePattern('^KB[0-9]{6,8}$')][string]$CbsKb,[string]$HostLabel,[switch]$MouseRange,[string]$CatalogFamily,[string]$Reference,[string]$Market='GB',[string]$Locale='en-GB',
     [ValidateSet('A','B','A2')][string]$Window='A',[ValidateSet('Before','After')][string]$Capture='Before',
     [datetimeoffset]$Since=[datetimeoffset]::UtcNow.AddHours(-2),
     [ValidateRange(30,14400)][int]$TimeoutSeconds=900,[switch]$Apply,[switch]$AcceptEula,[switch]$ObserveNotice,[ValidateSet('on','off')][string]$Notify='on',[guid]$RecoverJournal
@@ -14,16 +14,29 @@ param(
 $ErrorActionPreference='Stop'
 $kit=$PSScriptRoot
 $m=Get-Content -LiteralPath (Join-Path $kit 'build.json') -Raw | ConvertFrom-Json -AsHashtable
-if ($m.stage -ne 10 -or $m.validationProfile -ne 'stage10-remediation-r6' -or $m.rid -ne 'win-x64') { throw 'Expected the Stage 10 win-x64 kit.' }
+if ($m.source -notmatch '^[0-9a-f]{40}$' -or $m.stage -ne 10 -or $m.validationProfile -ne 'stage10-retest-20261207' -or $m.rid -ne 'win-x64') { throw 'Expected the Stage 10 win-x64 kit.' }
 # The owner script and the collector share this manifest. Bind executable, script and fixture identities before use.
 foreach ($f in 'app/wumgr.exe','app/wumgr.dll','app/WuMgr.Core.dll','app/WuMgr.Tui.dll','diagnostics/WuMgr.Tests.exe',
-    'diagnostics/WuMgr.Tests.dll','diagnostics/layout.json','scenarios.json','supplemental.json','owner-r4.csv','owner-r5.md','owner-fix13-wpn.md','DefenderEvidence.ps1','Test-DefenderEvidence.ps1','CatalogComparison.ps1','app/wumgr-jobs.exe','Invoke-Validation.ps1','Owner-Scenarios.ps1','Owner-Delta.ps1','interaction.csv','owner-20261206-r6.md','owner-xboxidentity-20261206.md') {
+    'diagnostics/WuMgr.Tests.dll','diagnostics/layout.json','scenarios.json','supplemental.json','owner-r4.csv','owner-r5.md','owner-fix13-wpn.md','DefenderEvidence.ps1','Test-DefenderEvidence.ps1','CatalogComparison.ps1','app/wumgr-jobs.exe','Invoke-Validation.ps1','Owner-Scenarios.ps1','Owner-Delta.ps1','interaction.csv','owner-20261206-r6.md','owner-xboxidentity-20261206.md','owner-a04e166-r5.md','RetestEvidence.ps1','RETEST.md') {
     if ((Get-FileHash -LiteralPath (Join-Path $kit $f)).Hash -ne $m.files[$f]) { throw "Kit identity mismatch: $f" }
 }
 $cases=@(Get-Content -LiteralPath (Join-Path $kit 'scenarios.json') -Raw | ConvertFrom-Json -AsHashtable)
 $cases+=@(Get-Content -Raw (Join-Path $kit 'supplemental.json') | ConvertFrom-Json | ForEach-Object { $_ })
-$focus=@('10-network','10-stall','fix07-host-input','fix17-host-input','10-uninstall','fix-cbs-after-restart','fix-dcat-installed-updates','ui-navigation','ui-table','ui-operations','ui-settings','ui-applications','ui-keyboard')
-$prerequisites=@{'10-network'='available DCAT content with a controlled provider network failure';'10-stall'='controlled lack of byte progress';'10-uninstall'='owner-selected installed CBS candidate';'fix-cbs-after-restart'='original removal receipt with reboot required';'fix-dcat-installed-updates'='current uncached WUA leaf and independent metadata reference';'fix07-host-input'='foreground Windows Terminal / Canary or conhost';'fix17-host-input'='same foreground session'}
+$focus=@('fix19-prepare-root','fix19-install-root','fix07-host-input','10-uninstall','fix-cbs-after-restart','fix-dcat-installed-updates','ui-navigation','ui-table','ui-operations','ui-settings','ui-applications','ui-keyboard','ui-servicing')
+$prerequisites=@{'10-network'='available DCAT content with a controlled provider network failure';'10-stall'='controlled lack of byte progress';'10-uninstall'='owner-selected installed CBS candidate';'fix-cbs-after-restart'='original removal receipt with reboot required';'fix-dcat-installed-updates'='current uncached WUA leaf and independent metadata reference';'fix19-prepare-root'='current uncached Install root from this workspace';'fix19-install-root'='prepared exact Install root and owner approval';'fix07-host-input'='foreground Windows Terminal / Canary or conhost';'fix17-host-input'='same foreground session'}
+. (Join-Path $kit 'RetestEvidence.ps1')
+if (!('WuMgrOwnerConsole' -as [type])) {
+    Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+public static class WuMgrOwnerConsole {
+    [DllImport("kernel32.dll")] public static extern IntPtr GetConsoleWindow();
+    [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr window);
+}
+'@
+}
+$visibleConsole=[WuMgrOwnerConsole]::IsWindowVisible([WuMgrOwnerConsole]::GetConsoleWindow())
+$terminalKind=Get-TerminalKind $visibleConsole ([bool]$env:WT_SESSION)
 . (Join-Path $kit 'DefenderEvidence.ps1')
 . (Join-Path $kit 'CatalogComparison.ps1')
 $stamp=(Get-Date -Format 'yyyyMMdd-HHmmss-fff')+'-'+[guid]::NewGuid().ToString('N').Substring(0,6)
@@ -45,7 +58,7 @@ function Volume([string]$path) {
 $systemDrive=[IO.DriveInfo]::new($env:SystemDrive)
 $envInfo=[ordered]@{windowsBuild="$($os.CurrentBuild).$($os.UBR)";edition=$os.EditionID;actorSid=$sid;role=$null;
     sessionId=(Get-Process -Id $PID).SessionId;psVersion="$($PSVersionTable.PSVersion)";systemVolume=@{root=$systemDrive.Name;fileSystem=$systemDrive.DriveFormat};
-    destination=(Volume $ArchiveDirectory);packageVolume=(Volume $Package);workspace=$Workspace;host=$env:WT_SESSION ? 'Windows Terminal' : $Host.Name}
+    destination=(Volume $ArchiveDirectory);packageVolume=(Volume $Package);workspace=$Workspace;host=$terminalKind;consoleWindowVisible=$visibleConsole;wtSessionPresent=[bool]$env:WT_SESSION;ownerHostLabel=$HostLabel}
 $rows=[Collections.Generic.List[object]]::new()
 $report=[ordered]@{stage=10;source=$m.source;phase=$Phase;utc=[datetimeoffset]::UtcNow;environment=$envInfo;results=$rows}
 function Save($name,$value) { ConvertTo-Json -InputObject $value -Depth 95 | Set-Content -LiteralPath (Join-Path $out $name) -Encoding utf8NoBOM }

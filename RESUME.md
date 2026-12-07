@@ -61,6 +61,8 @@ Otwarte FAIL: 10-network i 10-notice. PENDING_MANUAL_VALIDATION: 10-uninstall (W
 
 ### Checkpointy poprawek r7/r3
 
+- QA-01/02 oraz FIX-19/20: walidator rozpoznaje host także przy odziedziczonym WT_SESSION, wiąże receipt z buildem i następnym startem, wybiera dokładny pakiet CBS według KB lub tożsamości i odróżnia przygotowanie korzenia od osobnej instalacji. Zestaw próbuje tylko otwarte scenariusze. Dane Windows zbiera właściciel.
+
 - FIX UI-01–08: pasek poleceń bez cienia, bezpośredni skan aplikacji, menu jednego wiersza, szczegóły i edycja, odczyt trybu AU przy istniejącym harmonogramie, osobne pola WUA i pewności identyfikacji, przyczyna kwalifikacji CBS oraz informacje o restarcie. Dodano regresje przenośne. Renderowanie, kliknięcia i rzeczywiste operacje pozostają PENDING_MANUAL_VALIDATION.
 
 - FIX-19 · CLI apps download --install-root i osobna akcja TUI pozwalają przygotować cache dokładnego korzenia natywnym WUA bez zewnętrznej sesji COM. Wymagane są bieżący graf, tożsamość, SID, scope i typ instalacyjny. Pobranie liścia i jawna instalacja mają odrębne plany. Dodano test kontraktu i przewidziano osobny pomiar właściciela.

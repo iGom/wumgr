@@ -447,9 +447,8 @@ function Missing-Frameworks([string]$path) {
 }
 function Measure-HostInput {
     Probe 'fix07-host-input' {
-        $hostLabel=Read-Host 'Enter the host name and version (for example Windows Terminal Canary and its About version)'
-        if ([string]::IsNullOrWhiteSpace($hostLabel)) { Pending 'Host not identified.' }
-        Evidence 'host-input-environment' @{hostLabel=$hostLabel;wtSessionPresent=[bool]$env:WT_SESSION}
+        if (!$HostLabel) { $HostLabel=$terminalKind }
+        Evidence 'host-input-environment' @{host=$terminalKind;ownerLabel=$HostLabel;consoleWindowVisible=$visibleConsole;wtSessionPresent=[bool]$env:WT_SESSION}
         $tmp=Join-Path ([IO.Path]::GetTempPath()) ('WuMgrHostInput-'+[guid]::NewGuid().ToString('N'))
         [void][IO.Directory]::CreateDirectory($tmp)
         try {
@@ -459,7 +458,8 @@ function Measure-HostInput {
             foreach ($arg in '--owner-stage10-host-input',$raw,(Join-Path $Workspace ('HostInput-'+[guid]::NewGuid().ToString('N')))) {
                 $psi.ArgumentList.Add($arg)
             }
-            Write-Host 'First follow the seven six-second console prompts. In Overview press F2, Esc, F3 twice, Ctrl+F3, Esc if a chooser opened, then Click, Shift+click, Ctrl+Shift+click distinct rows and F10.'
+            Write-Host 'At the console prompts test F2, F3 and Ctrl+F3. In Overview press F2, Esc, F3 twice, Ctrl+F3, Esc if a chooser opened, then F10.'
+            if ($MouseRange) { Write-Host 'Also use the mouse prompts and test Click, Shift+click and Ctrl+Shift+click before F10.' }
             $child=[Diagnostics.Process]::Start($psi)
             try { $child.WaitForExit();$exit=$child.ExitCode } finally { $child.Dispose() }
             $file=Join-Path $raw 'host-input.jsonl'
@@ -483,6 +483,7 @@ function Measure-HostInput {
             "Owner confirmed both reversals and chooser on $hostLabel. See the separate native and TUI samples."
         } finally { [IO.Directory]::Delete($tmp,$true) }
     }
+    if (!$MouseRange) { return }
     Probe 'fix17-host-input' {
         $file=Join-Path $raw 'host-input.jsonl'
         if (!(Test-Path -LiteralPath $file)) { Pending 'No trace from this foreground session.' }
@@ -644,6 +645,8 @@ function Invoke-OwnerPhase {
         }
         'Notice' { Measure-Notice }
         'CatalogUpdates' { Measure-CatalogUpdates }
+        'CatalogPrepare' { Measure-InstallRoot }
+        'CatalogInstallRoot' { Measure-InstallRoot -Install }
         'Interaction' { Measure-Interaction }
         'CbsAfter' { Measure-CbsRestart }
         'HostInput' { Measure-HostInput }
@@ -656,9 +659,18 @@ function Invoke-OwnerPhase {
             Probe '10-uninstall' {
                 $catalog=Wu 'cbs-inventory' @('cbs','list')
                 Success $catalog
-                if (!$CbsIdentity) { Pending 'Choose an exact candidate from raw/cbs-inventory.stdout.json and supply -CbsIdentity.' }
-                $exact=@($catalog.data | Where-Object { $_.identity -ceq $CbsIdentity -and $_.eligibility -eq 'candidate' })
-                if ($exact.Count -ne 1) { Pending 'No matching installed removal candidate in current CBS.' }
+                $selection=Select-CbsTarget $catalog.data $CbsIdentity $CbsKb
+                if (!$selection.target) { Pending $selection.reason }
+                $target=$selection.target
+                $CbsIdentity=$target.identity
+                Evidence 'cbs-target' $target
+                if ($target.eligibility -ne 'candidate') {
+                    if ($target.family -eq 'LCU' -and $target.state -eq 'Installed' -and $target.eligibility -in 'unconfirmed','conflict') {
+                        $guard=Wu 'cbs-refusal' @('cbs','remove',$CbsIdentity,'--dry-run')
+                        throw "Requested current LCU could not be qualified: $($target.eligibility), $($guard.code)."
+                    }
+                    Pending "Selected target reports $($target.eligibility), $($target.problem)."
+                }
                 $before=Get-WindowsPackage -Online -PackageName $CbsIdentity -ErrorAction Stop
                 Evidence 'cbs-reference-before' ($before | Select-Object PackageName,PackageState,ReleaseType)
                 Assert ([string]$before.PackageState -eq 'Installed') 'Independent package state differs.'
@@ -667,6 +679,11 @@ function Invoke-OwnerPhase {
                 Assert ($plan.data.before.identity -ceq $CbsIdentity) 'Plan identity mismatch.'
                 Confirm-Apply
                 $r=Wu 'cbs-remove' @('cbs','remove',$CbsIdentity,'--yes')
+                $receipt=Join-Path $raw 'cbs-remove.stdout.json'
+                $receiptStamp=@{source=$m.source;identity=$CbsIdentity;sha256=(Get-FileHash -LiteralPath $receipt).Hash;
+                    bootUtc=(Get-CimInstance Win32_OperatingSystem -ErrorAction Stop).LastBootUpTime.ToUniversalTime().ToString('o');
+                    capturedUtc=[datetimeoffset]::UtcNow.ToString('o');actorSid=$sid;windowsBuild=$envInfo.windowsBuild}
+                Evidence 'cbs-remove-binding' $receiptStamp
                 if ($r.exitCode -ne 0 -and !$r.data.servicingResult) { Success $r }
                 $all=Get-WindowsPackage -Online -ErrorAction Stop
                 $after=@($all | Where-Object PackageName -ceq $CbsIdentity)

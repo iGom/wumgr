@@ -56,7 +56,7 @@ internal static class HostInputProbe
             {
                 if (!GetConsoleMode(handle, out uint effective)) throw new Win32Exception(Marshal.GetLastWin32Error());
                 Write(new { layer = "console-mode", original, requested, effective,
-                    windowsTerminalSession = !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("WT_SESSION")) });
+                    windowsTerminalSession=TerminalInputHost.WindowsTerminal, wtSessionPresent=!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("WT_SESSION")) });
                 foreach (var gesture in new[] { "F2", "F3", "Ctrl+F3", "Click", "Ctrl+Click", "Shift+Click", "Ctrl+Shift+Click" }) Capture(handle, gesture, Write);
             }
             finally

@@ -25,6 +25,11 @@ internal sealed partial class ManagerScreen
             case RowCommand.Family: FamilyPolicy(row.Family);break;
             case RowCommand.Copy: Copy(row.Id);break;
             case RowCommand.Cbs: CbsBrowser(row.KB);break;
+            case RowCommand.PlanInstall:
+                var root=row.AppUpdate?.InstallOfferId ?? row.Id;
+                var plan=backend.Describe(backend.Effective(new(ActionId.Install,section){Ids=[root],DryRun=true}));
+                Note("Installation plan",JsonSerializer.Serialize(plan,OutputFormat.Pretty));
+                break;
             case RowCommand.Edit: if(section==Section.Policies) EditPolicy(row); else EditSetting(row);break;
             case RowCommand.Default:
                 Apply(section==Section.Policies ? new(ActionId.SetPolicy,section){Name=row.Id,Value="default"} :
