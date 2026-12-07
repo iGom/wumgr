@@ -20,6 +20,11 @@ internal static class CatalogTransportTests
             var soap=await request.Content!.ReadAsStringAsync(token);
             if (request.RequestUri!.Scheme!="https" || request.RequestUri.AbsolutePath!="/ClientWebService/client.asmx" ||
                 soap.Contains("GetExtendedUpdateInfo") || soap.Contains("/secured")) throw new Exception("Unexpected transfer endpoint");
+            if (soap.Contains("SyncUpdates")) {
+                var requestXml=CatalogMetadata.Xml(soap);
+                foreach(var (name,count) in new[]{("InstalledNonLeafUpdateIDs",56),("OtherCachedUpdateIDs",556)})
+                    if (CatalogMetadata.Named(requestXml,name).Single().Elements().Count(e=>e.Name.LocalName=="int")!=count) throw new Exception("Missing FE3 expansion IDs");
+            }
             string xml=soap.Contains("GetCookie") ? "<GetCookieResult><Expiration>2030-01-01T00:00:00Z</Expiration><EncryptedData>fixture</EncryptedData></GetCookieResult>" :
                 soap.Contains("SyncUpdates") && soap.Contains("OSArchitecture=AMD64") ? File.ReadAllText(Path.Combine(AppContext.BaseDirectory,"fixtures","catalog","sync.xml")) :
                 throw new Exception("Expected metadata-only SOAP");
@@ -27,7 +32,7 @@ internal static class CatalogTransportTests
         });
         using var client=new HttpClient(handler);
         var category=new CatalogClient(client,region,"OSArchitecture=AMD64;");
-        if ((await category.Category(Guid.NewGuid(),CancellationToken.None)).Length!=15 || handler.Calls!=2) throw new Exception("Metadata query contract");
+        if ((await category.Category(Guid.NewGuid(),CancellationToken.None)).Files.Length!=15 || handler.Calls!=2) throw new Exception("Metadata query contract");
         var forbidden=new Handler((_,_)=>Task.FromResult(new HttpResponseMessage(HttpStatusCode.Forbidden)));
         using var denied=new HttpClient(forbidden);
         try { await new CatalogClient(denied,region,"").Product("ABCDEFGHIJKL",CancellationToken.None);throw new Exception("403 was accepted"); }

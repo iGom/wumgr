@@ -14,6 +14,7 @@ internal sealed record MetadataObservation<T>(string Source,string Market,string
     public string? Selector { get; init; }
 }
 
+internal sealed record Fe3Batch(Fe3File[] Files,int NewUpdates,int ExtendedUpdates,int FileElements,int Identifiers,int SecuredFragments,int AmbiguousIds);
 internal static class CatalogMetadata
 {
     internal static PackageIdentityInfo? Full(string? value) =>
@@ -75,15 +76,20 @@ internal static class CatalogMetadata
     }
     internal static IEnumerable<XElement> Named(XContainer x,string n)=>x.Descendants().Where(e=>e.Name.LocalName==n);
     private static string? Child(XElement x,string n)=>x.Elements().FirstOrDefault(e=>e.Name.LocalName==n)?.Value;
-    internal static Fe3File[] Sync(string text)
+    internal static Fe3File[] Sync(string text) => ParseBatch(text).Files;
+    internal static Fe3Batch ParseBatch(string text)
     {
         var soap=Xml(text);
         if (!Named(soap,"SyncUpdatesResult").Any() || Named(soap,"Fault").Any()) throw new InvalidDataException("Invalid FE3 SyncUpdates result.");
         var ids=new Dictionary<string,HashSet<RevisionId>>();
+        int newCount=0,extended=0,elements=0,identifiers=0,secured=0;
         foreach(var info in Named(soap,"NewUpdates").SelectMany(n=>Named(n,"UpdateInfo")))
         {
+            newCount++;
             if (Child(info,"ID") is not {} key || Child(info,"Xml") is not {} fragment) continue;
-            foreach(var identity in Named(Xml("<r>"+fragment+"</r>"),"UpdateIdentity"))
+            var identityFragment=Xml("<r>"+fragment+"</r>");
+            secured+=Named(identityFragment,"SecuredFragment").Count();
+            foreach(var identity in identityFragment.Root!.Elements().Where(e=>e.Name.LocalName=="UpdateIdentity"))
             {
                 if (!Guid.TryParse((string?)identity.Attribute("UpdateID"),out var guid) || guid==Guid.Empty ||
                     !int.TryParse((string?)identity.Attribute("RevisionNumber"),NumberStyles.None,CultureInfo.InvariantCulture,out var rev)) continue;
@@ -94,10 +100,16 @@ internal static class CatalogMetadata
         var files=new List<Fe3File>();
         foreach(var update in Named(soap,"ExtendedUpdateInfo").SelectMany(n=>Named(n,"Update")))
         {
-            if (Child(update,"ID") is not {} key || !ids.TryGetValue(key,out var bucket) || bucket.Count!=1 || Child(update,"Xml") is not {} textFragment) continue;
+            extended++;
+            if (Child(update,"Xml") is not {} textFragment) continue;
             var fragment=Xml("<r>"+textFragment+"</r>");
+            var entries=Named(fragment,"File").ToArray();
+            elements+=entries.Length;
+            identifiers+=entries.Count(f=>f.Attribute("InstallerSpecificIdentifier")!=null);
+            secured+=Named(fragment,"SecuredFragment").Count();
+            if (Child(update,"ID") is not {} key || !ids.TryGetValue(key,out var bucket) || bucket.Count!=1) continue;
             bool Flag(string node,string property)=>Named(fragment,node).Any(e=>ApplicationCatalog.Equal((string?)e.Attribute(property),"true"));
-            foreach(var file in Named(fragment,"File"))
+            foreach(var file in entries)
             {
                 if (Full((string?)file.Attribute("InstallerSpecificIdentifier")) is not {} package) continue;
                 var sha=Named(file,"AdditionalDigest").FirstOrDefault(e=>ApplicationCatalog.Equal((string?)e.Attribute("Algorithm"),"SHA256"));
@@ -105,6 +117,6 @@ internal static class CatalogMetadata
                     Hash(sha?.Value),Flag("ExtendedProperties","IsAppxFramework"),Flag("AppxPackageInstallData","MainPackage")));
             }
         }
-        return files.Distinct().ToArray();
+        return new(files.Distinct().ToArray(),newCount,extended,elements,identifiers,secured,ids.Values.Count(v=>v.Count>1));
     }
 }

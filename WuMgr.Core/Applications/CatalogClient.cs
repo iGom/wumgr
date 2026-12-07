@@ -88,7 +88,7 @@ internal sealed class CatalogClient(HttpClient http,CatalogRegion region,string 
             new XElement(s+"Body",E(action,body))).ToString(SaveOptions.DisableFormatting);
         return await Send(()=>new(HttpMethod.Post,Endpoint) { Content=new StringContent(xml,Encoding.UTF8,"application/soap+xml") },token).ConfigureAwait(false);
     }
-    internal async Task<Fe3File[]> Category(Guid category,CancellationToken token)
+    internal async Task<Fe3Batch> Category(Guid category,CancellationToken token,string? ring=null)
     {
         var now=DateTime.UtcNow;
         if (category==Guid.Empty) throw new ArgumentException("A nonempty WUA category ID is required.",nameof(category));
@@ -98,13 +98,14 @@ internal sealed class CatalogClient(HttpClient http,CatalogRegion region,string 
         var expiration=CatalogMetadata.Named(cookie,"Expiration").SingleOrDefault()?.Value;
         if (string.IsNullOrEmpty(encrypted)||string.IsNullOrEmpty(expiration)) throw new InvalidDataException("Incomplete FE3 cookie.");
         var languages=new[]{region.Locale,region.Locale.Split('-')[0]}.Distinct().Select(l=>E("string",l)).ToArray();
+        string profile=ring==null ? device : device+"FlightRing="+ring+";";
         var sync=await Soap("SyncUpdates",[E("cookie",E("Expiration",expiration),E("EncryptedData",encrypted)),
-            E("parameters",E("ExpressQuery",false),E("InstalledNonLeafUpdateIDs"),E("OtherCachedUpdateIDs"),E("SkipSoftwareSync",false),
+            E("parameters",E("ExpressQuery",false),E("InstalledNonLeafUpdateIDs",Fe3Expansion.InstalledNonLeafUpdateIds.ToArray().Select(id=>E("int",id))),E("OtherCachedUpdateIDs",Fe3Expansion.OtherCachedUpdateIds.ToArray().Select(id=>E("int",id))),E("SkipSoftwareSync",false),
             E("NeedTwoGroupOutOfScopeUpdates",true),E("FilterAppCategoryIds",E("CategoryIdentifier",E("Id",category))),
             E("TreatAppCategoryIdsAsInstalled",true),E("AlsoPerformRegularSync",false),E("ComputerSpec"),
             E("ExtendedUpdateInfoParameters",E("XmlUpdateFragmentTypes",E("XmlUpdateFragmentType","Extended")),E("Locales",languages)),
-            E("ClientPreferredLanguages",languages),E("ProductsParameters",E("SyncCurrentVersionOnly",false),E("DeviceAttributes",device),
+            E("ClientPreferredLanguages",languages),E("ProductsParameters",E("SyncCurrentVersionOnly",false),E("DeviceAttributes",profile),
             E("CallerAttributes","Interactive=1;IsSeeker=0;"),E("Products")))],token).ConfigureAwait(false);
-        return CatalogMetadata.Sync(sync);
+        return CatalogMetadata.ParseBatch(sync);
     }
 }

@@ -2,6 +2,7 @@
   <Import Project="../interop/WuMgr.Interop.props" />
   <ItemGroup>
     <PackageReference Include="System.ServiceProcess.ServiceController" Version="11.0.0" />
+    <None Update="Notices/Sluice-LICENSE.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <InternalsVisibleTo Include="WuMgr.UnitTests" />
     <InternalsVisibleTo Include="WuMgr.Tests" />
   </ItemGroup>

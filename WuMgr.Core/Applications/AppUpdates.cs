@@ -7,11 +7,14 @@ namespace WuMgr.Core.Applications;
 
 public sealed record MatchedLeaf(RevisionId Revision,string OfferId,PackageIdentityInfo? Package,bool? Installed,bool? Cached,
     long? FileBytes,string? Sha256,decimal? WuaMaxBytes,string Evidence,bool Framework);
+public sealed record Fe3QueryEvidence(Guid Category,string Profile,int NewUpdates,int ExtendedUpdates,int FileElements,int Identifiers,int SecuredFragments,int Resolved,int AmbiguousIds);
 public sealed record AppUpdateDetails(string ProductId,string Market,string Locale,string? Publication,DateTimeOffset WuaObservedAt,
     DateTimeOffset? DisplayObservedAt,DateTimeOffset? Fe3ObservedAt,string? OfferedBundle,string? LatestCatalogBundle,
     string? ReleaseNotes,string? Publisher,string Confidence,string? Policy,RevisionId[] Roots,BundleEdge[] Edges,MatchedLeaf[] Leaves)
 {
     public Guid[] Categories { get; init; } = [];
+    public Fe3QueryEvidence[] Fe3Queries { get; init; } = [];
+    public string NativeState { get; init; } = "Unknown";
     public string? InstallOfferId { get; init; }
 
     public string? TargetFor(ActionId action,string contentId)
@@ -24,7 +27,7 @@ public sealed record AppUpdateDetails(string ProductId,string Market,string Loca
         };
     }
 }
-internal sealed record CategoryObservation(Guid Category, MetadataObservation<Fe3File[]> Response);
+internal sealed record CategoryObservation(Guid Category, MetadataObservation<Fe3File[]> Response,Fe3QueryEvidence? Evidence=null);
 internal static class AppUpdates
 {
     private static readonly TimeSpan Fresh=TimeSpan.FromHours(4);
@@ -53,6 +56,7 @@ internal static class AppUpdates
                 diagnostics.Enqueue(new(source,"Invalid cached observation: "+e.Message,e.HResult));
                 writable=false;
             }
+            if (prior?.Data is Fe3Batch { Files.Length:0 }) prior=null;
             if (prior!=null && (prior.Data is null || prior.Source!=source || prior.Locale!=region.Locale || prior.Market!=region.Market || prior.Selector!=key ||
                 prior.Data is DisplayProduct p && !ApplicationCatalog.Equal(p.ProductId,key))) {
                 diagnostics.Enqueue(new(source,"Discarded cached observation with a different product, market, locale or selector."));
@@ -63,7 +67,7 @@ internal static class AppUpdates
                 if (offline) { diagnostics.Enqueue(new(source,prior==null ? "Metadata missing offline." : "Metadata expired offline.")); return prior; }
                 var next=new MetadataObservation<T>(source,region.Market,region.Locale,DateTimeOffset.UtcNow,await read().ConfigureAwait(false)) { Selector=key };
                 token.ThrowIfCancellationRequested();
-                try { if (writable) store.Save(next,generation); }
+                try { if (writable && next.Data is not Fe3Batch { Files.Length:0 }) store.Save(next,generation); }
                 catch(Exception e) when(e is IOException or UnauthorizedAccessException or InvalidDataException or System.Text.Json.JsonException) { diagnostics.Enqueue(new(source,"Cache write failed: "+e.Message,e.HResult)); }
                 return next;
             } catch(Exception e) when(e is not OperationCanceledException) {
@@ -77,20 +81,60 @@ internal static class AppUpdates
         foreach (var unknown in identities.Where(x=>x.Id.Conflict || x.Id.Product==null))
             diagnostics.Enqueue(new("WUA root",unknown.Id.Evidence ?? "Product identity unavailable.",Update:unknown.Node.Id));
         var groups=identities.Where(x=>!x.Id.Conflict && x.Id.Product!=null).GroupBy(x=>x.Id.Product!,StringComparer.OrdinalIgnoreCase);
-        var categories=new ConcurrentDictionary<Guid,Lazy<Task<MetadataObservation<Fe3File[]>?>>>();
+        var categories=new ConcurrentDictionary<(Guid Category,string? Ring),Lazy<Task<MetadataObservation<Fe3Batch>?>>>();
+        var products=new ConcurrentDictionary<string,Lazy<Task<MetadataObservation<DisplayProduct>?>>>(StringComparer.OrdinalIgnoreCase);
+        Task<MetadataObservation<DisplayProduct>?> Product(string id) => products.GetOrAdd(id,k=>new(()=>Observe("DisplayCatalog",k,()=>client.Product(k,token)))).Value;
+        var childEdges=graph.Edges.ToLookup(e=>e.Parent,e=>e.Child);
+        var nodes=graph.Nodes.ToDictionary(n=>n.Id);
         var rows=new ConcurrentBag<ViewRow>();
         await Parallel.ForEachAsync(groups,new ParallelOptions { MaxDegreeOfParallelism=3,CancellationToken=token },async (group,ct)=>{
             string product=group.Key;
-            var display=await Observe("DisplayCatalog",product,()=>client.Product(product,ct)).ConfigureAwait(false);
+            var display=await Product(product).ConfigureAwait(false);
             var roots=group.Select(x=>x.Node).ToArray();
             var rootGuids=roots.Select(n=>n.Id.UpdateId).ToHashSet();
             var files=display?.Data.Files.Where(f=>rootGuids.Contains(f.Root)).ToArray() ?? [];
             var fe3=new List<CategoryObservation>();
             var wuaCategories=roots.SelectMany(root=>root.Metadata.Categories).Where(c=>ApplicationCatalog.Equal(c.Type,"Application") &&
                 c.Name.StartsWith(product+"-",StringComparison.OrdinalIgnoreCase)).Select(c=>c.Id);
-            foreach(var category in files.Select(f=>f.Category).Concat(wuaCategories).Where(id=>id!=Guid.Empty).Distinct()) {
-                var entry=await categories.GetOrAdd(category,k=>new(()=>Observe("FE3 SyncUpdates",k+"|"+device,()=>client.Category(k,token)))).Value.ConfigureAwait(false);
-                if (entry!=null) fe3.Add(new(category,entry));
+            var sourceCategories=files.Select(f=>f.Category).Concat(wuaCategories).Where(id=>id!=Guid.Empty).ToHashSet();
+            var reachable=new HashSet<RevisionId>();
+            var stack=new Stack<RevisionId>(roots.Select(root=>root.Id));
+            while(stack.TryPop(out var id)) if (reachable.Add(id)) foreach(var child in childEdges[id]) stack.Push(child);
+            var required=reachable.Where(id=>!childEdges.Contains(id) && nodes.ContainsKey(id)).ToHashSet();
+            var missing=new HashSet<RevisionId>(required);
+            async Task Query(Guid category,string? ring,bool missingOnly) {
+                ct.ThrowIfCancellationRequested();
+                string profile=ring??"device";
+                var entry=await categories.GetOrAdd((category,ring),k=>new(()=>Observe("FE3 SyncUpdates",
+                    k.Category+"|"+Fe3Expansion.Version+"|"+(k.Ring??"device")+"|"+device,
+                    ()=>client.Category(k.Category,token,k.Ring)))).Value.ConfigureAwait(false);
+                if (entry==null) return;
+                var batch=entry.Data;
+                var matched=missingOnly ? batch.Files.Where(f=>missing.Contains(f.Revision)).ToArray() : batch.Files;
+                var observation=new MetadataObservation<Fe3File[]>(entry.Source,entry.Market,entry.Locale,entry.ObservedAt,matched) { Selector=entry.Selector };
+                fe3.Add(new(category,observation,new(category,profile,batch.NewUpdates,batch.ExtendedUpdates,batch.FileElements,
+                    batch.Identifiers,batch.SecuredFragments,batch.Files.Length,batch.AmbiguousIds)));
+                if (batch.FileElements==0 || batch.AmbiguousIds>0)
+                    diagnostics.Enqueue(new("FE3 "+category+" "+profile,batch.FileElements==0 ? "SyncUpdates returned no File elements." : "Conflicting numeric identity in SyncUpdates."));
+                missing.ExceptWith(matched.Select(f=>f.Revision));
+            }
+            foreach(var category in sourceCategories.Order()) await Query(category,null,false).ConfigureAwait(false);
+            if (missing.Count>0 && !r.WithoutCatalog) {
+                var otherCategories=new HashSet<Guid>();
+                foreach(var dep in missing.Select(id=>nodes[id]).ToArray()) {
+                    var label=DcatIdentity.Read(dep.Metadata);
+                    if (label.Conflict || label.Product==null || ApplicationCatalog.Equal(label.Product,product)) continue;
+                    foreach(var cat in dep.Metadata.Categories.Where(c=>c.Id!=Guid.Empty && ApplicationCatalog.Equal(c.Type,"Application") &&
+                        c.Name.StartsWith(label.Product+"-",StringComparison.OrdinalIgnoreCase))) otherCategories.Add(cat.Id);
+                    var depProduct=await Product(label.Product).ConfigureAwait(false);
+                    if (depProduct!=null) foreach(var file in depProduct.Data.Files.Where(f=>f.Category!=Guid.Empty &&
+                        ApplicationCatalog.Equal(f.Identity.Name,label.Name) && (label.Family==null || ApplicationCatalog.Equal(f.Identity.Family,label.Family)))) otherCategories.Add(file.Category);
+                }
+                foreach(var category in otherCategories.Order()) if (missing.Count>0 && sourceCategories.Add(category)) await Query(category,null,true).ConfigureAwait(false);
+                foreach(var ring in new[]{"Retail","WIS"}) foreach(var category in sourceCategories.Order())
+                    if (missing.Count>0) await Query(category,ring,true).ConfigureAwait(false);
+                foreach (var id in missing.OrderBy(id=>id.UpdateId).ThenBy(id=>id.Revision))
+                    diagnostics.Enqueue(new("FE3 exact revision","The queried categories and profiles did not identify this WUA leaf.",Update:id));
             }
             var installed=local.Packages.Where(p=>p.Kind=="Main" &&
                 (files.Any(f=>ApplicationCatalog.Equal(f.Identity.Family,p.Identity.Family)) ||
@@ -179,6 +223,8 @@ internal static class AppUpdates
         var choice=confirmed ? unique[0] : default;
         var available=confirmed ? choice.Main.Version : null;
         string? localVersion=current.Length==1 ? current[0].Version : null;
+        string nativeState=roots.All(n=>n.Metadata.Installed==true) ? "Installed" : roots.All(n=>n.Metadata.Hidden==true) ? "Hidden" :
+            roots.Any(n=>n.Metadata.Hidden==false && n.Metadata.Installed==false) ? "Offered" : "Unknown";
         var sourceRoots=confirmed ? roots.Where(n=>qualifyingRoots[choice.Leaf.Id].Contains(n.Id)).ToArray() : [];
         var applicable=sourceRoots.Where(n=>n.Metadata.Installed==false && n.Metadata.Hidden==false).ToArray();
         bool offer=applicable.Length!=0;
@@ -190,11 +236,12 @@ internal static class AppUpdates
         var details=new AppUpdateDetails(product,region.Market,region.Locale,display?.Data.Publication,graph.ObservedAt,display?.ObservedAt,
             observations.Count==0 ? null : observations.Min(o=>o.Response.ObservedAt),confirmed && choice.File.Format.EndsWith("Bundle",StringComparison.OrdinalIgnoreCase) ? choice.File.Identity.Version : null,
             latest,display?.Data.Notes,display?.Data.Publisher,confidence,null,roots.Select(n=>n.Id).ToArray(),graph.Edges.Where(e=>reached.Contains(e.Parent)).ToArray(),[..leaves]) {
+                NativeState=nativeState,Fe3Queries=observations.Select(o=>o.Evidence).OfType<Fe3QueryEvidence>().ToArray(),
                 Categories=mapped.Select(f=>f.Category).Concat(observations.Select(o=>o.Category)).Distinct().Order().ToArray(),
                 InstallOfferId=installRoots.Length==1 && choice.Leaf.Metadata.Installed==false ? Key(installRoots[0].Id) : null
             };
         return new(Key(confirmed ? choice.Leaf.Id : roots[0].Id),display?.Data.Title??current[0].Name,
-            confirmed && offer && choice.Leaf.Metadata.Installed==false ? "Pending" : "Unknown","Applications","WUA/DCAT",
+            confirmed && offer && choice.Leaf.Metadata.Installed==false ? "Pending" : nativeState is "Installed" or "Hidden" ? nativeState : "Unknown","Applications","WUA/DCAT",
             Size:confirmed ? choice.File.Bytes : null, CurrentVersion:localVersion,AvailableVersion:available,Context:graph.Sid,
             Downloaded:confirmed ? choice.Leaf.Metadata.Downloaded : null,VersionSource:confidence) {
             Family=family,ProductId=product,Scope=graph.Plan.Scope,Role=confirmed ? "Content" : null,AppUpdate=details };
