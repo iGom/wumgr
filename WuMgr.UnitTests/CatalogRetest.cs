@@ -21,7 +21,7 @@ internal static class CatalogRetest
             }
             var a=Read("a");
             var b=Read("b");
-            if(a.NewUpdates!=55 || a.ExtendedUpdates!=55 || a.FileElements!=0 || a.Files.Length!=0 ||
+            if(a.NewUpdates!=55 || a.ExtendedUpdates!=55 || a.SecuredFragments!=0 || a.Identifiers!=0 || a.FileElements!=0 || a.Files.Length!=0 ||
                 b.NewUpdates!=bUpdates || b.ExtendedUpdates!=bUpdates || b.FileElements!=bFiles*2 || b.Identifiers!=bFiles ||
                 b.SecuredFragments!=bFiles || b.Files.Length!=bFiles || b.Files.Any(f=>f.Bytes is null or <=0 || f.Sha256?.Length!=64) ||
                 expected.Any(id=>b.Files.Count(f=>f.Revision==new RevisionId(Guid.Parse(id),1))!=1))

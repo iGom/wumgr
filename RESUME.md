@@ -61,6 +61,8 @@ Otwarte FAIL: 10-network i 10-notice. PENDING_MANUAL_VALIDATION: 10-uninstall (W
 
 ### Checkpointy poprawek r7/r3
 
+- CI 47814485686 wykryło CS8978 w odczycie pustego cache FE3. Poprawiono dopasowanie typu, uzupełniono asercje dla odpowiedzi A bez danych i dołączono aktualną macierz retestu do pakietu. Ten historyczny build nie wyprodukował binariów.
+
 - QA-01/02 oraz FIX-19/20: walidator rozpoznaje host także przy odziedziczonym WT_SESSION, wiąże receipt z buildem i następnym startem, wybiera dokładny pakiet CBS według KB lub tożsamości i odróżnia przygotowanie korzenia od osobnej instalacji. Zestaw próbuje tylko otwarte scenariusze. Dane Windows zbiera właściciel.
 
 - FIX UI-01–08: pasek poleceń bez cienia, bezpośredni skan aplikacji, menu jednego wiersza, szczegóły i edycja, odczyt trybu AU przy istniejącym harmonogramie, osobne pola WUA i pewności identyfikacji, przyczyna kwalifikacji CBS oraz informacje o restarcie. Dodano regresje przenośne. Renderowanie, kliknięcia i rzeczywiste operacje pozostają PENDING_MANUAL_VALIDATION.

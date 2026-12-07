@@ -1,5 +1,20 @@
 # Macierz regresji Stage 10
 
+## Retest po pomiarach a04e166
+
+| Scenariusz | Wcześniejszy wynik na a04e166 | Kryterium dla nowego źródła |
+|---|---|---|
+| FIX-19 / CatalogUpdates | LTSC/ReFS, kontrola A 0/5 i B 5/5. Brak aktualnie oferowanego celu w CU-01 | Niepobrany liść, niezależne MatchedPackages, zgodne SHA/rozmiar/Main, odczyt offline i plany zamknięte w TUI |
+| fix19-prepare-root / fix19-install-root | Niezależne wcześniejsze obserwacje natywnego WUA | Osobne wywołania WuMgr. Najpierw przejście cache, następnie instalacja z potwierdzeniem rejestracji |
+| FIX-20 / 10-uninstall / CbsAfter | Pakiet .NET przez WuMgr PASS. Natywny rollback LCU i restart REFERENCE PASS. Dry-run WuMgr na LCU FAIL | Zweryfikowana tożsamość i źródła KB, receipt WuMgr z 3010, zgodny stan po restarcie |
+| QA-01 / FIX-07 | conhost funkcjonalny PASS, formalny PENDING. Canary odroczone | Rodzaj hosta i warstwy wejścia zapisane odrębnie |
+| UI-01–08 / Interaction | Brak widocznego paska i planów w kontekście wiersza, błędny odczyt trybu AU | Zapis pozycji interaction.csv dla rzeczywistego terminala |
+| FIX-10 | Stall PASS. Network formalny PENDING, OWNER CLOSED | Odbiór właściciela zapisany na dotychczasowych binariach |
+| 10-effect | OWNER HOLD | Wymaga odrębnej decyzji właściciela |
+
+Walidator wiąże każdy wynik z pełnym źródłem binariów w build.json, buildem Windows, kontekstem, systemem plików i dowodami w manual.json. Wszystkie nowe przypadki natywne mają status `PENDING_MANUAL_VALIDATION`. [Instrukcja retestu](RETEST.md)
+
+
 ## Delta po r6
 
 Macierz bazowa ma 42 historyczne przypadki. Nowe przypadki mają osobne ID w supplemental.json, a rzeczywiste source, build, konto, wolumin i dowód zapisuje manual.json. [Macierz akcji TUI w obu hostach](interaction.csv) · [Kryteria CBS, FE3, timeoutu i hostów](RETEST.md)

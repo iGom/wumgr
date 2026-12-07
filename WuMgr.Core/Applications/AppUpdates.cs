@@ -58,7 +58,7 @@ internal static class AppUpdates
                 diagnostics.Enqueue(new(source,"Invalid cached observation: "+e.Message,e.HResult));
                 writable=false;
             }
-            if (prior?.Data is Fe3Batch { Files.Length:0 }) prior=null;
+            if (prior is { Data: Fe3Batch { Files.Length:0 } }) prior=null;
             if (prior!=null && (prior.Data is null || prior.Source!=source || prior.Locale!=region.Locale || prior.Market!=region.Market || prior.Selector!=key ||
                 prior.Data is DisplayProduct p && !ApplicationCatalog.Equal(p.ProductId,key))) {
                 diagnostics.Enqueue(new(source,"Discarded cached observation with a different product, market, locale or selector."));

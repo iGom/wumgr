@@ -665,7 +665,7 @@ function Invoke-OwnerPhase {
                 $CbsIdentity=$target.identity
                 Evidence 'cbs-target' $target
                 if ($target.eligibility -ne 'candidate') {
-                    if ($target.family -eq 'LCU' -and $target.state -eq 'Installed' -and $target.eligibility -in 'unconfirmed','conflict') {
+                    if ($target.family -eq 'LCU' -and $target.state -eq 'Installed' -and $target.eligibility -in 'unconfirmed','metadata_conflict') {
                         $guard=Wu 'cbs-refusal' @('cbs','remove',$CbsIdentity,'--dry-run')
                         throw "Requested current LCU could not be qualified: $($target.eligibility), $($guard.code)."
                     }

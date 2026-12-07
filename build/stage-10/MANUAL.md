@@ -1,10 +1,10 @@
 # Stage 10 · walidacja właściciela
 
-## Bieżący pakiet po r6
+## Retest po a04e166
 
-Bieżące polecenia odbioru są w [RETEST.md](RETEST.md). Historyczne kroki WUA/WUSA uninstall zostały zastąpione przez cbs list/show/remove i CbsAfter. Wstrzymany 10-effect wymaga nowej decyzji właściciela. Poniższe historyczne procedury zachowują znaczenie dla wcześniejszych kitów.
+Aktualny zakres obejmuje FIX-19, FIX-20, UI-01–08 i QA-01–02. Polecenia, wymagania dotyczące referencji i oczekiwane wyniki zawiera [RETEST.md](RETEST.md). Przy próbie po restarcie zachowaj oba pliki receipt WuMgr. Wcześniejsze wyniki dla obu środowisk i granice ich odbioru zawiera `owner-a04e166-r5.md` w pakiecie. 10-effect ma OWNER HOLD.
 
-Instrukcję dla aktualnego pakietu zawiera [RETEST.md](RETEST.md). Dalsze sekcje są referencją dla indywidualnie wybranych faz. Plan eksportuje otwarte przypadki wraz z warunkiem wykonania. Pomiary r5 zawiera `owner-r5.md`, a dane dla debugowania WPN są w `owner-fix13-wpn.md`. Historyczne wyniki 42 scenariuszy zachowano w `owner-r4.csv` w pakiecie. Właściciel ukończył m.in. natywną konfigurację 9/9, bezokienkowy trigger i odczyt/plan DISM. W trwającym A/B/A2 nadal używa dotychczasowego kitu.
+Poniższe sekcje dokumentują pozostałe fazy dla indywidualnie wybranych przypadków.
 
 Punktem odniesienia jest LTSC 2024 x64 z eKB 26H2, build 26300.10075, systemowy ReFS, bez Microsoft Store i Store Purchase App. Zacznij od pakietu Actions `WuMgr-Stage10-remediation-win-x64`. Po wypakowaniu zewnętrznego artefaktu sprawdź wewnętrzny ZIP przed uruchomieniem z niego plików.
 

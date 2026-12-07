@@ -87,6 +87,7 @@ function Measure-CbsRestart {
         $original=Get-Content -Raw -LiteralPath $Reference|ConvertFrom-Json -AsHashtable
         $sha=(Get-FileHash -LiteralPath $Reference).Hash
         Assert (Test-WuMgrRestartReceipt $original $stamp $m.source $sha $CbsIdentity) 'WuMgr receipt source, SHA, servicing code or exact identity mismatch.'
+        Assert ($stamp.actorSid -and $original.context.actorSid -eq $stamp.actorSid) 'Pre-reboot session identity differs from its receipt.'
         Assert (!$CbsKb -or $original.data.servicing.before.kb -eq $CbsKb) 'Receipt KB differs.'
         $boot=(Get-CimInstance Win32_OperatingSystem -ErrorAction Stop).LastBootUpTime
         Assert ($boot.ToUniversalTime() -gt ([datetimeoffset]$stamp.capturedUtc).UtcDateTime -and $boot.ToUniversalTime() -gt ([datetimeoffset]$stamp.bootUtc).UtcDateTime) 'A later boot and original receipt timestamps are required.'
