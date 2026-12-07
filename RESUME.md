@@ -1,5 +1,18 @@
 # WuMgr · punkt wznowienia
 
+## Aktualny pakiet odbiorczy Stage 10 · 7 grudnia 2026
+
+Źródło `e64263fde433b2af97cc141832c04b0fac54e802`. SHA-256 wewnętrznego ZIP `be835b226484166e1c6d3ef9f4e9eb93fee4089d8eb8d47d5772a6ad7f68d637`. CI zakończyło Release z SDK 11.0.100, 0 ostrzeżeń i 0 błędów. Wykonano 123/123 testy jednostkowe oraz cztery zestawy przenośnych asercji PowerShell. CI sprawdziło 265 wpisów ZIP, 264 pliki manifestu i 7 obrazów PE/AMD64. [Pakiet win-x64](https://github.com/iGom/wumgr/actions/runs/47814837150/artifacts/16057232435) · [Dowody CI](https://github.com/iGom/wumgr/actions/runs/47814837150/artifacts/16057262387) · [Wynik kompilacji](https://github.com/iGom/wumgr/actions/runs/47814837150)
+
+| Zakres | Checkpoint implementacji | Następny pomiar |
+|---|---|---|
+| FIX-19, profile FE3 i przygotowanie korzenia | `39f2bc0`, `5a2eb88`, `e64263f`. Testy przenośne używają kontrolnych odpowiedzi właściciela dla pięciu rewizji. | CatalogUpdates na niepobranej bieżącej ofercie, osobno przygotowanie i instalacja |
+| FIX-20, CBS z MUM/MumX | `19c1f0a`. Testy obejmują klasyczny pakiet .NET, rzeczywiste dane LCU oraz odmowę przy konflikcie, brakach lub ochronie. | Dokładne usunięcie WuMgr i CbsAfter z własnym receipt po wymaganym restarcie |
+| UI-01–08, QA-01–02 | `893026c`, `99b34d5`, `e64263f`. Źródło wybiera kontekst wiersza, czyta rzeczywisty tryb AU i rozdziela wykrycie hosta od etykiety właściciela. | Interakcja w zmienionych widokach, formalny HostInput |
+| FIX-10 i 10-effect | Zamknięty przez właściciela zakres FIX-10. 10-effect ma OWNER HOLD. | Poza bieżącym planem |
+
+Stage 10 jest gotowy do częściowej walidacji nowego źródła. Nowe próby Windows mają status `PENDING_MANUAL_VALIDATION`. Powrót po logach właściciela. [Zbiorcze polecenia](build/stage-10/RETEST.md) · [Raport CI](validation/stage-10/remediation/ci-20261207-r5.json) · [Wyniki jednostkowe](validation/stage-10/remediation/ci-20261207-r5-unit-tests.txt) · [Odbiór a04e166](validation/stage-10/remediation/owner-a04e166-r5.md)
+
 ## Retest właściciela · 7 grudnia 2026
 
 Na a04e166 właściciel zamknął FIX-10 i usunięcie pakietu .NET przez WuMgr. Osobne natywne usunięcie LCU z restartem ma REFERENCE PASS. Dalszy zakres obejmuje FIX-19 (FE3 zwraca HTTP 200 bez plików), FIX-20 (utrata metadanych DISM przy MumX), UI-01–08 i QA-01–02. Formalne CatalogUpdates i CbsAfter wymagają danych z poprawionego klienta. Canary odroczone decyzją właściciela, 10-effect OWNER HOLD. [Pełny stan prób](validation/stage-10/remediation/owner-a04e166-r5.md)

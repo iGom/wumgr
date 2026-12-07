@@ -2,7 +2,9 @@
 
 ## Stage 10 · retest z 7 grudnia
 
-Kolejny pakiet obejmie rozszerzenie odpowiedzi FE3, kwalifikację LCU MumX oraz obsługę kontekstu i szczegółów w TUI. 10-stall, 10-network i usunięcie .NET zostały odebrane. CbsAfter wymaga rzeczywistego receipt WuMgr, a CatalogUpdates dokładnej obecnie oferowanej rewizji. [Macierz r5](validation/stage-10/remediation/owner-a04e166-r5.md)
+FIX-19, FIX-20 oraz UI-01–08 i QA-01–02 mają implementację na feature/stage-10. Następny odbiór obejmuje bieżącą niepobraną ofertę aplikacji, osobne przygotowanie korzenia i instalację, kwalifikację dokładnego LCU, odczyt po restarcie oraz interakcję w zmienionych widokach. Scenariusze natywne poprawionego klienta mają status `PENDING_MANUAL_VALIDATION`. Właściciel odebrał 10-stall, 10-network i usunięcie .NET z poprzedniego pakietu. Canary pozostaje odroczone. 10-effect ma OWNER HOLD. [Macierz r5](validation/stage-10/remediation/owner-a04e166-r5.md) · [Nowy retest](build/stage-10/RETEST.md)
+
+Bieżący kit powstał z `e64263fde433b2af97cc141832c04b0fac54e802`. CI zakończyło 123/123 testów i cztery zestawy asercji PowerShell. Odbiór Windows pozostaje otwarty. [Wyniki CI](validation/stage-10/remediation/ci-20261207-r5.json) · [Pobierz pakiet](https://github.com/iGom/wumgr/actions/runs/47814837150/artifacts/16057232435)
 
 ## Stage 10 · pakiet po odbiorze r6
 

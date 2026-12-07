@@ -1,5 +1,11 @@
 # WuMgr · architektura docelowa
 
+## Plany operacji i dowody odbioru
+
+Obie powierzchnie korzystają z tego samego żądania `apps download --install-root`. WUA rozwiązuje korzeń z dokładnego snapshotu bieżącego konta i zakresu. Zwykłe pobieranie i eksport wskazują liść Content. Instalacja wymaga osobnego polecenia oraz aktualnego odczytu natywnego cache. Lista aplikacji pokazuje osobno stosowalność WUA, pewność mapowania FE3 i zarejestrowane tożsamości. Przy wielu możliwych celach pozostaje dostęp do szczegółów grafu.
+
+TUI przekazuje akcję kontekstową tylko dla klikniętej tożsamości. F6 nadal obsługuje wielokrotne zaznaczenie. W przypadku software KB prowadzi do odczytu pasujących tożsamości CBS. Plan usunięcia otrzymuje osobno wybraną dokładną nazwę. Walidator wiąże receipt z kontekstem sprzed restartu, źródłem i SHA-256 pliku. Zapisuje czas następnego rozruchu i stan niezależnego DISM. [Procedura właściciela](build/stage-10/RETEST.md)
+
 ## Kwalifikacja CBS po retestach z 7 grudnia
 
 Natywne DISM dostarcza tożsamość, stan, typ wydania, produkt, klienta instalującego, stosowalność, wskazówkę restartu, opis, adres pomocy i właściwości niestandardowe. Klient odczytuje MUM albo sprawdza obecność kontenera o dokładnej nazwie w servicing/MumX. Przy MumX/ESD rozważa tylko nadrzędny RollupFix z identyfikatorem Microsoft, zgodnymi danymi PSFX, KB, klientem UpdateAgentLCU oraz widoczną zainstalowaną rejestracją tej samej tożsamości. Zgłoszone ograniczenia permanent, hidden, baseline/checkpoint, SSU i pending blokują operację. Wewnętrzna wersja i niezadeklarowana trwałość kontenera pozostają nieustalone. CBS podejmuje ostateczną decyzję podczas jednego jawnego Remove. Dane są ponownie odczytywane pod blokadą przed wywołaniem. [DismPackageInfo](https://learn.microsoft.com/windows-hardware/manufacture/desktop/dism/dismpackageinfo-structure) · [DismRemovePackage](https://learn.microsoft.com/windows-hardware/manufacture/desktop/dism/dismremovepackage-function)

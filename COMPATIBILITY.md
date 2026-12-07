@@ -1,5 +1,18 @@
 # WuMgr · zgodność i procedury weryfikacji
 
+## Zakres odbioru FIX-19 i FIX-20
+
+| Środowisko lub dowód | Potwierdzenie | Otwarta próba |
+|---|---|---|
+| LTSC 2024 x64, 26300.10075, systemowy ReFS, XboxTest bez elewacji | Rzeczywiste odpowiedzi A/B dla Terminal i Runtime2, pięć dokładnych rewizji po rozszerzeniu zapytania | Bieżąca stosowalna oferta, ponowny odczyt cache i plany CLI/TUI na poprawionym kliencie |
+| Enterprise N x64, systemowy NTFS, administrator | Natywny DISM zwrócił 3010, po restarcie 26300.9974. Wcześniejsze usunięcie .NET przez WuMgr zakończone bez restartu | WuMgr, kwalifikacja LCU z MumX, receipt sprzed restartu oraz niezależny stan po restarcie |
+| LTSC, conhost | Działające sortowanie i zakresy myszy w poprzednim pomiarze | Widoczność Menu, kontekst wiersza, szczegóły oraz formalny FIX-07 dla poprawionego zestawu |
+| Windows Terminal Canary | Osobny odczyt konsolowy zaobserwował F3 | Poprzednie PENDING/FAIL i decyzja OWNER DEFERRED zachowane |
+
+Nowe obserwacje mają status `PENDING_MANUAL_VALIDATION`. Walidator zapisuje rzeczywisty system, rolę i wolumin. Dostępność odpowiedniej oferty wyznacza środowisko danego pomiaru. [Macierz z identyfikatorami](build/stage-10/MATRIX.md) · [Dowody wcześniejszego pomiaru](validation/stage-10/remediation/owner-a04e166-r5.md)
+
+Nowy pakiet ma źródło `e64263fde433b2af97cc141832c04b0fac54e802`. CI potwierdziło Release win-x64 oraz odtwarzalne testy przenośne obu formatów CBS i odpowiedzi XML FE3 A/B. [Dowód statyczny i jednostkowy](validation/stage-10/remediation/ci-20261207-r5.json)
+
 ## Pomiary a04e166 · 7 grudnia
 
 Na Enterprise N/NTFS właściciel odebrał FIX-10 i 10-uninstall dla pakietu .NET. Dla LCU natywny rollback przeszedł po restarcie na 26300.9974. W tej próbie WuMgr zwrócił servicing_ineligible przed mutacją. Na LTSC/ReFS 26300.10075 porównanie FE3 potwierdziło brak plików przy pustych listach protokołu. F3 i oba zakresy myszy działały w conhost. Canary i pełny Interaction są odroczone. [Źródła i granice pomiarów](validation/stage-10/remediation/owner-a04e166-r5.md)
