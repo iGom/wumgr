@@ -1,6 +1,10 @@
 # WuMgr · zgodność i procedury weryfikacji
 
-## Źródła bieżącego pakietu Stage 10
+## Pomiary a04e166 · 7 grudnia
+
+Na Enterprise N/NTFS właściciel odebrał FIX-10 i 10-uninstall dla pakietu .NET. Dla LCU natywny rollback przeszedł po restarcie na 26300.9974. W tej próbie WuMgr zwrócił servicing_ineligible przed mutacją. Na LTSC/ReFS 26300.10075 porównanie FE3 potwierdziło brak plików przy pustych listach protokołu. F3 i oba zakresy myszy działały w conhost. Canary i pełny Interaction są odroczone. [Źródła i granice pomiarów](validation/stage-10/remediation/owner-a04e166-r5.md)
+
+## Źródła poprzedniego pakietu Stage 10
 
 Właściciel otrzymuje win-x64 z `a04e166d676aa5a506af7b72c5323b369613ebb8`. CI na Windows sprawdziło kompilację, publikację, testy przenośne oraz integralność pakietu. Bilans jednostkowy wynosi 120/120. Rzeczywiste wyniki Windows dla tej wersji czekają na pomiary właściciela w LTSC/ReFS bez Store i Enterprise N/NTFS ze Store. Każda próba zapisuje build, rolę, wolumin, host i źródła w raporcie. [Dowód CI](validation/stage-10/remediation/ci-r6.json) · [Odbiór właściciela](build/stage-10/RETEST.md)
 

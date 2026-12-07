@@ -1,5 +1,9 @@
 # WuMgr · plan migracji
 
+## Stage 10 · retest z 7 grudnia
+
+Kolejny pakiet obejmie rozszerzenie odpowiedzi FE3, kwalifikację LCU MumX oraz obsługę kontekstu i szczegółów w TUI. 10-stall, 10-network i usunięcie .NET zostały odebrane. CbsAfter wymaga rzeczywistego receipt WuMgr, a CatalogUpdates dokładnej obecnie oferowanej rewizji. [Macierz r5](validation/stage-10/remediation/owner-a04e166-r5.md)
+
 ## Stage 10 · pakiet po odbiorze r6
 
 Implementację opublikowano z `a04e166d676aa5a506af7b72c5323b369613ebb8`. CI przeszło 120/120 testów jednostkowych i zweryfikowało pakiet. Następny punkt odbioru obejmuje limity transferów WUA/DCAT, wejście w terminalach, interakcje myszą, typowane ustawienia, dokładną tożsamość pakietów CBS i wersje aktualizacji aplikacji. Nowe próby Windows mają status `PENDING_MANUAL_VALIDATION`. Transfer pozostaje natywny przez WUA. Bezpośredni eksport z CDN jest otwartą możliwością po odrębnej ocenie. 10-effect ma **OWNER HOLD**. [Próby](build/stage-10/RETEST.md) · [Certyfikacja](validation/stage-10/remediation/ci-r6.json)

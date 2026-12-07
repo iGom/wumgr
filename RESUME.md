@@ -1,6 +1,10 @@
 # WuMgr · punkt wznowienia
 
-## Bieżący checkpoint · pakiet Stage 10 po odbiorze r6
+## Retest właściciela · 7 grudnia 2026
+
+Na a04e166 właściciel zamknął FIX-10 i usunięcie pakietu .NET przez WuMgr. Osobne natywne usunięcie LCU z restartem ma REFERENCE PASS. Dalszy zakres obejmuje FIX-19 (FE3 zwraca HTTP 200 bez plików), FIX-20 (utrata metadanych DISM przy MumX), UI-01–08 i QA-01–02. Formalne CatalogUpdates i CbsAfter wymagają danych z poprawionego klienta. Canary odroczone decyzją właściciela, 10-effect OWNER HOLD. [Pełny stan prób](validation/stage-10/remediation/owner-a04e166-r5.md)
+
+## Wcześniejszy pakiet Stage 10 po odbiorze r6
 
 Binaria pochodzą z `a04e166d676aa5a506af7b72c5323b369613ebb8` na `feature/stage-10`. SHA-256 wewnętrznego ZIP wynosi `674a2d0630b31dee9eb0b03616f0b6c737e60370d756e1c58d85478fd8c461e3`. [Pakiet win-x64](https://github.com/iGom/wumgr/actions/runs/47712750631/artifacts/16013817170) · [Mały artefakt dowodowy](https://github.com/iGom/wumgr/actions/runs/47712750631/artifacts/16013712136) · [Run CI](https://github.com/iGom/wumgr/actions/runs/47712750631)
 
