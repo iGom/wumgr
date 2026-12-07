@@ -1,5 +1,11 @@
 # WuMgr · architektura docelowa
 
+## Kwalifikacja CBS po retestach z 7 grudnia
+
+Natywne DISM dostarcza tożsamość, stan, typ wydania, produkt, klienta instalującego, stosowalność, wskazówkę restartu, opis, adres pomocy i właściwości niestandardowe. Klient odczytuje MUM albo sprawdza obecność kontenera o dokładnej nazwie w servicing/MumX. Przy MumX/ESD rozważa tylko nadrzędny RollupFix z identyfikatorem Microsoft, zgodnymi danymi PSFX, KB, klientem UpdateAgentLCU oraz widoczną zainstalowaną rejestracją tej samej tożsamości. Zgłoszone ograniczenia permanent, hidden, baseline/checkpoint, SSU i pending blokują operację. Wewnętrzna wersja i niezadeklarowana trwałość kontenera pozostają nieustalone. CBS podejmuje ostateczną decyzję podczas jednego jawnego Remove. Dane są ponownie odczytywane pod blokadą przed wywołaniem. [DismPackageInfo](https://learn.microsoft.com/windows-hardware/manufacture/desktop/dism/dismpackageinfo-structure) · [DismRemovePackage](https://learn.microsoft.com/windows-hardware/manufacture/desktop/dism/dismremovepackage-function)
+
+Do porównania nazw i rozmieszczenia kontenerów wykorzystano W10UI z commitu ea7f328d1a6b1ab552ad85d23593e44d89d3fac6, blob 4b78a1b3ebbac04645b87225850868d099b2b8ec. W tym checkout brak ogólnej licencji na kopiowanie W10UI. Implementacja WuMgr odczytuje stan samodzielnie za pomocą API Windows. [W10UI](https://github.com/abbodi1406/BatUtil/blob/ea7f328d1a6b1ab552ad85d23593e44d89d3fac6/W10UI/W10UI.cmd)
+
 ## Stage 10 · decyzje właściciela z 6 grudnia
 
 Core obsługuje usuwanie aktualizacji systemowych przez DismApi.dll w obrazie online. Tożsamość CBS, nadrzędny manifest MUM, bieżący stan i typ pakietu służą do planu. Stos serwisowania podejmuje ostateczną decyzję. WUA pozostaje źródłem stosowalności, historii oraz pobierania i instalowania. Historyczna flaga IsUninstallable jest metadanym WUA. Powiązanie przez sam numer KB wymaga jawnego wyboru dokładnego pakietu.

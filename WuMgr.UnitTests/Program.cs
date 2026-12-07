@@ -28,6 +28,7 @@ internal static class Program
             ("Owner CU-02A raw XML separates successful HTTP from exact Terminal and Runtime2 files", CatalogRetest.Run),
             ("Metadata-only transport, cancellation, forbidden and offline cache misses", CatalogTransportTests.Run),
             ("Real catalog fixtures join only three WUA revisions and preserve main, bundle and framework versions", CatalogUpdateTests.Run),
+            ("Owner classic and MumX servicing observations preserve fields and verification guards", MumxTests.Run),
             ("CBS parent identity, protected components, state and reboot codes", CbsTests.Run),
             ("WUA download deadlines, provider completion and bounded cleanup", DownloadDeadlineTests.Run),
             ("WPN first-use, disabled settings, warm, unrelated failures and post-Show diagnostics", NoticeTests.Run),

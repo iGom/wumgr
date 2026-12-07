@@ -1,0 +1,153 @@
+{
+  "rollups": [
+    {
+      "native": {
+        "identity": "Package_for_RollupFix~31bf3856ad364e35~amd64~~26100.10075.1.25",
+        "state": 4,
+        "release": 6,
+        "applicable": true,
+        "client": "UpdateAgentLCU",
+        "product": "Package_for_RollupFix",
+        "description": "Fix for KB5132057",
+        "support": "https://support.microsoft.com/help/5132057",
+        "installedName": "Package_for_RollupFix~31bf3856ad364e35~amd64~~26100.10075.1.25.mum",
+        "restart": 1,
+        "properties": [
+          {
+            "name": "Version",
+            "value": "10.0.26100.10075",
+            "path": ""
+          },
+          {
+            "name": "PackageFormat",
+            "value": "PSFX",
+            "path": ""
+          },
+          {
+            "name": "PSFXVersion",
+            "value": "2",
+            "path": ""
+          },
+          {
+            "name": "PSFXDeltaFormat",
+            "value": "ForwardOnly",
+            "path": ""
+          }
+        ]
+      },
+      "registration": {
+        "currentState": 112,
+        "visibility": 1,
+        "installName": "Package_for_RollupFix~31bf3856ad364e35~amd64~~26100.10075.1.25.mum",
+        "client": "UpdateAgentLCU"
+      },
+      "format": "MumX/ESD",
+      "expected": "candidate"
+    },
+    {
+      "native": {
+        "identity": "Package_for_RollupFix~31bf3856ad364e35~amd64~~26100.1742.1.10",
+        "state": 2,
+        "release": 4,
+        "applicable": true,
+        "client": "UpdateAgent",
+        "product": "Package_for_RollupFix",
+        "description": "Fix for KB5043080",
+        "support": "https://support.microsoft.com/help/5043080",
+        "installedName": "Package_for_RollupFix~31bf3856ad364e35~amd64~~26100.1742.1.10.mum",
+        "restart": 1,
+        "properties": [
+          {
+            "name": "Version",
+            "value": "10.0.26100.1742",
+            "path": ""
+          },
+          {
+            "name": "PackageFormat",
+            "value": "PSFX",
+            "path": ""
+          },
+          {
+            "name": "PSFXVersion",
+            "value": "2",
+            "path": ""
+          },
+          {
+            "name": "PSFXDeltaFormat",
+            "value": "ForwardOnly",
+            "path": ""
+          },
+          {
+            "name": "ExpressType",
+            "value": "Baseline",
+            "path": ""
+          }
+        ]
+      },
+      "registration": {
+        "currentState": 64,
+        "visibility": 1,
+        "installName": "Package_for_RollupFix~31bf3856ad364e35~amd64~~26100.1742.1.10.mum",
+        "client": "UpdateAgent"
+      },
+      "format": "MUM",
+      "expected": "protected_or_component"
+    },
+    {
+      "native": {
+        "identity": "Package_for_RollupFix~31bf3856ad364e35~amd64~~26100.9974.1.23",
+        "state": 6,
+        "release": 4,
+        "applicable": true,
+        "client": "UpdateAgent",
+        "product": "Package_for_RollupFix",
+        "description": "Fix for KB5132061",
+        "support": "https://support.microsoft.com/help/5132061",
+        "installedName": "Package_for_RollupFix~31bf3856ad364e35~amd64~~26100.9974.1.23.mum",
+        "restart": 1,
+        "properties": [
+          {
+            "name": "Version",
+            "value": "10.0.26100.9974",
+            "path": ""
+          },
+          {
+            "name": "PackageFormat",
+            "value": "PSFX",
+            "path": ""
+          },
+          {
+            "name": "PSFXVersion",
+            "value": "2",
+            "path": ""
+          },
+          {
+            "name": "PSFXDeltaFormat",
+            "value": "ForwardOnly",
+            "path": ""
+          }
+        ]
+      },
+      "registration": {
+        "currentState": 80,
+        "visibility": 1,
+        "installName": "Package_for_RollupFix~31bf3856ad364e35~amd64~~26100.9974.1.23.mum",
+        "client": "UpdateAgent"
+      },
+      "format": "MumX/ESD",
+      "expected": "not_installed_or_pending"
+    }
+  ],
+  "classic": {
+    "identity": "Package_for_DotNetRollup_481~31bf3856ad364e35~amd64~~10.0.10009.1",
+    "state": "Installed",
+    "releaseType": 6,
+    "kb": "KB5137006",
+    "family": ".NET",
+    "installClient": "UpdateAgentLCU",
+    "applicable": true,
+    "restartHint": 1,
+    "eligibility": "candidate",
+    "problem": null
+  }
+}

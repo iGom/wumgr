@@ -10,7 +10,8 @@ internal static class CbsTests
         const string xml="""<assembly xmlns="urn:schemas-microsoft-com:asm.v3"><assemblyIdentity name="Package_for_RollupFix" version="12.1.0.9" processorArchitecture="amd64" publicKeyToken="1234567890abcdef" language="neutral"/><package identifier="KB12345"><update><package identifier="KB11111" integrate="hidden" /></update></package></assembly>""";
         using var file=new MemoryStream(Encoding.UTF8.GetBytes(xml));
         var m=CbsPackages.Manifest(id,file);
-        string Candidate(CbsManifest x,int state=4)=>CbsPackages.Eligibility(state,4,true,"UpdateAgentLCU",x);
+        string Candidate(CbsManifest x,int state=4)=>CbsMetadata.Project(id,state,4,new(id,state,4,true,"UpdateAgentLCU",null,null,null,null,1,[]),
+            new("MUM",x),new()).Eligibility;
         if (!CbsPackages.ValidIdentity(id) || CbsPackages.ValidIdentity("../"+id) || m.Kb!="KB12345" || Candidate(m)!="candidate" ||
             Candidate(m with { Permanent=true })=="candidate" || Candidate(m with { ParentMatches=false })=="candidate" ||
             Candidate(m with { Family="SSU" })=="candidate" || Candidate(m with { Hidden=true })=="candidate" ||

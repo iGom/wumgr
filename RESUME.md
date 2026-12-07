@@ -61,6 +61,8 @@ Otwarte FAIL: 10-network i 10-notice. PENDING_MANUAL_VALIDATION: 10-uninstall (W
 
 ### Checkpointy poprawek r7/r3
 
+- FIX-20 · zachowano pola natywne DISM przy braku MUM. Dokładny kontener MumX i widoczna rejestracja o tej samej tożsamości mogą kwalifikować nadrzędny LCU do decyzji CBS. Właściwość ExpressType=Baseline z rzeczywistego pakietu kontrolnego blokuje zmianę. Przed wywołaniem DISM ponawiana jest pełna kwalifikacja. Dodano regresje z trzech rekordów RollupFix i receipt .NET. W10UI przypięto jako referencję bez kopiowania batch. Z oryginalnych bajtów odtworzono poprawny SHA-256 receipt .NET. Odbiór produktu LCU/CbsAfter nadal wymaga oryginalnego receipt po restarcie.
+
 - FIX-19 · wprowadzono profil ekspansji FE3 zweryfikowany w CU-02A (56/556 ID), klucz cache z wersją i kanałem, liczniki struktury SOAP i dodatkowe zapytania dla brakujących dokładnych rewizji w kategoriach zależności oraz Retail/WIS. Puste odpowiedzi nie są utrwalane jako świeże metadane. Stan natywny jest osobny od pewności tożsamości. Z czterech odpowiedzi właściciela utworzono redagowane fixture A/B. Ich struktury i pochodzenie zweryfikowano statycznie. Testy przenośne wykona wspólne CI.
 
 - FIX-10-uninstall/10-network · po mutacji CBS unieważniane są oferty WUA bieżącego kontekstu z kontrolą wersji pliku. Wynik DISM, restart, odczyt WUA i błąd dostawcy mają oddzielne pola. Skrypt zachowuje niezależny odczyt CBS przy częściowym wyniku i pierwotny błąd transferu przy błędzie odczytu ustawień. Dodano regresję kombinacji wyników. Następny wspólny run CI dotyczy nowych źródeł, odbiór Windows pozostaje PENDING_MANUAL_VALIDATION.

@@ -5,8 +5,24 @@ using System.Xml.Linq;
 namespace WuMgr.Core.Management;
 
 public sealed record CbsPackage(string Identity, string State, int ReleaseType, string? Kb, string Family,
-    string? InstallClient, bool? Applicable, int? RestartHint, string Eligibility, string? Problem = null);
-internal sealed record CbsManifest(string? Kb, string Family, bool ParentMatches, bool Permanent, bool Hidden);
+    string? InstallClient, bool? Applicable, int? RestartHint, string Eligibility, string? Problem = null)
+{
+    public string? Format { get; init; }
+    public string? ProductName { get; init; }
+    public string? Description { get; init; }
+    public string? SupportInformation { get; init; }
+    public CbsProperty[] Properties { get; init; } = [];
+    public IReadOnlyDictionary<string,string>? KbSources { get; init; }
+    public int? Visibility { get; init; }
+    public int? RegisteredState { get; init; }
+    public bool? ManifestPermanent { get; init; }
+    public bool? SystemRebootPending { get; init; }
+    public string? RegistrationIssue { get; init; }
+}
+internal sealed record CbsManifest(string? Kb, string Family, bool ParentMatches, bool Permanent, bool Hidden,bool Baseline=false)
+{
+    internal bool? DeclaredPermanent { get; init; }
+}
 
 internal static class CbsPackages
 {
@@ -14,17 +30,20 @@ internal static class CbsPackages
     private static readonly string[] States = ["NotPresent","UninstallPending","Staged","Removed","Installed","InstallPending","Superseded","PartiallyInstalled"];
     private static readonly StringComparer Equal = StringComparer.OrdinalIgnoreCase;
 
-    // DISM API declarations use 4-byte packing even in the x64 SDK. SYSTEMTIME is 16 bytes.
-    [StructLayout(LayoutKind.Sequential, Pack=4)]
+    // DISM uses packed wire structures. SYSTEMTIME contains eight 16-bit values.
+    [StructLayout(LayoutKind.Sequential, Pack=1)]
     private struct SystemTime { public ushort Year,Month,DayOfWeek,Day,Hour,Minute,Second,Milliseconds; }
-    [StructLayout(LayoutKind.Sequential, Pack=4)]
+    [StructLayout(LayoutKind.Sequential, Pack=1)]
     private struct Entry { public nint Name; public int State,Release; public SystemTime Installed; }
-    [StructLayout(LayoutKind.Sequential, Pack=4)]
+    [StructLayout(LayoutKind.Sequential, Pack=1)]
     private struct Info {
         public nint Name; public int State,Release; public SystemTime Installed; public int Applicable;
         public nint Copyright,Company; public SystemTime Created; public nint Display,Description,Client,InstalledName;
-        public SystemTime Updated; public nint Product,Version; public int Restart;
+        public SystemTime Updated; public nint Product,Version; public int Restart,FullyOffline; public nint Support,Properties; public uint PropertyCount; public nint Features; public uint FeatureCount;
     }
+    [StructLayout(LayoutKind.Sequential,Pack=1)]
+    private struct Property { public nint Name,Value,Path; }
+    internal static string State(int value)=>value>=0 && value<States.Length ? States[value] : "Unknown";
     private delegate void ProgressCallback(uint current,uint total,nint data);
     [DllImport(Dll)] private static extern int DismGetPackages(uint session,out nint entries,out uint count);
     [DllImport(Dll,CharSet=CharSet.Unicode,ExactSpelling=true)]
@@ -55,18 +74,33 @@ internal static class CbsPackages
         string? kb=Attr(p,"identifier");
         if (kb is not { Length: >=3 } || !kb.StartsWith("KB",StringComparison.OrdinalIgnoreCase) || !kb[2..].All(char.IsAsciiDigit)) kb=null;
         var permanence=Attr(p,"permanence");
+        var custom=p?.Elements(ns+"customInformation").Concat(root.Elements(ns+"customInformation")) ?? [];
         return new(kb,family,root.Name==ns+"assembly" && p!=null && Equal.Equals(constructed,identity),
             permanence != null && !Equal.Equals(permanence,"removable"),
-            Equal.Equals(Attr(p,"visibility"),"hidden") || Equal.Equals(Attr(p,"integrate"),"hidden"));
+            Equal.Equals(Attr(p,"visibility"),"hidden") || Equal.Equals(Attr(p,"integrate"),"hidden"),
+            p?.Attributes().Any(attr=>CbsMetadata.Protection(attr.Name.LocalName,attr.Value))==true ||
+            custom.Any(node=>node.Attributes().Any(attr=>CbsMetadata.Protection(attr.Name.LocalName,attr.Value)) ||
+                node.Descendants().Any(prop=>CbsMetadata.Protection(Attr(prop,"name")??prop.Name.LocalName,Attr(prop,"value")??prop.Value)))) {
+                DeclaredPermanent=permanence==null ? null : !Equal.Equals(permanence,"removable")
+            };
     }
 
-    internal static string Eligibility(int state,int release,bool applicable,string? client,CbsManifest m)
+    private static CbsPackage Inspect(uint session,string name,int state,int release)
     {
-        if (m.Permanent || m.Family=="SSU" || m.Hidden) return "protected_or_component";
-        if (state!=4) return "not_installed_or_pending";
-        if (!m.ParentMatches || m.Kb==null || !applicable || release is not (0 or 3 or 4 or 5 or 6 or 7) ||
-            client?.StartsWith("UpdateAgent",StringComparison.OrdinalIgnoreCase)!=true) return "unconfirmed";
-        return "candidate"; // CBS makes the final servicing decision after explicit selection.
+        ReservedStorage.Check(DismGetPackageInfo(session,name,1,out var pointer));
+        try {
+            var info=Marshal.PtrToStructure<Info>(pointer);
+            static string? Text(nint p)=>Marshal.PtrToStringUni(p);
+            if(info.PropertyCount>8192 || info.PropertyCount>0 && info.Properties==0) throw new InvalidDataException("Invalid DISM property array.");
+            var props=new List<CbsProperty>();
+            for(int i=0;i<info.PropertyCount;i++) {
+                var p=Marshal.PtrToStructure<Property>(info.Properties+checked(i*Marshal.SizeOf<Property>()));
+                if(Text(p.Name) is {} key) props.Add(new(key,Text(p.Value),Text(p.Path)));
+            }
+            var native=new CbsNative(Text(info.Name)??"",info.State,info.Release,info.Applicable!=0,Text(info.Client),Text(info.Product),
+                Text(info.Description),Text(info.Support),Text(info.InstalledName),info.Restart,[..props]);
+            return CbsMetadata.Project(name,state,release,native,CbsMetadata.InspectFiles(name),CbsMetadata.RegistryFacts(name));
+        } finally { DismDelete(pointer); }
     }
 
     internal static CbsPackage[] List(CancellationToken token,string? only=null) => ReservedStorage.WithSession(session => {
@@ -81,19 +115,9 @@ internal static class CbsPackages
                 string state=row.State>=0 && row.State<States.Length ? States[row.State] : "Unknown";
                 if (only==null && row.Release is not (0 or 3 or 4 or 5 or 6 or 7)) continue;
                 try {
-                    ReservedStorage.Check(DismGetPackageInfo(session,name!,1,out var pointer));
-                    try {
-                        var info=Marshal.PtrToStructure<Info>(pointer);
-                        if (!Equal.Equals(name,Marshal.PtrToStringUni(info.Name)) || info.State!=row.State || info.Release!=row.Release)
-                            throw new InvalidDataException("CBS changed during enumeration.");
-                        using var file=File.OpenRead(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows),"servicing","Packages",name+".mum"));
-                        var metadata=Manifest(name!,file);
-                        string? client=Marshal.PtrToStringUni(info.Client);
-                        rows.Add(new(name!,state,row.Release,metadata.Kb,metadata.Family,client,info.Applicable!=0,info.Restart,
-                            Eligibility(row.State,row.Release,info.Applicable!=0,client,metadata)));
-                    } finally { DismDelete(pointer); }
+                    rows.Add(Inspect(session,name!,row.State,row.Release));
                 } catch (Exception e) when (e is IOException or UnauthorizedAccessException or COMException or XmlException or InvalidDataException) {
-                    rows.Add(new(name!,state,row.Release,null,"Unknown",null,null,null,"unconfirmed",e.Message));
+                    rows.Add(new(name!,state,row.Release,null,CbsMetadata.Family(name!),null,null,null,"unconfirmed",e.Message));
                 }
             }
             return rows.ToArray();
@@ -111,6 +135,9 @@ internal static class CbsPackages
         };
     }
 
+    internal static bool SameCandidate(CbsPackage before,CbsPackage current)=>before.Eligibility=="candidate" && current.Eligibility=="candidate" &&
+        Equal.Equals(before.Identity,current.Identity) && Equal.Equals(before.Kb,current.Kb) && before.ReleaseType==current.ReleaseType &&
+        Equal.Equals(before.InstallClient,current.InstallClient) && before.Format==current.Format;
     internal static bool Restart(int hr) => hr is 3010 or unchecked((int)0x80070BC2);
     internal static Reply Execute(Request r,IProgress<UpdateProgress>? progress,CancellationToken token)
     {
@@ -125,13 +152,8 @@ internal static class CbsPackages
         int hr=ReservedStorage.WithSession(session => {
             // A new provider observation under the mutation lease precedes the single remove call.
             token.ThrowIfCancellationRequested();
-            ReservedStorage.Check(DismGetPackageInfo(session,name,1,out var pointer));
-            try {
-                var current=Marshal.PtrToStructure<Info>(pointer);
-                if (current.State!=4 || current.Applicable==0 || !Equal.Equals(Marshal.PtrToStringUni(current.Name),name) ||
-                    current.Release!=before.ReleaseType || !Equal.Equals(Marshal.PtrToStringUni(current.Client),before.InstallClient))
-                    throw new InvalidOperationException("CBS state changed after planning.");
-            } finally { DismDelete(pointer); }
+            var current=Inspect(session,name,4,before.ReleaseType);
+            if (!SameCandidate(before,current)) throw new InvalidOperationException("CBS evidence changed after planning: "+current.Eligibility+" "+current.Problem);
             using var cancel=new EventWaitHandle(false,EventResetMode.ManualReset);
             using var registration=token.Register(()=>cancel.Set());
             ProgressCallback callback=(done,total,_) => {

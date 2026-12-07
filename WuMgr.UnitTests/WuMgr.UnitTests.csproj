@@ -9,6 +9,7 @@
     <Compile Include="../WuMgr.Cli/Arguments.cs" Link="CliArguments.cs" />
     <ProjectReference Include="../WuMgr.Core/WuMgr.Core.csproj" />
     <None Update="fixtures/stage06-owner/*.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="fixtures/cbs/*" CopyToOutputDirectory="PreserveNewest" />
     <None Update="fixtures/catalog/*" CopyToOutputDirectory="PreserveNewest" />
     <None Update="fixtures/gaming-services-r1*.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
