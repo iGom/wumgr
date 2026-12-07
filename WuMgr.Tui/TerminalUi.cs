@@ -75,7 +75,7 @@ internal sealed partial class ManagerScreen : IDisposable
         FullRowSelect = true
     };
     private readonly Label heading = new(), status = new(), searchLabel = new(), badge = new();
-    private readonly View keys = new();
+    private readonly Button checkApplications = new() { Title="Check for updates", ShadowStyle=ShadowStyles.None, Y=2, Height=1, Width=23 };
     private readonly ProgressBar total = new(), item = new();
     private readonly Dictionary<Section, IReadOnlyList<ViewRow>> pages = [];
     private readonly OfferSelection selected = new();
@@ -124,7 +124,7 @@ internal sealed partial class ManagerScreen : IDisposable
         this.backend = backend;
         historyActivation = openJobs;
         grouped = backend.Workspace.Get("group") == "1";
-        foreach (View view in new View[] { navigation, filter, table, heading, status, keys, searchLabel, badge, total, item })
+        foreach (View view in new View[] { navigation, filter, table, heading, status, checkApplications, searchLabel, badge, total, item })
             view.SetScheme(window.GetScheme());
         navigation.Title = "Sections";
         navigation.X = 0;
@@ -187,6 +187,14 @@ internal sealed partial class ManagerScreen : IDisposable
             var cell = table.ScreenToCell(pos,out int? header);
             var row = cell is {} hit && hit.Y >= 0 && hit.Y < lines.Count ? lines[hit.Y].Record : null;
             bool shift = flags.HasFlag(MouseFlags.Shift), ctrl = flags.HasFlag(MouseFlags.Ctrl);
+            if (flags.HasFlag(MouseFlags.RightButtonClicked) && row!=null && cell is {} contextCell)
+            {
+                table.SetSelection(1,contextCell.Y,false);
+                table.SetFocus();
+                mouse.Handled=true;
+                RowActions(row);
+                return;
+            }
             if (flags.HasFlag(MouseFlags.LeftButtonPressed) && !flags.HasFlag(MouseFlags.PositionReport))
             {
                 rangeGesture.Press(row?.Id,shift,ctrl);
@@ -207,8 +215,10 @@ internal sealed partial class ManagerScreen : IDisposable
             {
                 table.SetSelection(1,detailCell.Y,false);
                 table.SetFocus();
-                OnKey(null,Key.Enter);
                 mouse.Handled=true;
+                if (section==Section.Policies) EditPolicy(row);
+                else if (section==Section.Settings) EditSetting(row);
+                else RowDetails(row);
                 return;
             }
             if (!flags.HasFlag(MouseFlags.LeftButtonClicked)) return;
@@ -255,12 +265,9 @@ internal sealed partial class ManagerScreen : IDisposable
         badge.X = 0;
         badge.Y = Pos.AnchorEnd(2);
         badge.Width = Dim.Fill();
-        keys.X = 0;
-        keys.Y = Pos.AnchorEnd(1);
-        keys.Width = Dim.Fill();
-        keys.Height = 1;
+        checkApplications.Accepting+=(_,e)=>{ e.Handled=true; CheckApplications(); };
+        window.Add(navigation, heading, searchLabel, filter, checkApplications, table, status, total, item, badge);
         BuildCommands();
-        window.Add(navigation, heading, searchLabel, filter, table, status, total, item, badge, keys);
         window.ViewportChanged += (_, _) => Resize();
         app.Keyboard.KeyDown += OnKey;
         Resize();
@@ -298,7 +305,7 @@ internal sealed partial class ManagerScreen : IDisposable
         medium = window.Viewport.Width < 116;
         navigation.Visible = !narrow;
         int left = narrow ? 0 : 20;
-        heading.X = searchLabel.X = table.X = left;
+        heading.X = searchLabel.X = checkApplications.X = table.X = left;
         filter.X = left + 7;
         SizeCommands();
         Render();
@@ -364,13 +371,18 @@ internal sealed partial class ManagerScreen : IDisposable
         }, operation: refresh);
     }
 
+    private void CheckApplications()=>SetAppPage(new(ActionId.AppUpdates,Section.Applications));
+
     private void Render()
     {
+        checkApplications.Visible=section==Section.Applications;
+        table.Y=checkApplications.Visible ? 3 : 2;
         var rows = pages.GetValueOrDefault(section) ?? [];
         visible = InventoryView.Arrange(rows,filter.Text ?? "",sort,descending);
         var group = groupFields.TryGetValue(section,out var field) ? field : grouped ? TableLayout.Groups(section).FirstOrDefault() : null;
         lines = TableLayout.Lines(visible,group);
-        var keysForView = TableLayout.Columns(section);
+        string[] keysForView=section==Section.Applications && appPage.Action==ActionId.AppUpdates ?
+            ["title","native state","confidence","current","available","state","role","source","context"] : TableLayout.Columns(section);
         columns = keysForView.Take(narrow ? 3 : medium ? 6 : keysForView.Length).ToArray();
         updatingTable = true;
         table.Table = new Grid(lines,ActiveSelection,columns,sort,descending);
@@ -380,12 +392,16 @@ internal sealed partial class ManagerScreen : IDisposable
         if (index < 0) index = lines.ToList().FindIndex(line => line.Record != null);
         if (index >= 0) table.SetSelection(1,index,false);
         updatingTable = false;
-        heading.Text = $"{SectionName(section, Sections.First(s => s.Id == section).Name)}   {visible.Count}/{rows.Count}   {sort} {(descending ? "↓" : "↑")}  {group}";
+        string headingName=section==Section.Applications ? appPage.Action switch {
+            ActionId.List=>"Registered applications", ActionId.PackageStates=>"Package states",
+            ActionId.AppUpdates=>"Application update observations",_=>"DCAT offers"
+        } : SectionName(section, Sections.First(s => s.Id == section).Name);
+        heading.Text = $"{headingName}   {visible.Count}/{rows.Count}   {sort} {(descending ? "↓" : "↑")}  {group}";
         if (work == null)
             status.Text = lastMessage.Length == 0 ? "Ready" : Safe(lastMessage);
         string provider = section == Section.Applications ? (appPage.Action is ActionId.List or ActionId.PackageStates ? "PackageManager" : "DCAT · " + (appPage.Audience ?? SearchAudience.CurrentUserOnly))
             : source.Length == 0 ? backend.Workspace.Get("source") : source;
-        badge.Text = $"{ActiveSelection.Count} selected   Source: {provider}   Space selects · Enter shows details";
+        badge.Text = $"{ActiveSelection.Count} selected   Source: {provider}   Space selects · Right-click actions · Enter technical details";
     }
 
     private void SelectMouseRange(ViewRow row,int index,bool additive)
@@ -675,7 +691,7 @@ internal sealed partial class ManagerScreen : IDisposable
         return d.Result == 1 ? input.Text : null;
     }
 
-    private bool Document(string title, string text, bool confirmation)
+    private int ReadDocument(string title, string text, params string[] buttons)
     {
         using var d = new Dialog
         {
@@ -683,22 +699,7 @@ internal sealed partial class ManagerScreen : IDisposable
             Width = Dim.Percent(94),
             Height = Dim.Percent(88)
         };
-        d.Buttons = confirmation ? [new Button
-        {
-            Title = "Cancel",
-            IsDefault = true
-        }, new Button
-        {
-            Title = "Apply"
-        }
-
-        ] : [new Button
-        {
-            Title = "Close",
-            IsDefault = true
-        }
-
-        ];
+        d.Buttons = buttons.Select((label,index)=>new Button { Title=label,IsDefault=index==0 }).ToArray();
         // Keep read-only, keyboard-scrollable details inside the existing Terminal.Gui dependency.
 #pragma warning disable CS0618
         var body = new TextView
@@ -713,11 +714,11 @@ internal sealed partial class ManagerScreen : IDisposable
         d.Add(body);
         body.SetFocus();
         app.Run(d);
-        return confirmation && d.Result == 1;
+        return d.Result ?? -1;
     }
 
-    private void Note(string title, string text) => Document(title, text, false);
-    private bool Confirm(string title, string text) => Document(title, text, true);
+    private void Note(string title, string text) => ReadDocument(title,text,"Close");
+    private bool Confirm(string title, string text) => ReadDocument(title,text,"Cancel","Apply")==1;
     private void Run(Request req, Action<Reply> done, bool operation = true)
     {
         if (work != null)
@@ -805,14 +806,15 @@ internal sealed partial class ManagerScreen : IDisposable
 
         if (ManagementSession.IsChange(r))
         {
-            string names = string.Join('\n', r.Ids.Select(id => ActiveSelection.Title(id)));
+            string names = string.Join('\n', r.Ids.Select(id => r.SelectedTitles?.GetValueOrDefault(id) ?? ActiveSelection.Title(id)));
             if (!Confirm("Confirm " + r.Action, names + "\n" + JsonSerializer.Serialize(plan.Data, OutputFormat.Pretty)))
                 return;
         }
 
         Run(r with { Confirmed = true }, reply =>
         {
-            Note(r.Action.ToString(), JsonSerializer.Serialize(reply, OutputFormat.Pretty));
+            if (r.Action==ActionId.CbsRemove) ServicingReceipt(reply);
+            else Note(r.Action.ToString(), JsonSerializer.Serialize(reply, OutputFormat.Pretty));
             if (reply.ExitCode is 0 or 5)
             {
                 pages.Clear();
@@ -859,14 +861,7 @@ internal sealed partial class ManagerScreen : IDisposable
         }
 
         if (section is Section.Installed or Section.Updates)
-            Add("CBS servicing packages / removal",()=>Run(new(ActionId.CbsList),reply=>{
-                if (reply.Data is not CbsPackage[] packages) { Note("CBS",reply.Message); return; }
-                int choice=Choose("Installed system updates",packages.Select(p=>$"{p.Kb}  {p.Identity}  {p.State}  {p.Eligibility}").ToArray());
-                if (choice<0) return;
-                var selectedPackage=packages[choice];
-                if (selectedPackage.Eligibility!="candidate") Note("CBS details",JsonSerializer.Serialize(selectedPackage,OutputFormat.Pretty));
-                else Apply(new(ActionId.CbsRemove,Section.Installed) { Name=selectedPackage.Identity });
-            }));
+            Add("CBS servicing packages / removal",()=>CbsBrowser());
         if (HasRows)
         {
             foreach (var op in new[]
@@ -922,12 +917,6 @@ internal sealed partial class ManagerScreen : IDisposable
             Add("Selected application records", () => Note("Selection",
                 string.Join(Environment.NewLine, ActiveSelection.Ids.Select(id => ActiveSelection.Title(id) + "  " + id))));
         }
-        if (HasRows || section == Section.Applications)
-        {
-            Add("Export original package · Stage 08", () => Apply(new(ActionId.Export, section)));
-            Add("Renew package URL · Stage 08", () => Apply(new(ActionId.Renew, section)));
-        }
-
         Add("Executing token and initiating SID", () => Note("Session context", JsonSerializer.Serialize(backend.Context, OutputFormat.Pretty)));
         if (section == Section.Policies)
         {

@@ -3,6 +3,7 @@
     <OutputType>Exe</OutputType>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../WuMgr.Tui/RowCommands.cs" Link="RowCommands.cs" />
     <Compile Include="../WuMgr.Tui/OwnerSortKeySequence.cs" Link="OwnerSortKeySequence.cs" />
     <Compile Include="../WuMgr.Tui/TerminalInputHost.cs" Link="TerminalInputHost.cs" />
     <Compile Include="../WuMgr.Tui/TableRangeGesture.cs" Link="TableRangeGesture.cs" />

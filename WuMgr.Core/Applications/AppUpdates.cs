@@ -16,6 +16,8 @@ public sealed record AppUpdateDetails(string ProductId,string Market,string Loca
     public Fe3QueryEvidence[] Fe3Queries { get; init; } = [];
     public string NativeState { get; init; } = "Unknown";
     public string? InstallOfferId { get; init; }
+    public bool? InstallRootCached { get; init; }
+    public PackageIdentityInfo[] Registrations { get; init; } = [];
 
     public string? TargetFor(ActionId action,string contentId)
     {
@@ -236,7 +238,7 @@ internal static class AppUpdates
         var details=new AppUpdateDetails(product,region.Market,region.Locale,display?.Data.Publication,graph.ObservedAt,display?.ObservedAt,
             observations.Count==0 ? null : observations.Min(o=>o.Response.ObservedAt),confirmed && choice.File.Format.EndsWith("Bundle",StringComparison.OrdinalIgnoreCase) ? choice.File.Identity.Version : null,
             latest,display?.Data.Notes,display?.Data.Publisher,confidence,null,roots.Select(n=>n.Id).ToArray(),graph.Edges.Where(e=>reached.Contains(e.Parent)).ToArray(),[..leaves]) {
-                NativeState=nativeState,Fe3Queries=observations.Select(o=>o.Evidence).OfType<Fe3QueryEvidence>().ToArray(),
+                NativeState=nativeState,Registrations=current,InstallRootCached=installRoots.Length==1 ? installRoots[0].Metadata.Downloaded : null,Fe3Queries=observations.Select(o=>o.Evidence).OfType<Fe3QueryEvidence>().ToArray(),
                 Categories=mapped.Select(f=>f.Category).Concat(observations.Select(o=>o.Category)).Distinct().Order().ToArray(),
                 InstallOfferId=installRoots.Length==1 && choice.Leaf.Metadata.Installed==false ? Key(installRoots[0].Id) : null
             };

@@ -14,21 +14,24 @@ internal sealed partial class ManagerScreen
     {
         void Add(string title,Action action)
         {
-            var button=new Button { Title=title, Y=0, Height=1, Width=title.Length+4 };
+            var button=new Button { Title=title, Y=Pos.AnchorEnd(1), Height=1, Width=title.Length+4, ShadowStyle=ShadowStyles.None };
             button.SetScheme(window.GetScheme());
             button.Accepting+=(_,e)=> { e.Handled=true; action(); };
-            keys.Add(button);
+            window.Add(button);
             commands.Add((button,title.Length+4));
         }
         Add("Menu",CommandMenu);
         Add("F6 Actions",Actions);
         Add("F5 Refresh",()=>Load(true));
-        Add("Details",()=>TableCommand(Key.Enter));
+        Add("Details",()=>{ if (Current is {} target) RowDetails(target); });
         Add("F2 Sections",()=>OnKey(null,Key.F2));
-        Add("Sort",ChooseSortColumn);
-        Add("Result",()=>OnKey(null,Key.F8));
+        Add("F3 Sort",()=>SetSort(sort));
+        Add("F8 Result",()=>OnKey(null,Key.F8));
         Add("F9 Cancel",()=>OnKey(null,Key.F9));
-        Add("Quit",Quit);
+        Add("F10 Quit",Quit);
+        Add("F4 Source",()=>OnKey(null,Key.F4));
+        Add("F7 Copy",CopyTable);
+        Add("F1 Help",()=>OnKey(null,Key.F1));
     }
     private void SizeCommands()
     {
@@ -45,7 +48,7 @@ internal sealed partial class ManagerScreen
         var entries=new List<(string Caption,Action Run)> {
             ("Sections",()=>OnKey(null,Key.F2)),("Operations",Actions),("Search / filter",()=>filter.SetFocus()),
             ("Choose sort column",ChooseSortColumn),("Reverse sort",()=>SetSort(sort)),("Group rows",()=>OnKey(null,Key.G.WithCtrl)),
-            ("Refresh",()=>Load(true)),("Details",()=>TableCommand(Key.Enter)),("Select all visible",()=>TableCommand(Key.A.WithCtrl)),
+            ("Refresh",()=>Load(true)),("Details",()=>{ if (Current is {} row) RowDetails(row); }),("Select all visible",()=>TableCommand(Key.A.WithCtrl)),
             ("Clear selection",()=>TableCommand(Key.D.WithCtrl)),("Copy",CopyTable),("Source / catalog query",()=>OnKey(null,Key.F4)),
             ("Last result / log",()=>OnKey(null,Key.F8)),("Cancel operation",()=>OnKey(null,Key.F9)),("Keyboard help",()=>OnKey(null,Key.F1)),("Quit",Quit)
         };
@@ -93,7 +96,9 @@ internal sealed partial class ManagerScreen
         if (row.Id=="pfn") { FamilyPolicy(null);return; }
         var editor=row.PolicyEditor;
         if (editor==null) return;
-        int i=Choose(row.Title+" · "+row.State,editor.Choices,Array.IndexOf(editor.Choices,editor.Current));
+        var choices=editor.Choices.Select(choice=>ChoiceLabel(row.Id,choice)+(choice==editor.Current ? " (applied)" : "")).ToArray();
+        int i=Choose(row.Title+" · applied: "+(editor.Current is {} current ? ChoiceLabel(row.Id,current) : "unknown"),choices,
+            Math.Max(0,Array.IndexOf(editor.Choices,editor.Current)));
         if (i<0) return;
         string? value=editor.Choices[i];
         if (row.Id=="au" && value=="scheduled") {

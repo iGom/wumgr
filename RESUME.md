@@ -61,6 +61,8 @@ Otwarte FAIL: 10-network i 10-notice. PENDING_MANUAL_VALIDATION: 10-uninstall (W
 
 ### Checkpointy poprawek r7/r3
 
+- FIX UI-01–08: pasek poleceń bez cienia, bezpośredni skan aplikacji, menu jednego wiersza, szczegóły i edycja, odczyt trybu AU przy istniejącym harmonogramie, osobne pola WUA i pewności identyfikacji, przyczyna kwalifikacji CBS oraz informacje o restarcie. Dodano regresje przenośne. Renderowanie, kliknięcia i rzeczywiste operacje pozostają PENDING_MANUAL_VALIDATION.
+
 - FIX-19 · CLI apps download --install-root i osobna akcja TUI pozwalają przygotować cache dokładnego korzenia natywnym WUA bez zewnętrznej sesji COM. Wymagane są bieżący graf, tożsamość, SID, scope i typ instalacyjny. Pobranie liścia i jawna instalacja mają odrębne plany. Dodano test kontraktu i przewidziano osobny pomiar właściciela.
 
 - FIX-20 · zachowano pola natywne DISM przy braku MUM. Dokładny kontener MumX i widoczna rejestracja o tej samej tożsamości mogą kwalifikować nadrzędny LCU do decyzji CBS. Właściwość ExpressType=Baseline z rzeczywistego pakietu kontrolnego blokuje zmianę. Przed wywołaniem DISM ponawiana jest pełna kwalifikacja. Dodano regresje z trzech rekordów RollupFix i receipt .NET. W10UI przypięto jako referencję bez kopiowania batch. Z oryginalnych bajtów odtworzono poprawny SHA-256 receipt .NET. Odbiór produktu LCU/CbsAfter nadal wymaga oryginalnego receipt po restarcie.

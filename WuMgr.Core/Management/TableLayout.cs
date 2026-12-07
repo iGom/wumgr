@@ -26,6 +26,7 @@ public static class TableLayout
     };
     public static string? Value(ViewRow r,string field) => field switch
     {
+        "native state"=>r.AppUpdate?.NativeState, "confidence"=>r.AppUpdate?.Confidence,
         "title" => r.Title, "state" => r.State, "kind" => r.Kind, "role" => r.Role, "kb" => r.KB,
         "current" => r.CurrentVersion, "available" => r.AvailableVersion, "rule" => r.Rule,
         "source" => r.Source?.ToLowerInvariant() switch

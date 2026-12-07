@@ -236,7 +236,7 @@ public sealed record ViewRow(string Id, string Title, string State, string? Kind
 
 public static class InventoryView
 {
-    public static readonly string[] SortKeys = ["title", "date", "size", "kb", "state", "kind", "source", "current", "available", "category", "operation", "client", "hresult", "unmapped", "rule", "family", "context", "role", "classification", "manufacturer", "device class"];
+    public static readonly string[] SortKeys = ["title", "date", "size", "kb", "state", "kind", "source", "current", "available", "category", "native state", "confidence", "operation", "client", "hresult", "unmapped", "rule", "family", "context", "role", "classification", "manufacturer", "device class"];
     public static IReadOnlyList<ViewRow> Rows(Inventory inventory, Section section)
     {
         IEnumerable<MsUpdate> offers = section switch

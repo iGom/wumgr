@@ -72,7 +72,7 @@ internal sealed partial class ManagerScreen
             }
             ids=[..titles.Keys];
         } else {
-            foreach(var id in ids) titles[id]=selection.Contains(id) ? selection.Title(id) : Current?.Title ?? id;
+            foreach(var id in ids) titles[id]=only?.Title ?? (selection.Contains(id) ? selection.Title(id) : Current?.Title ?? id);
         }
         if (ids.Length==0) { Note("Applications","Select an application offer first."); return; }
         var options = new PayloadOptions { Force=force,InstallRoot=installRoot };
@@ -88,8 +88,10 @@ internal sealed partial class ManagerScreen
             if (mode < 0) return;
             options = options with { ShowUrls = mode == 1 };
         }
-        bool eula = action is ActionId.Download or ActionId.Renew or ActionId.Install &&
-            Choose("Required WUA licence terms", ["Do not accept new terms", "Accept terms for these revisions"]) == 1;
+        int license=action is ActionId.Download or ActionId.Renew or ActionId.Install ?
+            Choose("Required WUA licence terms", ["Continue without accepting new terms", "Accept terms for these revisions"]) : 0;
+        if (license<0) return;
+        bool eula=license==1;
         Apply(new(action,Section.Applications) { Ids = ids, SelectedTitles = titles, Payload = options, AcceptEula = eula });
     }
 
