@@ -24,6 +24,7 @@ internal static class Program
         if (args.Length != 0) return 2;
         var tests = new (string Name, Func<Task> Run)[] {
             ("Context menu targets only applicable row operations and typed AU reads ignore residual schedules", InteractionTests.Run),
+            ("Owner CU01/CU04 exact Full/Stub variants and FE3 publication fallback", BundleVariantTests.Run),
             ("Owner input diagnostic retains only allowlisted complete function-key sequences", OwnerKeySequences),
             ("WUA 45-offer projection isolates native getters and missing identity and preserves nullable state", ProjectionTests.Run),
             ("Owner CU-02A raw XML separates successful HTTP from exact Terminal and Runtime2 files", CatalogRetest.Run),

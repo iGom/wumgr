@@ -132,10 +132,10 @@ internal static class CatalogMetadata
                 var blobs=applicability.TryGetValue(key,out var candidates) ?
                     candidates.Where(c=>ApplicationCatalog.Equal(c.Moniker,package.FullName)).Select(c=>c.Blob).Distinct().ToArray() : [];
                 bool contradictory=candidates!=null && candidates.Any(c=>!ApplicationCatalog.Equal(c.Moniker,package.FullName));
+                bool conflict=contradictory || blobs.Skip(1).Any(b=>!BundleApplicability.Equivalent(blobs[0],b,package));
                 files.Add(new(bucket.Single(),key,package,long.TryParse((string?)file.Attribute("Size"),NumberStyles.None,CultureInfo.InvariantCulture,out var size) ? size : null,
                     Hash(sha?.Value),Flag("ExtendedProperties","IsAppxFramework"),Flag("AppxPackageInstallData","MainPackage")) {
-                    ApplicabilityBlob=blobs.Length==1 && !contradictory ? blobs[0] : null,
-                    ApplicabilityConflict=blobs.Length>1 || contradictory
+                    ApplicabilityBlob=conflict ? null : blobs.FirstOrDefault(), ApplicabilityConflict=conflict
                 });
             }
         }

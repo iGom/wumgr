@@ -1,0 +1,461 @@
+[
+  {
+    "product": "9NTXGKQ8P7N0",
+    "payload": "MicrosoftWindows.CrossDevice_1.26102.73.0_neutral_~_cw5n1h2txyewy",
+    "blob": {
+      "blob.version": 1688867040526336,
+      "content.bundledPackages": [
+        "MicrosoftWindows.CrossDevice_1.26102.73.0_x64__cw5n1h2txyewy",
+        "MicrosoftWindows.CrossDevice_1.26102.73.0_arm64__cw5n1h2txyewy",
+        "MicrosoftWindows.CrossDevice_0.26102.73.0_x64__cw5n1h2txyewy",
+        "MicrosoftWindows.CrossDevice_0.26102.73.0_arm64__cw5n1h2txyewy"
+      ],
+      "content.isMain": false,
+      "content.packageId": "MicrosoftWindows.CrossDevice_1.26102.73.0_neutral_~_cw5n1h2txyewy",
+      "content.productId": "4ee94ad6-ea0b-4f78-848e-983515063436",
+      "content.targetPlatforms": [
+        {
+          "platform.maxVersionTested": 2814751477596160,
+          "platform.minVersion": 2814751250251776,
+          "platform.target": 3
+        }
+      ],
+      "content.type": 7,
+      "pkgs": [
+        {
+          "pfun": "MicrosoftWindows.CrossDevice_1.26102.73.0_x64__cw5n1h2txyewy",
+          "tdfs": [
+            {
+              "name": "Windows.Desktop",
+              "vmax": 2814751477596160,
+              "vmin": 2814751250251776
+            }
+          ]
+        },
+        {
+          "pfun": "MicrosoftWindows.CrossDevice_1.26102.73.0_arm64__cw5n1h2txyewy",
+          "tdfs": [
+            {
+              "name": "Windows.Desktop",
+              "vmax": 2814751477596160,
+              "vmin": 2814751250251776
+            }
+          ]
+        },
+        {
+          "pfun": "MicrosoftWindows.CrossDevice_0.26102.73.0_x64__cw5n1h2txyewy",
+          "stub": true,
+          "tdfs": [
+            {
+              "name": "Windows.Desktop",
+              "vmax": 2814751249596416,
+              "vmin": 2814751015239680
+            }
+          ]
+        },
+        {
+          "pfun": "MicrosoftWindows.CrossDevice_0.26102.73.0_arm64__cw5n1h2txyewy",
+          "stub": true,
+          "tdfs": [
+            {
+              "name": "Windows.Desktop",
+              "vmax": 2814751249596416,
+              "vmin": 2814751015239680
+            }
+          ]
+        }
+      ],
+      "policy": {
+        "category.first": "app",
+        "category.second": "Productivity",
+        "optOut.backupRestore": true,
+        "optOut.removeableMedia": true
+      },
+      "policy2": {
+        "ageRating": 1,
+        "optOut.DVR": true,
+        "thirdPartyAppRatings": [
+          {
+            "level": 7,
+            "systemId": 3
+          },
+          {
+            "level": 12,
+            "systemId": 5
+          },
+          {
+            "level": 48,
+            "systemId": 12
+          },
+          {
+            "level": 27,
+            "systemId": 9
+          },
+          {
+            "level": 76,
+            "systemId": 16
+          },
+          {
+            "level": 68,
+            "systemId": 15
+          },
+          {
+            "level": 54,
+            "systemId": 13
+          }
+        ]
+      }
+    },
+    "expected": "0.26102.73.0"
+  },
+  {
+    "product": "9NMPJ99VJBWV",
+    "payload": "Microsoft.YourPhone_1.26102.184.0_neutral_~_8wekyb3d8bbwe",
+    "blob": {
+      "blob.version": 1688867040526336,
+      "content.bundledPackages": [
+        "Microsoft.YourPhone_1.26102.184.0_x64__8wekyb3d8bbwe",
+        "Microsoft.YourPhone_1.26102.184.0_arm64__8wekyb3d8bbwe",
+        "Microsoft.YourPhone_0.26102.184.0_x64__8wekyb3d8bbwe",
+        "Microsoft.YourPhone_0.26102.184.0_arm64__8wekyb3d8bbwe"
+      ],
+      "content.isMain": false,
+      "content.packageId": "Microsoft.YourPhone_1.26102.184.0_neutral_~_8wekyb3d8bbwe",
+      "content.productId": "d0932c73-e730-4680-bc44-a5908fecbf8b",
+      "content.targetPlatforms": [
+        {
+          "platform.maxVersionTested": 2814751477596160,
+          "platform.minVersion": 2814751250251776,
+          "platform.target": 3
+        }
+      ],
+      "content.type": 7,
+      "pkgs": [
+        {
+          "pfun": "Microsoft.YourPhone_1.26102.184.0_x64__8wekyb3d8bbwe",
+          "tdfs": [
+            {
+              "name": "Windows.Desktop",
+              "vmax": 2814751477596160,
+              "vmin": 2814751250251776
+            }
+          ]
+        },
+        {
+          "pfun": "Microsoft.YourPhone_1.26102.184.0_arm64__8wekyb3d8bbwe",
+          "tdfs": [
+            {
+              "name": "Windows.Desktop",
+              "vmax": 2814751477596160,
+              "vmin": 2814751250251776
+            }
+          ]
+        },
+        {
+          "pfun": "Microsoft.YourPhone_0.26102.184.0_x64__8wekyb3d8bbwe",
+          "stub": true,
+          "tdfs": [
+            {
+              "name": "Windows.Desktop",
+              "vmax": 2814751249596416,
+              "vmin": 2814751014977536
+            }
+          ]
+        },
+        {
+          "pfun": "Microsoft.YourPhone_0.26102.184.0_arm64__8wekyb3d8bbwe",
+          "stub": true,
+          "tdfs": [
+            {
+              "name": "Windows.Desktop",
+              "vmax": 2814751249596416,
+              "vmin": 2814751014977536
+            }
+          ]
+        }
+      ],
+      "policy": {
+        "category.first": "app",
+        "category.second": "Productivity",
+        "optOut.backupRestore": true,
+        "optOut.removeableMedia": true
+      },
+      "policy2": {
+        "ageRating": 1,
+        "optOut.DVR": true,
+        "thirdPartyAppRatings": [
+          {
+            "level": 7,
+            "systemId": 3
+          },
+          {
+            "level": 12,
+            "systemId": 5
+          },
+          {
+            "level": 48,
+            "systemId": 12
+          },
+          {
+            "level": 27,
+            "systemId": 9
+          },
+          {
+            "level": 76,
+            "systemId": 16
+          },
+          {
+            "level": 68,
+            "systemId": 15
+          },
+          {
+            "level": 54,
+            "systemId": 13
+          }
+        ]
+      }
+    },
+    "expected": "1.26102.184.0"
+  },
+  {
+    "product": "9NBLGGH4NNS1",
+    "payload": "Microsoft.DesktopAppInstaller_2026.917.151.0_neutral_~_8wekyb3d8bbwe",
+    "blob": {
+      "blob.version": 1688867040526336,
+      "content.bundledPackages": [
+        "Microsoft.DesktopAppInstaller_1.29.380.0_x64__8wekyb3d8bbwe",
+        "Microsoft.DesktopAppInstaller_1.29.379.0_x64__8wekyb3d8bbwe",
+        "Microsoft.DesktopAppInstaller_1.29.380.0_x86__8wekyb3d8bbwe",
+        "Microsoft.DesktopAppInstaller_1.29.379.0_x86__8wekyb3d8bbwe",
+        "Microsoft.DesktopAppInstaller_1.29.380.0_arm64__8wekyb3d8bbwe",
+        "Microsoft.DesktopAppInstaller_1.29.379.0_arm64__8wekyb3d8bbwe"
+      ],
+      "content.isMain": false,
+      "content.packageId": "Microsoft.DesktopAppInstaller_2026.917.151.0_neutral_~_8wekyb3d8bbwe",
+      "content.productId": "199c15cd-11cc-42bc-99de-619509297b5e",
+      "content.targetPlatforms": [
+        {
+          "platform.maxVersionTested": 2814751477596160,
+          "platform.minVersion": 2814750931222528,
+          "platform.target": 0
+        }
+      ],
+      "content.type": 7,
+      "pkgs": [
+        {
+          "pfun": "Microsoft.DesktopAppInstaller_1.29.380.0_x64__8wekyb3d8bbwe",
+          "tdfs": [
+            {
+              "name": "Windows.Universal",
+              "vmax": 2814751477596160,
+              "vmin": 2814750931222528
+            }
+          ]
+        },
+        {
+          "pfun": "Microsoft.DesktopAppInstaller_1.29.379.0_x64__8wekyb3d8bbwe",
+          "stub": true,
+          "tdfs": [
+            {
+              "name": "Windows.Universal",
+              "vmax": 2814751477596160,
+              "vmin": 2814750931222528
+            }
+          ]
+        },
+        {
+          "pfun": "Microsoft.DesktopAppInstaller_1.29.380.0_x86__8wekyb3d8bbwe",
+          "tdfs": [
+            {
+              "name": "Windows.Universal",
+              "vmax": 2814751477596160,
+              "vmin": 2814750931222528
+            }
+          ]
+        },
+        {
+          "pfun": "Microsoft.DesktopAppInstaller_1.29.379.0_x86__8wekyb3d8bbwe",
+          "stub": true,
+          "tdfs": [
+            {
+              "name": "Windows.Universal",
+              "vmax": 2814751477596160,
+              "vmin": 2814750931222528
+            }
+          ]
+        },
+        {
+          "pfun": "Microsoft.DesktopAppInstaller_1.29.380.0_arm64__8wekyb3d8bbwe",
+          "tdfs": [
+            {
+              "name": "Windows.Universal",
+              "vmax": 2814751477596160,
+              "vmin": 2814750931222528
+            }
+          ]
+        },
+        {
+          "pfun": "Microsoft.DesktopAppInstaller_1.29.379.0_arm64__8wekyb3d8bbwe",
+          "stub": true,
+          "tdfs": [
+            {
+              "name": "Windows.Universal",
+              "vmax": 2814751477596160,
+              "vmin": 2814750931222528
+            }
+          ]
+        }
+      ],
+      "policy": {
+        "category.first": "app",
+        "category.second": "Utilities & tools",
+        "optOut.backupRestore": true,
+        "optOut.removeableMedia": false
+      },
+      "policy2": {
+        "ageRating": 0,
+        "optOut.DVR": true,
+        "thirdPartyAppRatings": [
+          {
+            "level": 0,
+            "systemId": 0
+          }
+        ]
+      }
+    },
+    "expected": "1.29.379.0"
+  },
+  {
+    "product": "9N8MHTPHNGVV",
+    "payload": "Microsoft.Windows.DevHome_0.2101.858.0_neutral_~_8wekyb3d8bbwe",
+    "blob": {
+      "blob.version": 1688867040526336,
+      "content.bundledPackages": [
+        "Microsoft.Windows.DevHome_0.2101.858.0_x86__8wekyb3d8bbwe",
+        "Microsoft.Windows.DevHome_0.2101.858.0_x64__8wekyb3d8bbwe",
+        "Microsoft.Windows.DevHome_0.2101.858.0_arm64__8wekyb3d8bbwe",
+        "Microsoft.Windows.DevHome_0.2100.858.0_arm64__8wekyb3d8bbwe",
+        "Microsoft.Windows.DevHome_0.2100.858.0_x64__8wekyb3d8bbwe",
+        "Microsoft.Windows.DevHome_0.2100.858.0_x86__8wekyb3d8bbwe"
+      ],
+      "content.isMain": false,
+      "content.packageId": "Microsoft.Windows.DevHome_0.2101.858.0_neutral_~_8wekyb3d8bbwe",
+      "content.productId": "7814e61a-dba7-4d95-93d3-7c8ef327209d",
+      "content.targetPlatforms": [
+        {
+          "platform.maxVersionTested": 2814751249596416,
+          "platform.minVersion": 2814751014977536,
+          "platform.target": 3
+        }
+      ],
+      "content.type": 7,
+      "pkgs": [
+        {
+          "pfun": "Microsoft.Windows.DevHome_0.2101.858.0_x86__8wekyb3d8bbwe",
+          "tdfs": [
+            {
+              "name": "Windows.Desktop",
+              "vmax": 2814751249596416,
+              "vmin": 2814751014977536
+            }
+          ]
+        },
+        {
+          "pfun": "Microsoft.Windows.DevHome_0.2101.858.0_x64__8wekyb3d8bbwe",
+          "tdfs": [
+            {
+              "name": "Windows.Desktop",
+              "vmax": 2814751249596416,
+              "vmin": 2814751014977536
+            }
+          ]
+        },
+        {
+          "pfun": "Microsoft.Windows.DevHome_0.2101.858.0_arm64__8wekyb3d8bbwe",
+          "tdfs": [
+            {
+              "name": "Windows.Desktop",
+              "vmax": 2814751249596416,
+              "vmin": 2814751014977536
+            }
+          ]
+        },
+        {
+          "pfun": "Microsoft.Windows.DevHome_0.2100.858.0_arm64__8wekyb3d8bbwe",
+          "stub": true,
+          "tdfs": [
+            {
+              "name": "Windows.Desktop",
+              "vmax": 2814751208898560,
+              "vmin": 2814751014977536
+            }
+          ]
+        },
+        {
+          "pfun": "Microsoft.Windows.DevHome_0.2100.858.0_x64__8wekyb3d8bbwe",
+          "stub": true,
+          "tdfs": [
+            {
+              "name": "Windows.Desktop",
+              "vmax": 2814751208898560,
+              "vmin": 2814751014977536
+            }
+          ]
+        },
+        {
+          "pfun": "Microsoft.Windows.DevHome_0.2100.858.0_x86__8wekyb3d8bbwe",
+          "stub": true,
+          "tdfs": [
+            {
+              "name": "Windows.Desktop",
+              "vmax": 2814751208898560,
+              "vmin": 2814751014977536
+            }
+          ]
+        }
+      ],
+      "policy": {
+        "category.first": "app",
+        "category.second": "Developer tools",
+        "category.third": "Utilities",
+        "optOut.backupRestore": false,
+        "optOut.removeableMedia": false
+      },
+      "policy2": {
+        "ageRating": 1,
+        "optOut.DVR": false,
+        "thirdPartyAppRatings": [
+          {
+            "level": 7,
+            "systemId": 3
+          },
+          {
+            "level": 12,
+            "systemId": 5
+          },
+          {
+            "level": 48,
+            "systemId": 12
+          },
+          {
+            "level": 27,
+            "systemId": 9
+          },
+          {
+            "level": 76,
+            "systemId": 16
+          },
+          {
+            "level": 68,
+            "systemId": 15
+          },
+          {
+            "level": 54,
+            "systemId": 13
+          }
+        ]
+      }
+    },
+    "expected": "0.2100.858.0"
+  }
+]

@@ -14,6 +14,9 @@ public sealed record AppUpdateDetails(string ProductId,string Market,string Loca
 {
     public Guid[] Categories { get; init; } = [];
     public Fe3QueryEvidence[] Fe3Queries { get; init; } = [];
+    public string? IdentitySource { get; init; }
+    public string? SelectionReason { get; init; }
+    public PackageIdentityInfo? TargetMain { get; init; }
     public string NativeState { get; init; } = "Unknown";
     public string? InstallOfferId { get; init; }
     public bool? InstallRootCached { get; init; }
@@ -41,6 +44,8 @@ internal static class AppUpdates
         var region=CatalogRegion.Resolve(r.Market,r.Locale);
         bool offline=r.Cached || r.Local;
         string device=r.WithoutCatalog ? "" : deviceProfile ?? CatalogClient.Device(region.Locale);
+        var osAttribute=device.Split(';').FirstOrDefault(a=>a.StartsWith("OSVersion=",StringComparison.OrdinalIgnoreCase));
+        Version.TryParse(osAttribute?.Split('=',2)[1],out var platformVersion);
         var client=new CatalogClient(http ?? CatalogClient.Http,region,device);
         var diagnostics=new ConcurrentQueue<AppIssue>(issues.Concat(local.Issues).Concat(graph.Issues));
         if (local.Sid!=graph.Sid || !ApplicationCatalog.Equal(graph.Plan.Service,ApplicationCatalog.Service) ||
@@ -49,7 +54,7 @@ internal static class AppUpdates
         async Task<MetadataObservation<T>?> Observe<T>(string source,string key,Func<Task<T>> read)
         {
             if (r.WithoutCatalog) return null;
-            var store=new AppSnapshotStore<MetadataObservation<T>>(folder,CacheKey(source+"|"+key+"|"+region.Market+"|"+region.Locale)+".json",local.Sid);
+            var store=new AppSnapshotStore<MetadataObservation<T>>(folder,CacheKey(source+"|applicable-v3|"+key+"|"+region.Market+"|"+region.Locale)+".json",local.Sid);
             Guid? generation=null;
             MetadataObservation<T>? prior=null;
             bool writable=true;
@@ -142,7 +147,7 @@ internal static class AppUpdates
                 (files.Any(f=>ApplicationCatalog.Equal(f.Identity.Family,p.Identity.Family)) ||
                  group.Any(x=>ApplicationCatalog.Equal(x.Id.Name,p.Identity.Name)))).GroupBy(p=>p.Identity.Family,StringComparer.OrdinalIgnoreCase);
             foreach(var app in installed) {
-                var row=Project(graph,roots,app.ToArray(),product,region,display,fe3,DateTimeOffset.UtcNow,local.ObservedAt);
+                var row=Project(graph,roots,app.ToArray(),product,region,display,fe3,DateTimeOffset.UtcNow,local.ObservedAt,platformVersion);
                 if (row!=null) {
                     string policy="unobserved";
                     if (!offline && local.Sid=="S-1-5-18" && row.Family!=null) {
@@ -170,7 +175,7 @@ internal static class AppUpdates
     }
 
     internal static ViewRow? Project(DcatGraph graph,CatalogNode[] roots,RegisteredPackage[] installed,string product,CatalogRegion region,
-        MetadataObservation<DisplayProduct>? display,IReadOnlyList<CategoryObservation> observations,DateTimeOffset now,DateTimeOffset? localObservedAt=null)
+        MetadataObservation<DisplayProduct>? display,IReadOnlyList<CategoryObservation> observations,DateTimeOffset now,DateTimeOffset? localObservedAt=null,Version? platformVersion=null)
     {
         var family=installed[0].Identity.Family;
         var current=installed.Select(x=>x.Identity).Distinct().ToArray();
@@ -188,7 +193,8 @@ internal static class AppUpdates
         var reached=paths.Values.SelectMany(ids=>ids).ToHashSet();
         string Key(RevisionId rev)=>OfferKey.Format(new(ApplicationCatalog.Service,rev.UpdateId,rev.Revision,graph.Sid,graph.Plan.Scope));
         var leaves=new List<MatchedLeaf>();
-        var choices=new List<(PackageIdentityInfo Main,CatalogFile File,CatalogNode Leaf)>();
+        var choices=new List<(PackageIdentityInfo Main,Fe3File File,CatalogNode Leaf,string Source,string Reason)>();
+        var reasons=new SortedSet<string>(StringComparer.Ordinal);
         var qualifyingRoots=new Dictionary<RevisionId,HashSet<RevisionId>>();
         bool conflict=false;
         var rootGuids=roots.Select(n=>n.Id.UpdateId).ToHashSet();
@@ -196,31 +202,61 @@ internal static class AppUpdates
         var mapped=catalogFiles.Where(f=>rootGuids.Contains(f.Root)).ToArray();
         var fe3=observations.SelectMany(o=>o.Response.Data.Select(file=>(o.Category,File:file))).ToLookup(entry=>entry.File.Revision);
         foreach(var node in graph.Nodes.Where(n=>reached.Contains(n.Id) && !edges.Contains(n.Id))) {
-            var exact=fe3[node.Id].Select(entry=>entry.File).Distinct().ToArray();
-            var payload=exact.Length==1 ? exact[0] : null;
+            var matches=fe3[node.Id].ToArray();
+            var files=matches.Select(entry=>entry.File).ToArray();
+            var payload=files.FirstOrDefault(f=>f.ApplicabilityBlob!=null) ?? files.FirstOrDefault();
             var label=DcatIdentity.Read(node.Metadata);
             bool mismatch=payload!=null && (label.Conflict || label.Name!=null && !ApplicationCatalog.Equal(label.Name,payload.Identity.Name) ||
-                label.Family!=null && !ApplicationCatalog.Equal(label.Family,payload.Identity.Family));
-            string evidence=exact.Length>1||mismatch ? "conflict" : payload==null ? "unknown" : "exact WUA/FE3";
+                label.Family!=null && !ApplicationCatalog.Equal(label.Family,payload.Identity.Family) ||
+                files.Any(f=>f.Identity!=payload.Identity || f.Bytes!=payload.Bytes || f.Sha256!=payload.Sha256 || f.Framework!=payload.Framework ||
+                    f.ApplicabilityConflict || f.ApplicabilityBlob is {} blob && !BundleApplicability.Equivalent(blob,payload.ApplicabilityBlob!,payload.Identity)));
+            string evidence=mismatch ? "conflict" : payload==null ? "unknown" : "exact WUA/FE3";
             leaves.Add(new(node.Id,Key(node.Id),mismatch ? null : payload?.Identity,node.Metadata.Installed,node.Metadata.Downloaded,
                 payload?.Bytes,payload?.Sha256,node.Metadata.MaxDownloadSize,evidence,payload?.Framework==true));
-            if (mismatch || exact.Length>1) { conflict=true; continue; }
+            if (mismatch) { conflict=true;reasons.Add("contradictory_exact_revision");continue; }
             if (payload==null || payload.Framework || !ApplicationCatalog.Equal(payload.Identity.Family,family)) continue;
-            foreach(var file in mapped.Where(f=>ApplicationCatalog.Equal(f.Identity.FullName,payload.Identity.FullName))) {
-                var ancestors=roots.Where(root=>root.Id.UpdateId==file.Root && paths[root.Id].Contains(node.Id)).Select(root=>root.Id).ToArray();
-                if (ancestors.Length==0 || !fe3[node.Id].Any(entry=>entry.Category==file.Category)) continue;
-                if (file.Hash==null || file.Bytes==null || payload.Sha256!=file.Hash || payload.Bytes!=file.Bytes) { conflict=true; continue; }
-                IEnumerable<PackageIdentityInfo> members=file.Format.EndsWith("Bundle",StringComparison.OrdinalIgnoreCase) ? file.Members : [file.Identity];
-                foreach(var member in members.Where(m=>ApplicationCatalog.Equal(m.Family,family) && current.Any(c=>RegistrationIndex.SameTarget(c,m)))) {
-                    choices.Add((member,file,node));
+            if (payload.Sha256?.Length!=64 || payload.Bytes is null or <=0) { reasons.Add("payload_digest_or_size_missing");continue; }
+            var exactDisplay=catalogFiles.Where(f=>ApplicationCatalog.Equal(f.Identity.FullName,payload.Identity.FullName)).ToArray();
+            if(exactDisplay.Any(f=>f.Hash!=null && !ApplicationCatalog.Equal(f.Hash,payload.Sha256) || f.Bytes!=null && f.Bytes!=payload.Bytes)) {
+                conflict=true;reasons.Add("exact_digest_or_size_conflict");continue;
+            }
+            var nativeRules=BundleApplicability.Parse(payload.ApplicabilityBlob,payload.Identity);
+            if(payload.ApplicabilityBlob!=null && nativeRules==null) { conflict=true;reasons.Add("invalid_exact_applicability");continue; }
+            void Add(BundleApplicability rules,IEnumerable<RevisionId> sourceRoots,string source) {
+                foreach(var registration in installed) {
+                    var chosen=rules.Select(registration,platformVersion);
+                    reasons.Add(chosen.Reason);conflict|=chosen.Conflict;
+                    if(chosen.Package==null) continue;
+                    choices.Add((chosen.Package,payload,node,source,chosen.Reason));
                     if (!qualifyingRoots.TryGetValue(node.Id,out var origins)) qualifyingRoots[node.Id]=origins=[];
-                    origins.UnionWith(ancestors);
+                    origins.UnionWith(sourceRoots);
                 }
             }
+            if(exactDisplay.Length!=0) {
+                foreach(var file in exactDisplay) {
+                    var ancestors=roots.Where(root=>root.Id.UpdateId==file.Root && paths[root.Id].Contains(node.Id)).Select(root=>root.Id).ToArray();
+                    if (ancestors.Length==0 || !matches.Any(entry=>entry.Category==file.Category)) { reasons.Add("root_or_category_mismatch");continue; }
+                    if (file.Hash==null || file.Bytes==null) { reasons.Add("display_digest_or_size_missing");continue; }
+                    var catalogRules=BundleApplicability.Parse(file.ApplicabilityBlob,file.Identity);
+                    if (file.ApplicabilityBlob!=null && catalogRules==null || nativeRules!=null && catalogRules!=null && !nativeRules.Agrees(catalogRules)) {
+                        conflict=true;reasons.Add("applicability_conflict");continue;
+                    }
+                    var members=file.Format.EndsWith("Bundle",StringComparison.OrdinalIgnoreCase) ? file.Members : [file.Identity];
+                    var rules=nativeRules ?? catalogRules ?? new BundleApplicability(null,null,members.Select(m=>new BundleMember(m,null,[])).ToArray(),[]);
+                    Add(rules,ancestors,"exact_display_and_fe3");
+                }
+            } else if (nativeRules?.PackageId!=null && ApplicationCatalog.Equal(label.Product,product) && label.Name!=null) {
+                bool SameCategory(AppCategory c)=>ApplicationCatalog.Equal(c.Type,"Application") && c.Name.StartsWith(product+"-",StringComparison.OrdinalIgnoreCase) &&
+                    matches.Any(entry=>entry.Category==c.Id);
+                var origins=roots.Where(root=>paths[root.Id].Contains(node.Id) && ApplicationCatalog.Equal(DcatIdentity.Read(root.Metadata).Product,product) &&
+                    (root.Metadata.Categories.Any(SameCategory) || node.Metadata.Categories.Any(SameCategory))).Select(root=>root.Id).ToArray();
+                if(origins.Length!=0) Add(nativeRules,origins,"exact_fe3");
+                else reasons.Add("native_product_category_unconfirmed");
+            } else reasons.Add("exact_bundle_rules_missing");
         }
         var unique=choices.DistinctBy(c=>(c.Main.FullName,c.Leaf.Id,c.File.Identity.FullName)).ToArray();
         bool stale=!FreshAt(graph.ObservedAt,now) || localObservedAt.HasValue && !FreshAt(localObservedAt.Value,now) ||
-            display!=null && !FreshAt(display.ObservedAt,now) || observations.Any(o=>!FreshAt(o.Response.ObservedAt,now));
+            display!=null && (choices.Count==0 || choices.Any(c=>c.Source=="exact_display_and_fe3")) && !FreshAt(display.ObservedAt,now) || observations.Any(o=>!FreshAt(o.Response.ObservedAt,now));
         bool confirmed=!conflict&&!stale&&unique.Length==1 && current.Length==1;
         var choice=confirmed ? unique[0] : default;
         var available=confirmed ? choice.Main.Version : null;
@@ -236,8 +272,10 @@ internal static class AppUpdates
         string confidence=conflict||unique.Length>1||current.Length!=1 ? "conflict" : stale ? "stale" : confirmed ? "confirmed" : "unknown";
         var latest=catalogFiles.Select(f=>Version.Parse(f.Identity.Version)).OrderDescending().FirstOrDefault()?.ToString();
         var details=new AppUpdateDetails(product,region.Market,region.Locale,display?.Data.Publication,graph.ObservedAt,display?.ObservedAt,
-            observations.Count==0 ? null : observations.Min(o=>o.Response.ObservedAt),confirmed && choice.File.Format.EndsWith("Bundle",StringComparison.OrdinalIgnoreCase) ? choice.File.Identity.Version : null,
+            observations.Count==0 ? null : observations.Min(o=>o.Response.ObservedAt),confirmed && choice.File.Identity.ResourceId=="~" ? choice.File.Identity.Version : null,
             latest,display?.Data.Notes,display?.Data.Publisher,confidence,null,roots.Select(n=>n.Id).ToArray(),graph.Edges.Where(e=>reached.Contains(e.Parent)).ToArray(),[..leaves]) {
+                TargetMain=confirmed ? choice.Main : null,IdentitySource=confirmed ? choice.Source : null,
+                SelectionReason=confirmed ? choice.Reason : string.Join(", ",reasons),
                 NativeState=nativeState,Registrations=current,InstallRootCached=installRoots.Length==1 ? installRoots[0].Metadata.Downloaded : null,Fe3Queries=observations.Select(o=>o.Evidence).OfType<Fe3QueryEvidence>().ToArray(),
                 Categories=mapped.Select(f=>f.Category).Concat(observations.Select(o=>o.Category)).Distinct().Order().ToArray(),
                 InstallOfferId=installRoots.Length==1 && choice.Leaf.Metadata.Installed==false ? Key(installRoots[0].Id) : null

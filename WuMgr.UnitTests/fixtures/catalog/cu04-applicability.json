@@ -1,0 +1,285 @@
+[
+  {
+    "product": "9MWPM2CQNLHN",
+    "family": "Microsoft.GamingServices_8wekyb3d8bbwe",
+    "current": "Microsoft.GamingServices_39.119.25001.0_x64__8wekyb3d8bbwe",
+    "root": {
+      "updateId": "b28cb20b-6c3c-4b66-9c33-494770b000dd",
+      "revision": 1
+    },
+    "leaf": {
+      "updateId": "485ca152-fe38-4f5e-831b-8d20215d14e7",
+      "revision": 1
+    },
+    "bundle": "Microsoft.GamingServices_39.119.25001.0_neutral_~_8wekyb3d8bbwe",
+    "sha256": "4ba9b91dbcf98ea207473882fcc9c013ce5ce77ec963a8c39a25d67311e76adf",
+    "bytes": 205431789,
+    "nativeState": "Installed",
+    "categories": [
+      "f2ea4abe-4e1e-48ff-9022-a8a758303181"
+    ],
+    "blob": {
+      "blob.version": 1688867040526336,
+      "content.bundledPackages": [
+        "Microsoft.GamingServices_39.119.25001.0_x64__8wekyb3d8bbwe",
+        "Microsoft.GamingServices_39.119.25001.0_arm64__8wekyb3d8bbwe"
+      ],
+      "content.isMain": false,
+      "content.packageId": "Microsoft.GamingServices_39.119.25001.0_neutral_~_8wekyb3d8bbwe",
+      "content.productId": "f23af004-b622-4cf3-aad7-abc4baf24014",
+      "content.targetPlatforms": [
+        {
+          "platform.maxVersionTested": 2814751477596160,
+          "platform.minVersion": 2814750970478592,
+          "platform.target": 3
+        }
+      ],
+      "content.type": 7,
+      "policy": {
+        "category.first": "app",
+        "category.second": "Utilities & tools",
+        "optOut.backupRestore": true,
+        "optOut.removeableMedia": true
+      },
+      "policy2": {
+        "ageRating": 1,
+        "optOut.DVR": true,
+        "thirdPartyAppRatings": [
+          {
+            "level": 7,
+            "systemId": 3
+          },
+          {
+            "level": 12,
+            "systemId": 5
+          },
+          {
+            "level": 48,
+            "systemId": 12
+          },
+          {
+            "level": 27,
+            "systemId": 9
+          },
+          {
+            "level": 76,
+            "systemId": 16
+          },
+          {
+            "level": 68,
+            "systemId": 15
+          },
+          {
+            "level": 54,
+            "systemId": 13
+          }
+        ]
+      }
+    },
+    "numericId": "337217581"
+  },
+  {
+    "product": "9NMPJ99VJBWV",
+    "family": "Microsoft.YourPhone_8wekyb3d8bbwe",
+    "current": "Microsoft.YourPhone_0.26062.148.0_x64__8wekyb3d8bbwe",
+    "root": {
+      "updateId": "30534610-c9b8-42b2-9208-a3e6706219fd",
+      "revision": 1
+    },
+    "leaf": {
+      "updateId": "c4ca40a0-40e3-421e-b96f-80fc29bf091a",
+      "revision": 1
+    },
+    "bundle": "Microsoft.YourPhone_1.26102.184.0_neutral_~_8wekyb3d8bbwe",
+    "sha256": "c5dc07f8bf07e863d76c8aaf1981b60cb3e3cb4a9e93827ad00537aa306e4716",
+    "bytes": 170051762,
+    "nativeState": "Offered",
+    "categories": [
+      "b99aef9a-1685-4798-b4b1-3d94ee6d7184"
+    ],
+    "blob": {
+      "blob.version": 1688867040526336,
+      "content.bundledPackages": [
+        "Microsoft.YourPhone_1.26102.184.0_x64__8wekyb3d8bbwe",
+        "Microsoft.YourPhone_1.26102.184.0_arm64__8wekyb3d8bbwe",
+        "Microsoft.YourPhone_0.26102.184.0_x64__8wekyb3d8bbwe",
+        "Microsoft.YourPhone_0.26102.184.0_arm64__8wekyb3d8bbwe"
+      ],
+      "content.isMain": false,
+      "content.packageId": "Microsoft.YourPhone_1.26102.184.0_neutral_~_8wekyb3d8bbwe",
+      "content.productId": "d0932c73-e730-4680-bc44-a5908fecbf8b",
+      "content.targetPlatforms": [
+        {
+          "platform.maxVersionTested": 2814751477596160,
+          "platform.minVersion": 2814751250251776,
+          "platform.target": 3
+        }
+      ],
+      "content.type": 7,
+      "pkgs": [
+        {
+          "pfun": "Microsoft.YourPhone_1.26102.184.0_x64__8wekyb3d8bbwe",
+          "tdfs": [
+            {
+              "name": "Windows.Desktop",
+              "vmax": 2814751477596160,
+              "vmin": 2814751250251776
+            }
+          ]
+        },
+        {
+          "pfun": "Microsoft.YourPhone_1.26102.184.0_arm64__8wekyb3d8bbwe",
+          "tdfs": [
+            {
+              "name": "Windows.Desktop",
+              "vmax": 2814751477596160,
+              "vmin": 2814751250251776
+            }
+          ]
+        },
+        {
+          "pfun": "Microsoft.YourPhone_0.26102.184.0_x64__8wekyb3d8bbwe",
+          "stub": true,
+          "tdfs": [
+            {
+              "name": "Windows.Desktop",
+              "vmax": 2814751249596416,
+              "vmin": 2814751014977536
+            }
+          ]
+        },
+        {
+          "pfun": "Microsoft.YourPhone_0.26102.184.0_arm64__8wekyb3d8bbwe",
+          "stub": true,
+          "tdfs": [
+            {
+              "name": "Windows.Desktop",
+              "vmax": 2814751249596416,
+              "vmin": 2814751014977536
+            }
+          ]
+        }
+      ],
+      "policy": {
+        "category.first": "app",
+        "category.second": "Productivity",
+        "optOut.backupRestore": true,
+        "optOut.removeableMedia": true
+      },
+      "policy2": {
+        "ageRating": 1,
+        "optOut.DVR": true,
+        "thirdPartyAppRatings": [
+          {
+            "level": 7,
+            "systemId": 3
+          },
+          {
+            "level": 12,
+            "systemId": 5
+          },
+          {
+            "level": 48,
+            "systemId": 12
+          },
+          {
+            "level": 27,
+            "systemId": 9
+          },
+          {
+            "level": 76,
+            "systemId": 16
+          },
+          {
+            "level": 68,
+            "systemId": 15
+          },
+          {
+            "level": 54,
+            "systemId": 13
+          }
+        ]
+      }
+    },
+    "numericId": "337463898"
+  },
+  {
+    "product": "9MV0B5HZVK9Z",
+    "family": "Microsoft.GamingApp_8wekyb3d8bbwe",
+    "current": "Microsoft.GamingApp_2701.1001.24.0_x64__8wekyb3d8bbwe",
+    "root": {
+      "updateId": "6e345662-9116-4b4c-bb68-5ed0c3b8dc54",
+      "revision": 1
+    },
+    "leaf": {
+      "updateId": "21c51c6b-bccf-4e62-bcca-65aefbf9ba05",
+      "revision": 1
+    },
+    "bundle": "Microsoft.GamingApp_2701.1001.36.0_neutral_~_8wekyb3d8bbwe",
+    "sha256": "6fc0b10668c2c013c8f6e39c388b8f4484546ca67c9d4202757da1d638705f7b",
+    "bytes": 531715034,
+    "nativeState": "Offered",
+    "categories": [
+      "986a47b3-0085-4c0c-b3b3-3b806f969b00"
+    ],
+    "blob": {
+      "blob.version": 1688867040526336,
+      "content.bundledPackages": [
+        "Microsoft.GamingApp_2701.1001.36.0_arm64__8wekyb3d8bbwe",
+        "Microsoft.GamingApp_2701.1001.36.0_x64__8wekyb3d8bbwe"
+      ],
+      "content.isMain": false,
+      "content.packageId": "Microsoft.GamingApp_2701.1001.36.0_neutral_~_8wekyb3d8bbwe",
+      "content.productId": "1c96664e-4937-40ce-855e-70c1b8526d19",
+      "content.targetPlatforms": [
+        {
+          "platform.maxVersionTested": 2814751485853696,
+          "platform.minVersion": 2814750970478592,
+          "platform.target": 3
+        }
+      ],
+      "content.type": 7,
+      "policy": {
+        "category.first": "app",
+        "category.second": "Entertainment",
+        "optOut.backupRestore": false,
+        "optOut.removeableMedia": false
+      },
+      "policy2": {
+        "ageRating": 3,
+        "optOut.DVR": false,
+        "thirdPartyAppRatings": [
+          {
+            "level": 9,
+            "systemId": 3
+          },
+          {
+            "level": 81,
+            "systemId": 5
+          },
+          {
+            "level": 52,
+            "systemId": 12
+          },
+          {
+            "level": 30,
+            "systemId": 9
+          },
+          {
+            "level": 78,
+            "systemId": 16
+          },
+          {
+            "level": 72,
+            "systemId": 15
+          },
+          {
+            "level": 67,
+            "systemId": 13
+          }
+        ]
+      }
+    },
+    "numericId": "337266698"
+  }
+]

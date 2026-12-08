@@ -58,6 +58,7 @@ internal sealed partial class ManagerScreen
         Field("Current",row.CurrentVersion);Field("Available",row.AvailableVersion);Field("Version evidence",row.VersionSource);
         Field("Observed date",row.Date);Field("Size in bytes",row.Size);Field("Identity",row.Id);
         if (row.AppUpdate is {} appUpdate) {
+            Field("Version source",appUpdate.IdentitySource);Field("Selection reason",appUpdate.SelectionReason);Field("Target Main",appUpdate.TargetMain?.FullName);
             Field("Native WUA state",appUpdate.NativeState);Field("Exact metadata confidence",appUpdate.Confidence);
             Field("WUA observed at",appUpdate.WuaObservedAt);Field("Publisher",appUpdate.Publisher);Field("Release notes",appUpdate.ReleaseNotes);
             foreach(var p in appUpdate.Registrations) Field("Registered package",p.FullName);
