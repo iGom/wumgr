@@ -1,5 +1,9 @@
 # WuMgr · zgodność i procedury weryfikacji
 
+## Pomiary e64263f · Enterprise N / NTFS
+
+Xbox TCUI zakończył natywną instalację i odczyt Main. CbsAfter potwierdziło rzeczywiste usunięcie LCU przez WuMgr po restarcie. Snipping Tool ukończył odroczoną rejestrację po wcześniejszym niepowodzeniu operacji WUA. Build po restarcie 26300.9974. Odbiór starszych funkcji na LTSC/ReFS zachowuje dotychczasowy zakres. [Dowody i statusy](validation/stage-10/remediation/owner-e64263f-20261208.md)
+
 ## Zakres odbioru FIX-19 i FIX-20
 
 | Środowisko lub dowód | Potwierdzenie | Otwarta próba |

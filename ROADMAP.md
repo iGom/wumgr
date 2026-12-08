@@ -1,5 +1,9 @@
 # WuMgr · plan migracji
 
+## Stage 10 po odbiorze e64263f
+
+Pozostały FIX-21A/B, FIX-22, UI-01/03/09/10 oraz QA-03/04. Właściciel wykonał wszystkie nieodroczone fazy poprzedniego kitu. Kolejny pakiet obejmuje zmienione ścieżki. CbsAfter i zakończone natywne doświadczenia pozostają w historii odbioru. [Dowody i statusy](validation/stage-10/remediation/owner-e64263f-20261208.md)
+
 ## Stage 10 · retest z 7 grudnia
 
 FIX-19, FIX-20 oraz UI-01–08 i QA-01–02 mają implementację na feature/stage-10. Następny odbiór obejmuje bieżącą niepobraną ofertę aplikacji, osobne przygotowanie korzenia i instalację, kwalifikację dokładnego LCU, odczyt po restarcie oraz interakcję w zmienionych widokach. Scenariusze natywne poprawionego klienta mają status `PENDING_MANUAL_VALIDATION`. Właściciel odebrał 10-stall, 10-network i usunięcie .NET z poprzedniego pakietu. Canary pozostaje odroczone. 10-effect ma OWNER HOLD. [Macierz r5](validation/stage-10/remediation/owner-a04e166-r5.md) · [Nowy retest](build/stage-10/RETEST.md)

@@ -1,5 +1,9 @@
 # WuMgr · punkt wznowienia
 
+## Stan po retestach r2 i r8 · 8 grudnia
+
+FIX-19 odebrany funkcjonalnie, FIX-20 zamknięty. Interaction 7/7 PASS i zgłoszenia szczegółowe pozostają zapisane osobno. Historyczny formalny FAIL QA-03 i PENDING FIX-07 zachowane. Wznowienie od opublikowanego ad35ca0. Docelowe prace to wybór Full/Stub i fallback dokładnego FE3, odczyt odroczonej rejestracji, pasek sekcji, komunikaty oraz walidatory QA-03/04. Canary odroczone, 10-effect OWNER HOLD. [Dowody i statusy](validation/stage-10/remediation/owner-e64263f-20261208.md)
+
 ## FIX-21 · implementacja po CU05 · 8 grudnia 2026
 
 CU01–05 właściciela: potwierdzono Full/Stub, niezależny od aktualnego IsStub wybór preferencji w dwóch próbach stagingu oraz dokładny Main Xbox z FE3 bez zgodnego DisplayCatalog. CU05 native WUA succeeded, root cached, Main bez zmian; install NOT_RUN. Pierwszy przyrost kodu zachowuje ApplicabilityBlob z obu źródeł, wiąże FE3 z numeric ID/moniker i odczytuje IsStub oraz StubPreference oddzielnie. Resolver nadal niezmieniony, następny przyrost: stosowalność i fallback FE3 z regresjami. Kompilacja/testy jednostkowe do potwierdzenia w CI; Windows `PENDING_MANUAL_VALIDATION`. Nie powtarzać CU01–05.
