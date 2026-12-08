@@ -6,9 +6,16 @@ using System.Xml.Linq;
 namespace WuMgr.Core.Applications;
 
 internal sealed record CatalogFile(Guid Root, Guid Category, PackageIdentityInfo Identity,string Format, string? Hash,
-    long? Bytes,string? PackedVersion,PackageIdentityInfo[] Members);
+    long? Bytes,string? PackedVersion,PackageIdentityInfo[] Members)
+{
+    public string? ApplicabilityBlob { get; init; }
+}
 internal sealed record DisplayProduct(string ProductId,string? Title,string? Publisher,string? Notes,string? Publication,CatalogFile[] Files);
-internal sealed record Fe3File(RevisionId Revision,string NumericId,PackageIdentityInfo Identity,long? Bytes,string? Sha256,bool Framework,bool Main);
+internal sealed record Fe3File(RevisionId Revision,string NumericId,PackageIdentityInfo Identity,long? Bytes,string? Sha256,bool Framework,bool Main)
+{
+    public string? ApplicabilityBlob { get; init; }
+    public bool ApplicabilityConflict { get; init; }
+}
 internal sealed record MetadataObservation<T>(string Source,string Market,string Locale,DateTimeOffset ObservedAt,T Data)
 {
     public string? Selector { get; init; }
@@ -56,12 +63,15 @@ internal static class CatalogMetadata
                     !ApplicationCatalog.Equal(pkg.Str("PackageFamilyName"),id.Family) ||
                     !Guid.TryParse(fulfillment.Str("WuBundleId"),out var root) ||
                     !Guid.TryParse(fulfillment.Str("WuCategoryId"),out var category)) continue;
-                var members=Nested(pkg.Field("PlatformDependencyXmlBlob")).Field("content.bundledPackages").Items()
+                var applicability=Nested(pkg.Field("PlatformDependencyXmlBlob"));
+                var members=applicability.Field("content.bundledPackages").Items()
                     .Where(x=>x.ValueKind==JsonValueKind.String).Select(x=>Full(x.GetString())).OfType<PackageIdentityInfo>().ToArray();
                 string? hash=ApplicationCatalog.Equal(pkg.Str("HashAlgorithm"),"SHA256") ? Hash(pkg.Str("Hash")) : null;
                 files.Add(new(root,category,id,pkg.Str("PackageFormat")??"",hash,
                     long.TryParse(pkg.Field("MaxDownloadSizeInBytes").ToString(),NumberStyles.None,CultureInfo.InvariantCulture,out var size) ? size : null,
-                    pkg.Field("Version").ToString(),members));
+                    pkg.Field("Version").ToString(),members) {
+                    ApplicabilityBlob=applicability.ValueKind==JsonValueKind.Object ? applicability.GetRawText() : null
+                });
             }
         }
         // Structural duplicates from trial/full SKUs collapse; disagreements are kept for conflict detection.
@@ -82,6 +92,7 @@ internal static class CatalogMetadata
         var soap=Xml(text);
         if (!Named(soap,"SyncUpdatesResult").Any() || Named(soap,"Fault").Any()) throw new InvalidDataException("Invalid FE3 SyncUpdates result.");
         var ids=new Dictionary<string,HashSet<RevisionId>>();
+        var applicability=new Dictionary<string,List<(string? Moniker,string Blob)>>();
         int newCount=0,extended=0,elements=0,identifiers=0,secured=0;
         foreach(var info in Named(soap,"NewUpdates").SelectMany(n=>Named(n,"UpdateInfo")))
         {
@@ -95,6 +106,11 @@ internal static class CatalogMetadata
                     !int.TryParse((string?)identity.Attribute("RevisionNumber"),NumberStyles.None,CultureInfo.InvariantCulture,out var rev)) continue;
                 if (!ids.TryGetValue(key,out var bucket)) ids[key]=bucket=[];
                 bucket.Add(new(guid,rev));
+                foreach(var metadata in Named(identityFragment,"AppxMetadata"))
+                foreach(var blob in metadata.Elements().Where(e=>e.Name.LocalName=="ApplicabilityBlob")) {
+                    if (!applicability.TryGetValue(key,out var values)) applicability[key]=values=[];
+                    values.Add(((string?)metadata.Attribute("PackageMoniker"),blob.Value.Trim()));
+                }
             }
         }
         var files=new List<Fe3File>();
@@ -113,8 +129,14 @@ internal static class CatalogMetadata
             {
                 if (Full((string?)file.Attribute("InstallerSpecificIdentifier")) is not {} package) continue;
                 var sha=Named(file,"AdditionalDigest").FirstOrDefault(e=>ApplicationCatalog.Equal((string?)e.Attribute("Algorithm"),"SHA256"));
+                var blobs=applicability.TryGetValue(key,out var candidates) ?
+                    candidates.Where(c=>ApplicationCatalog.Equal(c.Moniker,package.FullName)).Select(c=>c.Blob).Distinct().ToArray() : [];
+                bool contradictory=candidates!=null && candidates.Any(c=>!ApplicationCatalog.Equal(c.Moniker,package.FullName));
                 files.Add(new(bucket.Single(),key,package,long.TryParse((string?)file.Attribute("Size"),NumberStyles.None,CultureInfo.InvariantCulture,out var size) ? size : null,
-                    Hash(sha?.Value),Flag("ExtendedProperties","IsAppxFramework"),Flag("AppxPackageInstallData","MainPackage")));
+                    Hash(sha?.Value),Flag("ExtendedProperties","IsAppxFramework"),Flag("AppxPackageInstallData","MainPackage")) {
+                    ApplicabilityBlob=blobs.Length==1 && !contradictory ? blobs[0] : null,
+                    ApplicabilityConflict=blobs.Length>1 || contradictory
+                });
             }
         }
         return new(files.Distinct().ToArray(),newCount,extended,elements,identifiers,secured,ids.Values.Count(v=>v.Count>1));

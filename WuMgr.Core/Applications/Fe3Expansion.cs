@@ -4,7 +4,7 @@ namespace WuMgr.Core.Applications;
 // An FE3 category expansion profile, separate from installed Windows packages.
 internal static class Fe3Expansion
 {
-    internal const string Version = "cu02a-v1";
+    internal const string Version = "cu02a-v2-applicability";
     internal static ReadOnlySpan<int> InstalledNonLeafUpdateIds =>
     [
         1, 2, 3, 11, 19, 544, 549, 2359974, 2359977, 5169044, 8788830, 23110993,

@@ -29,7 +29,22 @@ internal static class NativeCatalog
                 catch (Exception e) when (MetadataError(e))
                 { issues.Add(new("Package.Dependencies", id.FullName + ": " + e.Message, e.HResult)); }
                 string kind = Kind(package);
-                packages[id.FullName] = new(id, package.Id.Publisher, kind, [.. dependencies]);
+                var registered = new RegisteredPackage(id, package.Id.Publisher, kind, [.. dependencies]);
+                if (kind == "Main")
+                {
+                    try { registered = registered with { IsStub = package.IsStub }; }
+                    catch (Exception e) when (e is not OperationCanceledException)
+                    { issues.Add(new("Package.IsStub", id.FullName + ": " + e.Message, e.HResult)); }
+                    try
+                    {
+                        string preference = manager.GetPackageStubPreference(id.Family).ToString();
+                        if (preference is "Full" or "Stub") registered = registered with { StubPreference = preference };
+                        else issues.Add(new("PackageStubPreference", id.Family + ": unrecognized value."));
+                    }
+                    catch (Exception e) when (e is not OperationCanceledException)
+                    { issues.Add(new("PackageStubPreference", id.Family + ": " + e.Message, e.HResult)); }
+                }
+                packages[id.FullName] = registered;
             }
             catch (Exception e) when (MetadataError(e)) { issues.Add(new("PackageManager", e.Message, e.HResult)); }
         }

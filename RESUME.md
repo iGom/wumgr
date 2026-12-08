@@ -1,5 +1,9 @@
 # WuMgr · punkt wznowienia
 
+## FIX-21 · implementacja po CU05 · 8 grudnia 2026
+
+CU01–05 właściciela: potwierdzono Full/Stub, niezależny od aktualnego IsStub wybór preferencji w dwóch próbach stagingu oraz dokładny Main Xbox z FE3 bez zgodnego DisplayCatalog. CU05 native WUA succeeded, root cached, Main bez zmian; install NOT_RUN. Pierwszy przyrost kodu zachowuje ApplicabilityBlob z obu źródeł, wiąże FE3 z numeric ID/moniker i odczytuje IsStub oraz StubPreference oddzielnie. Resolver nadal niezmieniony, następny przyrost: stosowalność i fallback FE3 z regresjami. Kompilacja/testy jednostkowe do potwierdzenia w CI; Windows `PENDING_MANUAL_VALIDATION`. Nie powtarzać CU01–05.
+
 ## Aktualny pakiet odbiorczy Stage 10 · 7 grudnia 2026
 
 Źródło `e64263fde433b2af97cc141832c04b0fac54e802`. SHA-256 wewnętrznego ZIP `be835b226484166e1c6d3ef9f4e9eb93fee4089d8eb8d47d5772a6ad7f68d637`. CI zakończyło Release z SDK 11.0.100, 0 ostrzeżeń i 0 błędów. Wykonano 123/123 testy jednostkowe oraz cztery zestawy przenośnych asercji PowerShell. CI sprawdziło 265 wpisów ZIP, 264 pliki manifestu i 7 obrazów PE/AMD64. [Pakiet win-x64](https://github.com/iGom/wumgr/actions/runs/47814837150/artifacts/16057232435) · [Dowody CI](https://github.com/iGom/wumgr/actions/runs/47814837150/artifacts/16057262387) · [Wynik kompilacji](https://github.com/iGom/wumgr/actions/runs/47814837150)

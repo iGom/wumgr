@@ -7,7 +7,11 @@ public readonly record struct RevisionId(Guid UpdateId, int Revision);
 public sealed record PackageIdentityInfo(string Name, string Family, string FullName, string Version,
     string Architecture, string ResourceId, string PublisherId);
 public sealed record RegisteredPackage(PackageIdentityInfo Identity, string Publisher, string Kind,
-    PackageIdentityInfo[] Dependencies);
+    PackageIdentityInfo[] Dependencies)
+{
+    public bool? IsStub { get; init; }
+    public string? StubPreference { get; init; }
+}
 public sealed record AppIssue(string Component, string Message, int? HResult = null, RevisionId? Update = null);
 public sealed record PackageInventory(string Sid, DateTimeOffset ObservedAt, RegisteredPackage[] Packages, AppIssue[] Issues);
 public sealed record AppCategory(Guid Id, string Name, string Type);
