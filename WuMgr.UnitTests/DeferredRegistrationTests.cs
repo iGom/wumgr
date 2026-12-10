@@ -43,7 +43,7 @@ internal static class DeferredRegistrationTests
         {
             var store = InstallRegistration.Store(directory,key);
             var first = InstallRegistration.Append(store, new(record.Binding, []), attempt);
-            var second = InstallRegistration.Append(store, new(null, []), attempt with { ObservedAt=attempt.ObservedAt.AddMinutes(1) });
+            var second = InstallRegistration.Append(store, first, attempt with { ObservedAt=attempt.ObservedAt.AddMinutes(1) });
             Check(first.Attempts.Length==1 && second.Attempts.Length==2 && store.Read().Value?.Binding==record.Binding, "receipt retains both attempts and exact original binding");
         }
         finally { Directory.Delete(directory,true); }

@@ -24,6 +24,7 @@ internal static class Program
         if (args.Length != 0) return 2;
         var tests = new (string Name, Func<Task> Run)[] {
             ("Context menu targets only applicable row operations and typed AU reads ignore residual schedules", InteractionTests.Run),
+            ("LTSC 981c27d Full to Stub receipt generations, stale and concurrent results", InstallGenerationTests.Run),
             ("CU35–37 deferred registration retains failed WUA history across native readbacks", DeferredRegistrationTests.Run),
             ("Owner CU01/CU04 exact Full/Stub variants and FE3 publication fallback", BundleVariantTests.Run),
             ("Owner input diagnostic retains only allowlisted complete function-key sequences", OwnerKeySequences),

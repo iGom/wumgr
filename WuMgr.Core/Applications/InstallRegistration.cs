@@ -4,9 +4,20 @@ using WuMgr.Core.Management;
 
 namespace WuMgr.Core.Applications;
 
-internal sealed record InstallBinding(UpdateIdentity Offer, string OldMain, string TargetMain, string Family, string Graph);
+internal sealed record InstallBinding(UpdateIdentity Offer, string OldMain, string TargetMain, string Family, string Graph)
+{
+    public string? Preference { get; init; }
+}
 internal sealed record InstallAttempt(DateTimeOffset ObservedAt, NativeOutcome Native, string Operation);
-internal sealed record InstallRecord(InstallBinding? Binding, InstallAttempt[] Attempts);
+internal sealed record InstallGeneration(Guid Id, InstallBinding? Binding, DateTimeOffset? ObservedAt, InstallAttempt[] Attempts);
+internal sealed record InstallRecord(InstallBinding? Binding, InstallAttempt[] Attempts)
+{
+    // Empty identifies the active generation formerly stored without an id in v1.
+    public Guid GenerationId { get; init; }
+    public DateTimeOffset? BindingObservedAt { get; init; }
+    public InstallGeneration[] History { get; init; } = [];
+    public int TotalAttempts => Attempts.Length + History.Sum(g => g.Attempts.Length);
+}
 internal sealed record PendingSample(int? HResult, bool? Value, string? Error = null);
 internal sealed record PendingReading(PendingSample ExplicitUser, PendingSample CurrentUser)
 {
@@ -18,7 +29,10 @@ internal sealed record OfferReading(string State, bool? Cached = null, bool? Ins
 internal sealed record ProcessWitness(int Pid, long StartFileTimeUtc, string Sid, int Session, string PackageFullName);
 internal sealed record ProcessReading(string State, ProcessWitness[] Matches, int Unreadable);
 internal sealed record RegistrationReading(string State, string[] CurrentMains, PendingReading? OldPending,
-    PendingReading? TargetPending, ProcessReading? Processes, int? HResult = null);
+    PendingReading? TargetPending, ProcessReading? Processes, int? HResult = null)
+{
+    public string? StubPreference { get; init; }
+}
 internal sealed record InstallReadback(UpdateIdentity Offer, DateTimeOffset ObservedAt, string State, InstallRecord Record,
     OfferReading Wua, RegistrationReading Registration, string? NextAction);
 
@@ -48,30 +62,86 @@ internal static class InstallRegistration
         return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(string.Join("\n", lines))));
     }
 
-    internal static void Remember(string folder, ViewRow row, DcatGraph graph)
+    internal static void Remember(string folder, ViewRow row, DcatGraph graph, DateTimeOffset packagesObservedAt)
     {
         if (row.AppUpdate is not { Confidence: "confirmed", TargetMain: {} target, Registrations: [var old] } app ||
             !OfferKey.TryRead(app.InstallOfferId ?? "", out var key) || key.UserSid != graph.Sid ||
             key.Scope != "CurrentUserOnly" || !ApplicationCatalog.Equal(old.Family, target.Family)) return;
         var root = new RevisionId(key.UpdateId, key.Revision);
         if (!graph.Roots.Contains(root) || graph.Issues.Any(issue => issue.Component is "BundledUpdates" or "UpdateIdentity")) return;
-        var binding = new InstallBinding(key, old.FullName, target.FullName, target.Family, Fingerprint(root, graph.Edges));
-        var store = Store(folder, key);
-        var (generation, existing) = store.Read();
-        if (existing?.Binding == binding || existing?.Attempts.Length > 0) return;
-        store.Save(new(binding, []), generation);
+        var binding = new InstallBinding(key, old.FullName, target.FullName, target.Family, Fingerprint(root, graph.Edges)) {
+            Preference = app.SelectionReason switch { "native_preference_stub" => "Stub", "native_preference_full" => "Full", _ => null }
+        };
+        var observed = packagesObservedAt < graph.ObservedAt ? packagesObservedAt : graph.ObservedAt;
+        Write(Store(folder, key), current => ProjectBinding(current, binding, observed));
+    }
+
+    private static bool SameOffer(InstallBinding a, InstallBinding b) =>
+        a.Offer == b.Offer && ApplicationCatalog.Equal(a.Family,b.Family) && a.Graph == b.Graph;
+
+    private static bool SamePair(InstallBinding? a, InstallBinding? b) =>
+        a == null || b == null ? a == b : SameOffer(a,b) && ApplicationCatalog.Equal(a.OldMain,b.OldMain) &&
+        ApplicationCatalog.Equal(a.TargetMain,b.TargetMain);
+
+    internal static bool IsCurrent(InstallRecord captured, InstallRecord? saved) =>
+        saved == null ? captured.Binding == null && captured.Attempts.Length == 0 :
+        saved.GenerationId == captured.GenerationId && SamePair(saved.Binding,captured.Binding);
+
+    internal static InstallRecord ProjectBinding(InstallRecord? current, InstallBinding projected, DateTimeOffset observed)
+    {
+        if (current == null) return new(projected, []) { GenerationId=Guid.NewGuid(), BindingObservedAt=observed };
+        var watermark = current.BindingObservedAt;
+        var lastAttempt = current.Attempts.Max(a => (DateTimeOffset?)a.ObservedAt);
+        if (watermark == null || lastAttempt > watermark) watermark=lastAttempt;
+        if (watermark != null && observed <= watermark) return current;
+        if (current.Binding is {} prior)
+        {
+            if (!SameOffer(prior, projected)) return current;
+            if (SamePair(prior, projected))
+                return current with { Binding=projected, BindingObservedAt=observed };
+            if (current.Attempts.LastOrDefault()?.Operation == "packages_in_use" && ApplicationCatalog.Equal(prior.OldMain,projected.OldMain))
+                return current;
+        }
+        var archive = new InstallGeneration(current.GenerationId,current.Binding,current.BindingObservedAt,current.Attempts);
+        return new(projected,[]) { GenerationId=Guid.NewGuid(),BindingObservedAt=observed,History=[..current.History,archive] };
+    }
+
+    private static InstallRecord Write(AppSnapshotStore<InstallRecord> store, Func<InstallRecord?,InstallRecord> edit)
+    {
+        for (int index=0; ; index++)
+        {
+            var (generation,current)=store.Read();
+            var next=edit(current);
+            if (ReferenceEquals(next,current)) return next;
+            try { store.Save(next,generation); return next; }
+            catch (IOException) when (index<3) { Thread.Sleep(25*(index+1)); }
+        }
+    }
+
+    private static InstallRecord EditAttempts(InstallRecord? current, InstallRecord captured, Func<InstallAttempt[],InstallAttempt[]> edit)
+    {
+        current ??= captured;
+        if (IsCurrent(captured,current)) return current with { Attempts=edit(current.Attempts) };
+        int index=Array.FindIndex(current.History,g => g.Id==captured.GenerationId && SamePair(g.Binding,captured.Binding));
+        if (index<0)
+        {
+            // The first unbound native operation can complete after a concurrent initial projection.
+            if (captured.Binding != null || captured.GenerationId != Guid.Empty)
+                throw new InvalidDataException("The captured installation generation is missing from the receipt.");
+            var first=new InstallGeneration(captured.GenerationId,null,null,edit(captured.Attempts));
+            return current with { History=[..current.History,first] };
+        }
+        var history=current.History.ToArray();
+        history[index]=history[index] with { Attempts=edit(history[index].Attempts) };
+        return current with { History=history };
     }
 
     internal static InstallRecord Append(AppSnapshotStore<InstallRecord> store, InstallRecord captured, InstallAttempt attempt)
     {
-        for (int index = 0; ; index++)
-        {
-            var (generation, current) = store.Read();
-            var attempts = current?.Attempts ?? [];
-            var next = new InstallRecord(attempts.Length == 0 ? captured.Binding : current!.Binding, [..attempts, attempt]);
-            try { store.Save(next, generation); return next; }
-            catch (IOException) when (index < 3) { Thread.Sleep(25 * (index + 1)); }
-        }
+        var saved=Write(store, current => EditAttempts(current,captured,attempts => [..attempts,attempt]));
+        if (IsCurrent(captured,saved)) return saved;
+        var archived=saved.History.Single(g=>g.Id==captured.GenerationId && SamePair(g.Binding,captured.Binding));
+        return captured with { Attempts=archived.Attempts };
     }
 
     internal static string Classify(NativeOutcome result) =>

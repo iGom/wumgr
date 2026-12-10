@@ -330,6 +330,7 @@ internal static class PayloadOperations
         {
             var readback = InstallRegistration.Evaluate(key, record, ReadOffer(update, token), RegistrationProbe.Read(record.Binding, context));
             if (issues.Count != 0 || readback.Wua.State != "present" || readback.Wua.Hidden == true ||
+                record.Binding.Preference != null && record.Binding.Preference != readback.Registration.StubPreference ||
                 readback.Registration.CurrentMains is not [var current] || !ApplicationCatalog.Equal(current, record.Binding.OldMain) || installed)
                 return new(4, "offer_changed", "The installation root or current Main changed. Read installation status and refresh the offer.", readback);
             if (record.Attempts.LastOrDefault()?.Operation == "packages_in_use" &&
@@ -358,6 +359,8 @@ internal static class PayloadOperations
                 ((IUpdateInstaller2)installer).ForceQuiet = true;
                 installer.Updates = selected;
                 progress.Move("Installing",update.Title);
+                if (observeInstall && !InstallRegistration.IsCurrent(record,receipt.Read().Value))
+                    return Reply.Unavailable("offer_changed","A newer binding generation was observed before submission. Refresh the exact root.");
                 var job = installer.BeginInstall(callback,callback,null);
                 progress.Move("Installing",update.Title,true);
                 var result = callback.End(token,() => { progress.Move("Canceling"); job.RequestAbort(); },() => installer.EndInstall(job),job.CleanUp);

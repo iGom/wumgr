@@ -21,9 +21,16 @@ internal static class RegistrationProbe
         catch (Exception) { processes = new("unavailable", [], 1); }
         try
         {
-            var mains = new PackageManager().FindPackagesForUser("", binding.Family)
+            var manager = new PackageManager();
+            var mains = manager.FindPackagesForUser("", binding.Family)
                 .Where(p => NativeCatalog.Kind(p) == "Main").Select(p => p.Id.FullName).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
-            return new("observed", mains, old, target, processes);
+            string? preference = null;
+            if (binding.Preference != null)
+            {
+                try { preference = manager.GetPackageStubPreference(binding.Family).ToString(); }
+                catch (Exception) { /* unknown blocks submission for a preference-dependent projection */ }
+            }
+            return new("observed", mains, old, target, processes) { StubPreference=preference };
         }
         catch (Exception ex) { return new("unavailable", [], old, target, processes, ex.HResult); }
     }

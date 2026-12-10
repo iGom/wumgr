@@ -1,0 +1,76 @@
+{
+  "legacy": {
+    "binding": {
+      "offer": {
+        "service": "855e8a7c-ecb4-4ca3-b045-1dfa50104289",
+        "updateId": "2ac7cd4c-fa05-422e-9811-da1b3f9457df",
+        "revision": 1,
+        "userSid": "S-1-5-21-1-2-3-1001",
+        "scope": "CurrentUserOnly"
+      },
+      "oldMain": "Microsoft.DesktopAppInstaller_1.30.310.0_x64__8wekyb3d8bbwe",
+      "targetMain": "Microsoft.DesktopAppInstaller_1.30.320.0_x64__8wekyb3d8bbwe",
+      "family": "Microsoft.DesktopAppInstaller_8wekyb3d8bbwe",
+      "graph": "48a1e48e9b0a110cd14037d1b245723f2d6b823f4edc76467798ec657f2a02f0"
+    },
+    "attempts": [
+      {
+        "observedAt": "2026-12-10T20:07:53.1848133+00:00",
+        "native": {
+          "overall": "orcSucceeded",
+          "overallHResult": 0,
+          "item": "orcSucceeded",
+          "itemHResult": 0,
+          "reboot": false,
+          "overallReboot": false,
+          "itemReboot": false
+        },
+        "operation": "succeeded"
+      },
+      {
+        "observedAt": "2026-12-10T20:19:02.3465078+00:00",
+        "native": {
+          "overall": "orcSucceeded",
+          "overallHResult": 0,
+          "item": "orcSucceeded",
+          "itemHResult": 0,
+          "reboot": false,
+          "overallReboot": false,
+          "itemReboot": false
+        },
+        "operation": "succeeded"
+      }
+    ]
+  },
+  "oldStub": "Microsoft.DesktopAppInstaller_1.30.309.0_x64__8wekyb3d8bbwe",
+  "targetStub": "Microsoft.DesktopAppInstaller_1.30.319.0_x64__8wekyb3d8bbwe",
+  "root": "855e8a7c-ecb4-4ca3-b045-1dfa50104289/2ac7cd4c-fa05-422e-9811-da1b3f9457df/1/CurrentUserOnly/S-1-5-21-1-2-3-1001",
+  "source": "exact_display_and_fe3",
+  "reason": "native_preference_stub",
+  "firstFull": {
+    "native": {
+      "overall": "orcSucceeded",
+      "overallHResult": 0,
+      "item": "orcSucceeded",
+      "itemHResult": 0,
+      "reboot": false,
+      "overallReboot": false,
+      "itemReboot": false
+    },
+    "wua": {
+      "state": "present",
+      "cached": true,
+      "installed": false,
+      "hidden": false,
+      "deployment": "daInstallation",
+      "graph": "48a1e48e9b0a110cd14037d1b245723f2d6b823f4edc76467798ec657f2a02f0",
+      "hResult": null
+    },
+    "mains": [
+      "Microsoft.DesktopAppInstaller_1.30.310.0_x64__8wekyb3d8bbwe"
+    ],
+    "state": "old_main_registered",
+    "oldPending": false,
+    "targetPending": false
+  }
+}
