@@ -1,5 +1,9 @@
 # WuMgr · plan migracji
 
+### Stage 10 · poprawki po pomiarach r2 i r8
+
+Kod realizuje wybór Full/Stub i dokładne FE3, odczyt odroczonej rejestracji, nowe kryteria planów i śladu klawiatury oraz poprawki UI-01/03/09/10. Walidacja zmienionego klienta pozostaje `PENDING_MANUAL_VALIDATION`. Właściciel zamknął FIX-20, potwierdził funkcjonalny zakres FIX-19 i natywny przebieg CU35–38. Historyczny formalny FAIL i PENDING pozostają w raporcie. [Wyniki na e64263f](validation/stage-10/remediation/owner-e64263f-20261208.md) · [Retest](build/stage-10/RETEST.md)
+
 ## Stage 10 po odbiorze e64263f
 
 Pozostały FIX-21A/B, FIX-22, UI-01/03/09/10 oraz QA-03/04. Właściciel wykonał wszystkie nieodroczone fazy poprzedniego kitu. Kolejny pakiet obejmuje zmienione ścieżki. CbsAfter i zakończone natywne doświadczenia pozostają w historii odbioru. [Dowody i statusy](validation/stage-10/remediation/owner-e64263f-20261208.md)

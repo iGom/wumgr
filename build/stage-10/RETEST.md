@@ -1,50 +1,50 @@
-# Stage 10 · retest FIX-19, FIX-20 i interfejsu
+# Stage 10 · retest FIX-21, FIX-22, QA i TUI
 
-Pakiet przeznaczony dla właściciela. Rozpakuj wewnętrzny ZIP i uruchom PowerShell 7 w katalogu zawierającym `Invoke-Validation.ps1` oraz `build.json`. Każda faza zapisuje osobny ZIP z macierzą, surowymi odpowiedziami, kodami procesów, buildem Windows, kontem i systemem plików. Wspólny workspace zachowuje migawki dla tego samego konta. Skrypt weryfikuje tożsamość plików względem manifestu.
+Pakiet jest przeznaczony dla właściciela. Każdy wiersz macierzy zapisuje źródło binariów, build Windows, konto, wolumin, oczekiwany wynik, obserwację i pliki dowodowe. Użyj wspólnego workspace dla danego konta. Zachowaj wynik każdego pomiaru, również gdy oferta wygasła lub dane są niepełne. [Wyniki na e64263f](https://github.com/iGom/wumgr/blob/39ad5187d92b446dec0bf0551256d9291560eadc/validation/stage-10/remediation/owner-e64263f-20261208.md)
 
 ```powershell
-(Get-Content ./build.json -Raw | ConvertFrom-Json).source
-$ws = Join-Path $PWD 'workspace-fix19'
+$ws = Join-Path $PWD 'workspace-fix21-22'
 ./Invoke-Validation.ps1 -Phase Plan -Workspace $ws
 ```
 
-## Katalog i korzeń instalacyjny
+## FIX-21 i QA-03
 
-1. Na koncie posiadającym rejestrację Main wybierz aktualną ofertę WUA. Użyj niezależnego JSON tego samego pomiaru z tablicą `MatchedPackages` i polami `UpdateId`, `Revision`, `Identity`, `Size`, `Sha256` (hex lub Base64), `MainPackages`. Parametry `-Market` i `-Locale` powinny odpowiadać pomiarowi. Samo wywołanie fazy bez PFN i referencji zachowa bieżące obserwacje. Brak oferty może pozostawić próbę otwartą.
-2. Zestaw bieżącą wersję z PackageManager i porównaj dokładną rewizję WUA, pełną tożsamość FE3, rozmiar, SHA-256 oraz architekturę i wersję Main. Porównanie dotyczy metadanych. Własność `fe3Queries` zawiera liczniki odpowiedzi dla użytych kategorii i profili. Oczekiwany wynik obejmuje niepobrany liść, stan pamięci podręcznej bez zmian po skanie i zgodny odczyt `--cached`.
-3. Z właściwości `appUpdate.installOfferId` tego samego wiersza skopiuj pełny klucz korzenia. Faza przygotowania używa natywnego mechanizmu pobierania WUA. Faza instalacji wykonuje osobne wywołanie instalatora i porównuje zarejestrowany Main. Obie wymagają osobnej decyzji `-Apply`. Bez tego przełącznika skrypt zapisuje plan. Przekaż `-AcceptEula` tylko przy zgodzie na wymagane licencje.
+Na koncie z zarejestrowanym Main wybierz bieżącą ofertę i niezależną referencję dla tego samego liścia. JSON musi zawierać tablicę `MatchedPackages` oraz dokładny `UpdateId`, `Revision`, `Identity`, `Size`, `Sha256` i `MainPackages`. Do `-ExpectedMain` przekaż pełną nazwę przewidzianą przez niezależną referencję. Skrypt sprawdza pochodzenie tożsamości, zgodność rewizji, architekturę i wersję, SHA-256 payloadu, źródło preferencji Full/Stub, stan cache oraz trzy plany. Użyj `exact_fe3` dla oferty dostępnej poprzez dokładne FE3 i `exact_display_and_fe3` przy zgodnej publikacji. Wybierz wyłącznie dostępne przypadki.
 
 ```powershell
-./Invoke-Validation.ps1 -Phase CatalogUpdates -Workspace $ws -CatalogFamily $pfn -Reference $matchedPackagesJson
+./Invoke-Validation.ps1 -Phase CatalogVariants -Workspace $ws -CatalogFamily $pfn -Reference $matchedPackagesJson -ExpectedMain $expectedFullName -IdentitySource exact_fe3
+```
+
+Zachowaj `raw/variant-projection.json` sprzed transferu. Jeżeli chcesz przygotować aktualnie oferowany korzeń, faza `CatalogPrepare` przyjmuje pełny `appUpdate.installOfferId` oraz osobną zgodę `-Apply`. Po zaobserwowaniu stagingu lub rejestracji wykonaj `VariantAfter`. Skrypt sprawdza przewidziany pełny Main w aktualnej rejestracji lub w niezależnym odczycie stanu Staged. Sam ten odczyt ustala obecność pakietu. Moment i przyczynę stagingu trzeba powiązać z zapisem operacji. Brak uprawnień do odczytu wszystkich użytkowników pozostawia pomiar otwarty.
+
+```powershell
+./Invoke-Validation.ps1 -Phase VariantAfter -Workspace $ws -Reference $projectionReceipt
+```
+
+## FIX-22
+
+Na tym samym koncie i w tym samym workspace użyj pełnego klucza **korzenia instalacyjnego**. Polecenie działa także po zniknięciu wiersza z listy aktualizacji. W TUI odczyt jest dostępny w menu korzenia oraz przez F6 w Applications. Oczekiwany zapis obejmuje ostatnie i historyczne wyniki WUA, stan oferty, stary i docelowy Main, zgodność obu wywołań pending i rozpoznane procesy bieżącego użytkownika. Brak zidentyfikowanego blokera przy częściowym dostępie jest raportowany jako `unavailable`. Niedostępność API pending lub rozbieżne odczyty dają `null`.
+
+```powershell
+./Invoke-Validation.ps1 -Phase DeferredStatus -Workspace $ws -OfferId $installRoot
+```
+
+Jeśli wystąpi naturalna okazja i chcesz zainstalować ten pakiet, przygotuj jego dokładny korzeń i wykonaj instalację jawnie. Każda operacja wymaga osobnej zgody. Dodaj `-AcceptEula` wyłącznie po decyzji o zaakceptowaniu wymaganych warunków. `CatalogInstallRoot` pozostawia rzeczywisty FAIL instalacji w wynikach również wtedy, gdy późniejsza aktywacja doprowadzi do rejestracji.
+
+```powershell
 ./Invoke-Validation.ps1 -Phase CatalogPrepare -Workspace $ws -OfferId $installRoot -Apply
 ./Invoke-Validation.ps1 -Phase CatalogInstallRoot -Workspace $ws -OfferId $installRoot -Apply
 ```
 
-TUI pozwala też zamknąć przez Cancel oba plany. Pobranie wskazuje dokładny liść, instalacja wskazuje korzeń. Przy niepobranym korzeniu w menu wiersza dostępny jest podgląd planu.
+Przy item `0x80073D02` zachowaj pierwszy `DeferredStatus`. Po normalnym zamknięciu, użyciu aplikacji lub następnym logowaniu powtórz wyłącznie odczyt tego samego korzenia. `installed_deferred` wymaga zapisanego FAIL, zgodnego grafu, docelowego Main, WUA installed oraz potwierdzonego false dla obu pending. Samo zamknięcie procesu może pozostawić `registration_pending`. Brak odpowiedniej oferty lub brak historycznego błędu pozostawia ten przypadek jako `PENDING_MANUAL_VALIDATION`. Przy błędzie katalogu `0x8024802A` dostępny jest zwykły jawny skan online i ponowny odczyt lokalny.
 
-## CBS i rzeczywisty restart
+## QA-04 i interfejs
 
-W sesji administratora wybierz aktualny pakiet LCU na podstawie rzeczywiście zainstalowanego buildu. Ostatni właścicielski odczyt Enterprise N po rollbacku wskazywał 26300.9974. `-CbsKb` wymaga jednego zainstalowanego pakietu. Parametr `-CbsIdentity` wybiera pełną tożsamość, a podanie obu wymaga zgodności. Najpierw odczytaj plan i źródła KB, format manifestu, klienta oraz przyczynę kwalifikacji. Gdy pakiet jest chroniony, próba pozostawia jego stan.
-
-```powershell
-$cbsWs = Join-Path $PWD 'workspace-fix20'
-./Invoke-Validation.ps1 -Phase Uninstall -Workspace $cbsWs -CbsKb $kb
-./Invoke-Validation.ps1 -Phase Uninstall -Workspace $cbsWs -CbsIdentity $identity -CbsKb $kb -Apply
-```
-
-Gdy WuMgr zwróci żądanie restartu, zachowaj razem `raw/cbs-remove.stdout.json` i `raw/cbs-remove-binding.json`. Po rzeczywistym restarcie uruchom poniższy odczyt. Parametr `-Reference` wskazuje pierwszy z tych plików. Skrypt sprawdza SHA-256, źródło binariów, dokładną tożsamość, kod serwisowania i czas uruchomienia systemu. Zapisuje stan pokrewnych pakietów, operacji oczekujących i niezależny odczyt DISM. Receipt samodzielnego DISM z 7 grudnia pozostaje historyczną referencją.
+W conhost wykonaj tylko próbę klawiatury. Kontrolki to F2, F3 i Ctrl+F3. Na głównej tabeli otwórz sekcje przez F2, wróć Esc, zmień kierunek F3 co najmniej dwa razy dla tej samej kolumny, otwórz wybór kolumny przez Ctrl+F3 i wróć. Kolektor odróżnia wejście z konsoli, otwarcie sekcji i rzeczywiste przełączenia sortowania.
 
 ```powershell
-./Invoke-Validation.ps1 -Phase CbsAfter -Workspace $cbsWs -Reference $receipt
+./Invoke-Validation.ps1 -Phase HostInput -Workspace $ws -HostLabel conhost
+./Invoke-Validation.ps1 -Phase Interaction -Workspace $ws -HostLabel conhost
 ```
 
-## Interakcja i identyfikacja hosta
-
-```powershell
-./Invoke-Validation.ps1 -Phase Interaction -Workspace $ws -HostLabel 'conhost'
-./Invoke-Validation.ps1 -Phase HostInput -Workspace $ws -HostLabel 'conhost'
-```
-
-Użyj `interaction.csv` w trakcie sesji. Sprawdź pasek Menu po zmianie rozmiaru, bezpośredni skan Applications, prawy klik przy istniejącym zaznaczeniu, dwuklik, Applied i proponowaną wartość AU, odczyt powodów CBS oraz powrót po Cancel. Pytania po sesji zapisują rzeczywiście widziane zachowanie. W celu porównania można podać numer wersji hosta. Walidator zapisuje oddzielnie widoczność okna konsoli, obecność WT_SESSION i etykietę właściciela. Canary pozostaje odroczone. Ponowne wykonanie zaliczonego zakresu myszy w conhost włącza przełącznik `-MouseRange`.
-
-Zamknięty zakres FIX-10, usunięcie .NET oraz niezależny rollback LCU zachowują wcześniejsze wyniki. `10-effect` ma OWNER HOLD. Stan historyczny oraz rozgraniczenie pomiarów zawiera dołączony `owner-a04e166-r5.md`. Przed publicznym udostępnieniem dowodów zanonimizuj SID i lokalne ścieżki. Pełny pakiet dystrybuuje GitHub Actions.
+W `Interaction` oceń wiersz poleceń nad tabelą, akcje wybranego rekordu aplikacji, komunikat Reserved Storage przy DISM 740 i czytelność przycisków. Dla porównania wyglądu uruchom samą fazę `Interaction` w zwykłym Windows Terminal. Oznacz jako pending wiersze, których tam nie sprawdzałeś. Zwróć wygenerowane archiwa `results-stage10-*`. Odbiór CBS i Xbox TCUI zachowuje dotychczasową ważność. Canary pozostaje odroczone, a 10-effect ma OWNER HOLD.

@@ -188,5 +188,53 @@
     "phase": "CatalogInstallRoot",
     "expected": "Explicit install of the exact cached root, native job and item succeeded, expected Main registered independently.",
     "status": "PENDING_MANUAL_VALIDATION"
+  },
+  {
+    "id": "ui-command-bar",
+    "phase": "Interaction",
+    "expected": "Above the table Menu and the section action remain visible after navigating and resizing. Click Menu and the section action in wide and narrow layouts and cancel any proposed change.",
+    "status": "PENDING_MANUAL_VALIDATION"
+  },
+  {
+    "id": "ui-app-row",
+    "phase": "Interaction",
+    "expected": "Check for updates appears on the section bar. A registered Main context menu contains only row actions. An applicable root permits reading its exact installation status.",
+    "status": "PENDING_MANUAL_VALIDATION"
+  },
+  {
+    "id": "ui-elevation",
+    "phase": "Interaction",
+    "expected": "When DISM refuses the read with 740, the result states that elevation is required and retains 0x800702E4. Record pending if this host does not return that refusal.",
+    "status": "PENDING_MANUAL_VALIDATION"
+  },
+  {
+    "id": "ui-conhost-glyphs",
+    "phase": "Interaction",
+    "expected": "Check readable button edges and default indicators. Conhost uses ASCII brackets and arrows with shadow disabled. Record the actual host.",
+    "status": "PENDING_MANUAL_VALIDATION"
+  },
+  {
+    "id": "fix21-catalog-variant",
+    "phase": "CatalogVariants",
+    "expected": "Independent exact payload, root, Full/Stub Main, metadata provenance, unchanged cache and all three dry-run plans.",
+    "status": "PENDING_MANUAL_VALIDATION"
+  },
+  {
+    "id": "fix21-main-readback",
+    "phase": "VariantAfter",
+    "expected": "Independent registration of predicted Main or machine staged readback linked to the original prediction.",
+    "status": "PENDING_MANUAL_VALIDATION"
+  },
+  {
+    "id": "fix22-status",
+    "phase": "DeferredStatus",
+    "expected": "Exact local installation root, matching graph, independent Main, old and target pending evidence and process scope.",
+    "status": "PENDING_MANUAL_VALIDATION"
+  },
+  {
+    "id": "fix22-deferred",
+    "phase": "DeferredStatus",
+    "expected": "Recorded failed item and subsequent exact root installed, new Main registered and both pending false. No second installation.",
+    "status": "PENDING_MANUAL_VALIDATION"
   }
 ]

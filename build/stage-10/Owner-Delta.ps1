@@ -1,6 +1,8 @@
 # Owner-only live observations. CI only parses this script.
 function Measure-CatalogUpdates {
-    Probe 'fix-dcat-installed-updates' {
+    $variants=$Phase -eq 'CatalogVariants'
+    $caseId=if ($variants) { 'fix21-catalog-variant' } else { 'fix-dcat-installed-updates' }
+    Probe $caseId {
         $argsRegion=@('--market',$Market,'--locale',$Locale)
         $r=Wu 'application-updates' (@('apps','updates')+$argsRegion)
         Assert ($r.exitCode -in 0,5) "Metadata scan failed: $($r.code)."
@@ -18,7 +20,7 @@ function Measure-CatalogUpdates {
         Assert ($row.appUpdate.nativeState -eq 'Offered' -and $null -ne $row.appUpdate.installOfferId) 'Missing applicable exact native install root.'
         Assert ($leaf.Count -eq 1) 'Selected content is absent from its own graph.'
         Assert ($leaf[0].installed -eq $false) 'Content leaf already installed or state unknown.'
-        if ($null -eq $leaf[0].cached -or $leaf[0].cached) { Pending 'Choose a previously uncached exact leaf.' }
+        if ($null -eq $leaf[0].cached -or (!$variants -and $leaf[0].cached)) { Pending 'Choose a previously uncached exact leaf.' }
         $matches=@($referenceData.MatchedPackages | Where-Object { $_.UpdateId -eq $leaf[0].revision.updateId -and $_.Revision -eq $leaf[0].revision.revision })
         Assert ($matches.Count -eq 1) 'Independent FE3 exact match missing or ambiguous.'
         $ref=$matches[0]
@@ -28,17 +30,84 @@ function Measure-CatalogUpdates {
         Assert ($main.Count -eq 1 -and [string]$main[0].Version -eq $row.currentVersion) 'Local Main version differs.'
         $mainReference=@($ref.MainPackages | Where-Object { $_ -like "*_$($row.availableVersion)_$($main[0].Architecture)_*" })
         if ($ref.Identity -notmatch '_neutral_~_') { $mainReference=@($ref.Identity | Where-Object { $_ -like "*_$($row.availableVersion)_$($main[0].Architecture)_*" }) }
-        Assert ($mainReference.Count -eq 1) 'Independent Main architecture/version differs.'
+        if (!$variants) { Assert ($mainReference.Count -eq 1) 'Independent Main architecture/version differs.' }
+        if ($variants) {
+            if (!$ExpectedMain -or !$IdentitySource) { Pending 'Supply independently expected Main full name and identity source.' }
+            Assert ($row.appUpdate.targetMain.fullName -ceq $ExpectedMain -and $ExpectedMain -cin $mainReference -and
+                $row.appUpdate.identitySource -ceq $IdentitySource -and $row.appUpdate.selectionReason) 'Exact Main, selection reason or metadata provenance differs.'
+            if ($row.appUpdate.selectionReason -like 'native_preference_*') {
+                $pm=[Windows.Management.Deployment.PackageManager,Windows.Management.Deployment,ContentType=WindowsRuntime]::new()
+                $preference=$pm.GetPackageStubPreference($CatalogFamily).ToString()
+                Assert ($row.appUpdate.selectionReason -eq ('native_preference_'+$preference.ToLowerInvariant())) 'Native Full/Stub preference differs.'
+            }
+        }
         $downloadPlan=Wu 'leaf-download-plan' @('apps','download',$row.id,'--dry-run')
         $installPlan=Wu 'root-install-plan' @('apps','install',$row.appUpdate.installOfferId,'--dry-run')
         Success $downloadPlan;Success $installPlan
         Assert ((Test-ExactAppPlan $downloadPlan $row.id Leaf) -and
             (Test-ExactAppPlan $installPlan $row.appUpdate.installOfferId Install) -and $row.id -cne $row.appUpdate.installOfferId) 'Leaf and root plan mismatch.'
+        $prepare=Wu 'root-prepare-plan' @('apps','download',$row.appUpdate.installOfferId,'--install-root','--dry-run')
+        Assert (Test-ExactAppPlan $prepare $row.appUpdate.installOfferId Prepare) 'Preparation must use the exact root and download only.'
         $after=Native-Item (Wu 'post-metadata-resources' @('apps','urls',$row.id))
-        Assert ($after.cached -eq $false) 'Cached state changed during the metadata-only probe.'
+        Assert ($after.cached -is [bool] -and $after.cached -eq $leaf[0].cached) 'Cached state changed during the metadata-only probe.'
         Assert (@($cache.data|Where-Object { $_.id -eq $row.id -and $_.availableVersion -eq $row.availableVersion }).Count -eq 1) 'Offline replay differs.'
         Evidence 'catalog-reference' @{id=$row.id;family=$CatalogFamily;sha256=$digest;bytes=$ref.Size;referenceSha256=(Get-FileHash -LiteralPath $Reference).Hash;current=$row.currentVersion;offered=$row.availableVersion}
+        if ($variants) {
+            Evidence 'variant-projection' @{source=$m.source;exe=$m.files['app/wumgr.exe'];sid=$sid;family=$CatalogFamily;root=$row.appUpdate.installOfferId;leaf=$row.id;target=$ExpectedMain;old=$main[0].PackageFullName;identitySource=$IdentitySource;reason=$row.appUpdate.selectionReason;observed=[datetimeoffset]::UtcNow}
+        }
         "Exact applicable content matched with no observed cache transition."
+    }
+}
+function Measure-VariantAfter {
+    Probe 'fix21-main-readback' {
+        if (!$Reference) { Pending 'Supply the raw/variant-projection.json from CatalogVariants.' }
+        $prediction=Get-Content -Raw -LiteralPath $Reference | ConvertFrom-Json -AsHashtable
+        Assert ($prediction.source -ceq $m.source -and $prediction.exe -eq $m.files['app/wumgr.exe'] -and $prediction.sid -ceq $sid -and
+            $prediction.target -and $prediction.old -cne $prediction.target -and $prediction.root -and $prediction.leaf) 'Wrong binary, account or incomplete projection receipt.'
+        $registrations=@(Get-AppxPackage -PackageTypeFilter Main -ErrorAction Stop | Where-Object PackageFamilyName -ceq $prediction.family)
+        Evidence 'current-main' @($registrations | Select-Object PackageFullName,PackageFamilyName,Version,Architecture)
+        if ($prediction.target -cin @($registrations.PackageFullName)) { return 'Independently observed the predicted full Main registered.' }
+        try {
+            $all=@(Get-AppxPackage -AllUsers -PackageTypeFilter Main -ErrorAction Stop | Where-Object PackageFullName -ceq $prediction.target)
+            $states=@(foreach ($p in $all) { foreach ($u in $p.PackageUserInformation) { [string]$u.InstallState } })
+            Evidence 'staged-readback' @{target=$prediction.target;states=$states}
+        } catch { Pending "All-users staged evidence unavailable. $($_.Exception.Message)" }
+        if ('Staged' -notin $states) { Pending 'The expected Main is not observable as staged or registered in the available readback.' }
+        'The exact predicted Main is present as Staged in machine inventory. This readback does not establish user registration or staging time.'
+    }
+}
+
+function Measure-DeferredStatus {
+    if (!$OfferId) { foreach ($id in 'fix22-status','fix22-deferred') { Probe $id { Pending 'Supply an exact current-user installation root from this workspace.' } }; return }
+    $response=Wu 'exact-install-status' @('apps','install-status',$OfferId,'--no-network')
+    $item=@($response.data)[0]
+    $observation=$item.result.data.status
+    Probe 'fix22-status' {
+        if ($item.result.code -in 'identity_missing','catalog_scan_error','catalog_incomplete') { Pending "Root observation: $($item.result.code). See native HRESULT and history." }
+        Assert ($item.result.exitCode -eq 0 -and $observation.offer.userSid -ceq $sid -and $observation.offer.scope -ceq 'CurrentUserOnly') 'Exact current-user status missing.'
+        $key=$observation.offer
+        Assert ("$($key.service)/$($key.updateId)/$($key.revision)/$($key.scope)/$($key.userSid)" -eq $OfferId) 'Returned a different root.'
+        $binding=$observation.record.binding
+        if (!$binding) { Pending 'No confirmed before/target Main binding in this workspace.' }
+        $independent=@(Get-AppxPackage -PackageTypeFilter Main -ErrorAction Stop | Where-Object PackageFamilyName -eq $binding.family | ForEach-Object PackageFullName)
+        Evidence 'independent-registration' @{fullNames=$independent;historyCount=@($observation.record.attempts).Count}
+        Assert ($observation.registration.state -eq 'observed' -and ($independent.Count -eq @($observation.registration.currentMains).Count) -and
+            !(Compare-Object @($independent | Sort-Object) @($observation.registration.currentMains | Sort-Object))) 'Registered Mains differ.'
+        if ($null -eq $observation.registration.oldPending.value -or $null -eq $observation.registration.targetPending.value) { Pending 'Pending API returned unknown. Raw per-SID readback retained.' }
+        Assert ($observation.wua.graph -ceq $binding.graph -and $observation.registration.processes.state -in 'verified','not_found','unavailable') 'Graph or process evidence missing.'
+        'Bound exact root, native registration and process observations.'
+    }
+    Probe 'fix22-deferred' {
+        $attempts=@($observation.record.attempts)
+        if (!$attempts.Count -or !$attempts[-1] -or $attempts[-1].operation -ne 'packages_in_use') { Pending 'No recorded packages_in_use attempt for this offer and kit.' }
+        $failed=$attempts[-1]
+        Assert ($failed.native.item -ceq 'orcFailed' -and $failed.native.itemHResult -eq -2147009278 -and $failed.observedAt) 'Native item failure not preserved.'
+        if ($observation.state -ne 'installed_deferred') { Pending "Current observation $($observation.state). Retain this file, then reread after normal owner activity if appropriate." }
+        Assert ($observation.wua.installed -eq $true -and $observation.registration.oldPending.value -is [bool] -and !$observation.registration.oldPending.value -and
+            $observation.registration.targetPending.value -is [bool] -and !$observation.registration.targetPending.value -and
+            $observation.record.binding.targetMain -cin @($observation.registration.currentMains) -and
+            $observation.record.binding.targetMain -cin @(Get-AppxPackage -PackageTypeFilter Main -ErrorAction Stop | ForEach-Object PackageFullName)) 'Exact deferred completion unavailable.'
+        'Original WUA failure and independent subsequent registration coexist in the receipt.'
     }
 }
 function Measure-InstallRoot([switch]$Install) {

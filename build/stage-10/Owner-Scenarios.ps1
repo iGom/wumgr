@@ -458,6 +458,7 @@ function Measure-HostInput {
             foreach ($arg in '--owner-stage10-host-input',$raw,(Join-Path $Workspace ('HostInput-'+[guid]::NewGuid().ToString('N')))) {
                 $psi.ArgumentList.Add($arg)
             }
+            if (!$MouseRange) { $psi.ArgumentList.Add('--keyboard-only') }
             Write-Host 'At the console prompts test F2, F3 and Ctrl+F3. In Overview press F2, Esc, F3 twice, Ctrl+F3, Esc if a chooser opened, then F10.'
             if ($MouseRange) { Write-Host 'Also use the mouse prompts and test Click, Shift+click and Ctrl+Shift+click before F10.' }
             $child=[Diagnostics.Process]::Start($psi)
@@ -642,6 +643,9 @@ function Invoke-OwnerPhase {
         }
         'Notice' { Measure-Notice }
         'CatalogUpdates' { Measure-CatalogUpdates }
+        'CatalogVariants' { Measure-CatalogUpdates }
+        'VariantAfter' { Measure-VariantAfter }
+        'DeferredStatus' { Measure-DeferredStatus }
         'CatalogPrepare' { Measure-InstallRoot }
         'CatalogInstallRoot' { Measure-InstallRoot -Install }
         'Interaction' { Measure-Interaction }

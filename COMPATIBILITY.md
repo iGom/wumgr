@@ -1,5 +1,9 @@
 # WuMgr · zgodność i procedury weryfikacji
 
+## Stage 10 · zakres następnego odbioru
+
+W nowych binariach właściciel sprawdza wybór wariantu i źródło metadanych, stan po odroczeniu rejestracji oraz cztery zmiany interfejsu. Próby mają status `PENDING_MANUAL_VALIDATION`. Odczyt pending wykorzystuje wykrywany przy wywołaniu eksport z systemowego AppXDeploymentClient. W razie braku eksportu, innego HRESULT lub rozbieżności explicit/implicit SID wynik pozostaje nieznany. Produkt nie polega na określonym UBR. Własność pakietu i sesję procesu odczytuje oddzielnie. Użytkownik sam zapisuje pracę i zamyka aplikację, a późniejszy odczyt może wykazać systemowe ukończenie rejestracji. [Macierz](build/stage-10/MATRIX.md)
+
 ## Pomiary e64263f · Enterprise N / NTFS
 
 Xbox TCUI zakończył natywną instalację i odczyt Main. CbsAfter potwierdziło rzeczywiste usunięcie LCU przez WuMgr po restarcie. Snipping Tool ukończył odroczoną rejestrację po wcześniejszym niepowodzeniu operacji WUA. Build po restarcie 26300.9974. Odbiór starszych funkcji na LTSC/ReFS zachowuje dotychczasowy zakres. [Dowody i statusy](validation/stage-10/remediation/owner-e64263f-20261208.md)

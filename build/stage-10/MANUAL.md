@@ -1,5 +1,9 @@
 # Stage 10 · walidacja właściciela
 
+### Bieżące próby po r2 i r8
+
+Dla tej wersji plan obejmuje wyłącznie zmienione mechanizmy FIX-21/22, QA-03/04 i interfejs. Katalog scenariuszy poniżej służy również do odtworzenia wcześniejszych pomiarów. [Zbiorcza instrukcja i oczekiwane wyniki](RETEST.md)
+
 ## Retest po a04e166
 
 Aktualny zakres obejmuje FIX-19, FIX-20, UI-01–08 i QA-01–02. Polecenia, wymagania dotyczące referencji i oczekiwane wyniki zawiera [RETEST.md](RETEST.md). Przy próbie po restarcie zachowaj oba pliki receipt WuMgr. Wcześniejsze wyniki dla obu środowisk i granice ich odbioru zawiera `owner-a04e166-r5.md` w pakiecie. 10-effect ma OWNER HOLD.

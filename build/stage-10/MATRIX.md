@@ -1,5 +1,19 @@
 # Macierz regresji Stage 10
 
+## Zmiany po e64263f
+
+| ID | Kryterium do sprawdzenia w nowych binariach | Stan |
+|---|---|---|
+| fix21-catalog-variant | Dokładna rewizja, SHA i rozmiar, niezależny Main, wybór Full/Stub albo fallback FE3, plany Leaf/Prepare/Install | PENDING_MANUAL_VALIDATION |
+| fix21-main-readback | Poprzedni receipt przewiduje dokładny Main zaobserwowany później jako staged albo registered | PENDING_MANUAL_VALIDATION |
+| fix22-status | Ten sam SID, rewizja, graf, stare i nowe pending, procesy i porównanie z niezależnym Main | PENDING_MANUAL_VALIDATION |
+| fix22-deferred | Zachowany natywny FAIL, później potwierdzony installed_deferred bez kolejnej instalacji | PENDING_MANUAL_VALIDATION |
+| fix07-host-input | Kontrolki konsoli, obsługa F2, co najmniej jedna para odwróceń i wybór kolumny | PENDING_MANUAL_VALIDATION |
+| ui-command-bar / ui-app-row | Klikalny pasek akcji sekcji po resize i odrębne menu rekordu | PENDING_MANUAL_VALIDATION |
+| ui-elevation / ui-conhost-glyphs | Czytelny DISM 740 i kontrolki dialogów w obu hostach | PENDING_MANUAL_VALIDATION |
+
+Dla każdego wykonanego pomiaru skrypt wiąże wpis z commitem, środowiskiem i plikami dowodowymi. Formalne wyniki starszych kitów pozostają przypisane do ich binariów. [Instrukcja](RETEST.md)
+
 ## Retest po pomiarach a04e166
 
 | Scenariusz | Wcześniejszy wynik na a04e166 | Kryterium dla nowego źródła |

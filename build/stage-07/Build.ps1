@@ -51,7 +51,7 @@ try {
         Copy-Item (Join-Path $stageFolder '*.fixture.json') $kit
         & (Join-Path $stageFolder 'Test-RetestEvidence.ps1') | Tee-Object -FilePath (Join-Path $logs 'retest-predicates.txt') | Write-Host
         $ownerReports=Join-Path $root 'validation/stage-10/remediation'
-        foreach ($report in 'owner-r4.csv','owner-r5.md','owner-fix13-wpn.md','owner-20261206-r6.md','owner-xboxidentity-20261206.md','owner-a04e166-r5.md') {
+        foreach ($report in 'owner-r4.csv','owner-r5.md','owner-fix13-wpn.md','owner-20261206-r6.md','owner-xboxidentity-20261206.md','owner-a04e166-r5.md','owner-e64263f-20261208.md') {
             Copy-Item (Join-Path $ownerReports $report) $kit
         }
         & (Join-Path $stageFolder 'Test-DefenderEvidence.ps1') | Tee-Object -FilePath (Join-Path $logs 'defender-predicates.txt') | Write-Host

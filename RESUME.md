@@ -82,6 +82,8 @@ Otwarte FAIL: 10-network i 10-notice. PENDING_MANUAL_VALIDATION: 10-uninstall (W
 
 ### Checkpointy poprawek r7/r3
 
+- FIX-21/22, FIX-QA i FIX-UI — nowy profil retestu zawiera wspólny pakiet, fazy CatalogVariants, VariantAfter i DeferredStatus oraz cztery ukierunkowane obserwacje interakcji. Lokalna kontrola statyczna sprawdziła JSON, unikalność identyfikatorów, powiązanie faz, składnię pakowania i diff. Następny checkpoint zapisze rzeczywisty wynik kompilacji, dozwolonych testów jednostkowych, integralności i linki Actions. Pomiary nowych binariów na Windows pozostają `PENDING_MANUAL_VALIDATION`. [Instrukcja](build/stage-10/RETEST.md)
+
 - FIX-21/22 — uzupełniono warunek wyboru pojedynczego jawnego wariantu Stub i zapis osobnych flag restartu WUA. Dziennik instalacji scala kolejne próby z bieżącą generacją zapisu. Dodano test plikowego odczytu dwóch prób na danych zarządzanych. Instrukcja walidacji i wspólny CI w przygotowaniu.
 
 - FIX-UI-01/03/09/10 — klikalny wiersz poleceń nad tabelą pokazuje akcję bieżącej sekcji również po zmianie rozmiaru. Menu wiersza aplikacji obejmuje wybrany rekord. DISM 740 zachowuje HRESULT i wyjaśnia potrzebę elewacji. Conhost używa znaków ASCII na przyciskach i wyłącza cienie kontrolek. Dodano asercje odczytu błędu i menu rejestracji. Ocena widoczności w obu hostach `PENDING_MANUAL_VALIDATION`.

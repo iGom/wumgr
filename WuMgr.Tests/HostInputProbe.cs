@@ -33,7 +33,7 @@ internal static class HostInputProbe
     [DllImport("kernel32.dll", SetLastError = true, ExactSpelling = true)]
     private static extern bool ReadConsoleInputW(nint handle, out InputRecord record, uint count, out uint read);
 
-    internal static int Run(string directory, string workspace)
+    internal static int Run(string directory, string workspace, bool includeMouse = true)
     {
         if (Console.IsInputRedirected || Console.IsOutputRedirected || !Path.IsPathFullyQualified(workspace) ||
             Directory.Exists(workspace) || File.Exists(workspace))
@@ -57,14 +57,16 @@ internal static class HostInputProbe
                 if (!GetConsoleMode(handle, out uint effective)) throw new Win32Exception(Marshal.GetLastWin32Error());
                 Write(new { layer = "console-mode", original, requested, effective,
                     windowsTerminalSession=TerminalInputHost.WindowsTerminal, wtSessionPresent=!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("WT_SESSION")) });
-                foreach (var gesture in new[] { "F2", "F3", "Ctrl+F3", "Click", "Ctrl+Click", "Shift+Click", "Ctrl+Shift+Click" }) Capture(handle, gesture, Write);
+                foreach (var gesture in new[] { "F2", "F3", "Ctrl+F3", "Click", "Ctrl+Click", "Shift+Click", "Ctrl+Shift+Click" })
+                    if (includeMouse || !gesture.EndsWith("Click",StringComparison.Ordinal)) Capture(handle, gesture, Write);
             }
             finally
             {
                 if (!SetConsoleMode(handle, original)) throw new Win32Exception(Marshal.GetLastWin32Error());
             }
 
-            Console.WriteLine("WuMgr Overview: press F2 then Esc, F3 twice, Ctrl+F3 then Esc if the chooser opens. Click a row, Shift+click another, then Ctrl+Shift+click a third. Quit with F10.");
+            Console.WriteLine("WuMgr Overview: press F2 then Esc, F3 twice, Ctrl+F3 then Esc if the chooser opens. Quit with F10.");
+            if (includeMouse) Console.WriteLine("Also click a row, Shift+click another and Ctrl+Shift+click a third.");
             var counts = new Dictionary<string,int>();
             bool dropped = false;
             var timer = Stopwatch.StartNew();

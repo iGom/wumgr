@@ -63,6 +63,8 @@ internal static class Program
             Console.WriteLine(JsonSerializer.Serialize(noticeReport,WuMgr.Core.Management.OutputFormat.Json));
             return noticeReport.Status == "submitted" ? 0 : 1;
         }
+        if (args is ["--owner-stage10-host-input", var keyboardDirectory, var keyboardWorkspace, "--keyboard-only"])
+            return HostInputProbe.Run(keyboardDirectory, keyboardWorkspace, false);
         if (args is ["--owner-stage10-host-input", var directory, var workspace]) return HostInputProbe.Run(directory, workspace);
         if (args is ["--owner-stage10-installer-paths"]) return InstallerPathProbe.Run();
         if (args.Length > 0 && args[0] == "--owner-stage10-policy-fault") return PolicyFaultProbe.Run(args);
