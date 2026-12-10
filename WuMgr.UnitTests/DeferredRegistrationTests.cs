@@ -1,3 +1,4 @@
+using WuMgr.Core;
 using WuMgr.Core.Applications;
 using WuMgr.Core.Management;
 
