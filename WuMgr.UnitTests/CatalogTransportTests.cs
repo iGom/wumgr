@@ -59,7 +59,7 @@ internal static class CatalogTransportTests
         var directory=Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString());
         try {
             const string product="ABCDEFGHIJKL";
-            string name=Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes("DisplayCatalog|"+product+"|GB|en-GB")))+".json";
+            string name=Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes("DisplayCatalog|applicable-v3|"+product+"|GB|en-GB")))+".json";
             var store=new AppSnapshotStore<MetadataObservation<DisplayProduct>>(directory,name,local.Sid);
             store.Save(new("DisplayCatalog","US","en-US",now,new(product,"untrusted title",null,null,null,[])) { Selector=product },null);
             var result=await AppUpdates.Read(new(WuMgr.Core.Management.ActionId.AppUpdates) { Cached=true,Market="GB",Locale="en-GB" },
