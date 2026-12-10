@@ -474,12 +474,9 @@ function Measure-HostInput {
                 $keys[$layer]=@($trace | Where-Object layer -eq $layer | ForEach-Object { $_.value })
             }
             Evidence 'host-input-summary' @{ownerConfirmed=$confirmed;layers=$keys;sorts=$directions;chooserOpened=$opened}
-            if ($confirmed -ne 'yes' -or @($trace | Where-Object layer -eq 'console-end').Count -ne 3 -or
-                !($trace | Where-Object { $_.layer -eq 'tui-exit' -and !$_.capped }) -or !('F2' -in $keys['app-key'])) {
-                Pending 'Incomplete input control or observation. See host-input.jsonl.'
-            }
-            Assert ($directions.Count -eq 2 -and $directions[0].Split('/')[0] -eq $directions[1].Split('/')[0] -and
-                $directions[0] -ne $directions[1] -and $opened -eq 1) 'F3 reversal pair or Ctrl+F3 chooser missing. Inspect per-layer observations.'
+            $assessment=Get-SortObservation $trace $confirmed
+            if ($assessment -eq 'PENDING_MANUAL_VALIDATION') { Pending 'Incomplete native or TUI control. See host-input.jsonl.' }
+            Assert ($assessment -eq 'PASS') 'Missing same-field F3 reversal or Ctrl+F3 chooser.'
             "Owner confirmed both reversals and chooser on $hostLabel. See the separate native and TUI samples."
         } finally { [IO.Directory]::Delete($tmp,$true) }
     }

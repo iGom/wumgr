@@ -48,7 +48,7 @@ try {
         Copy-Item (Join-Path $stageFolder 'scenarios.json'),(Join-Path $stageFolder 'MATRIX.md') $kit
         Copy-Item (Join-Path $stageFolder 'RETEST.md'),(Join-Path $stageFolder 'supplemental.json') $kit
         Copy-Item (Join-Path $stageFolder 'interaction.csv') $kit
-        Copy-Item (Join-Path $stageFolder 'defender-history.fixture.json') $kit
+        Copy-Item (Join-Path $stageFolder '*.fixture.json') $kit
         & (Join-Path $stageFolder 'Test-RetestEvidence.ps1') | Tee-Object -FilePath (Join-Path $logs 'retest-predicates.txt') | Write-Host
         $ownerReports=Join-Path $root 'validation/stage-10/remediation'
         foreach ($report in 'owner-r4.csv','owner-r5.md','owner-fix13-wpn.md','owner-20261206-r6.md','owner-xboxidentity-20261206.md','owner-a04e166-r5.md') {

@@ -65,15 +65,18 @@ internal static class HostInputProbe
             }
 
             Console.WriteLine("WuMgr Overview: press F2 then Esc, F3 twice, Ctrl+F3 then Esc if the chooser opens. Click a row, Shift+click another, then Ctrl+Shift+click a third. Quit with F10.");
-            int count = 0;
+            var counts = new Dictionary<string,int>();
+            bool dropped = false;
             var timer = Stopwatch.StartNew();
             Write(new { layer = "tui-start", utc = DateTimeOffset.UtcNow });
             int result = TerminalUi.RunOwnerInputTrace(workspace, (layer, value) =>
             {
-                if (count++ < 192 && timer.Elapsed < TimeSpan.FromMinutes(3))
-                    Write(new { layer, value, utc = DateTimeOffset.UtcNow });
+                counts.TryGetValue(layer, out int count);
+                if (count >= 32 || timer.Elapsed >= TimeSpan.FromMinutes(3)) { dropped = true; return; }
+                counts[layer] = count + 1;
+                Write(new { layer, value, utc = DateTimeOffset.UtcNow });
             });
-            Write(new { layer = "tui-exit", result, capped = count > 192 || timer.Elapsed >= TimeSpan.FromMinutes(3) });
+            Write(new { layer = "tui-exit", result, capped = dropped });
             return result;
         }
         catch (Exception e)

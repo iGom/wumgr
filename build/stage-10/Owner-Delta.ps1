@@ -32,9 +32,8 @@ function Measure-CatalogUpdates {
         $downloadPlan=Wu 'leaf-download-plan' @('apps','download',$row.id,'--dry-run')
         $installPlan=Wu 'root-install-plan' @('apps','install',$row.appUpdate.installOfferId,'--dry-run')
         Success $downloadPlan;Success $installPlan
-        Assert ($downloadPlan.data.ids.Count -eq 1 -and $downloadPlan.data.ids[0] -ceq $row.id -and !$downloadPlan.data.installs -and
-            $installPlan.data.ids.Count -eq 1 -and $installPlan.data.ids[0] -ceq $row.appUpdate.installOfferId -and $installPlan.data.installs -and
-            $row.id -cne $row.appUpdate.installOfferId) 'Leaf and root plan mismatch.'
+        Assert ((Test-ExactAppPlan $downloadPlan $row.id Leaf) -and
+            (Test-ExactAppPlan $installPlan $row.appUpdate.installOfferId Install) -and $row.id -cne $row.appUpdate.installOfferId) 'Leaf and root plan mismatch.'
         $after=Native-Item (Wu 'post-metadata-resources' @('apps','urls',$row.id))
         Assert ($after.cached -eq $false) 'Cached state changed during the metadata-only probe.'
         Assert (@($cache.data|Where-Object { $_.id -eq $row.id -and $_.availableVersion -eq $row.availableVersion }).Count -eq 1) 'Offline replay differs.'
@@ -58,8 +57,8 @@ function Measure-InstallRoot([switch]$Install) {
         $argsRoot=if ($Install) { @('apps','install',$OfferId) } else { @('apps','download',$OfferId,'--install-root') }
         $plan=Wu 'installation-root-plan' ($argsRoot+@('--dry-run'))
         Success $plan
-        Assert ($plan.data.ids.Count -eq 1 -and $plan.data.ids[0] -ceq $OfferId -and
-            $plan.data.installs -eq [bool]$Install -and $plan.data.payload.installRoot -eq (!$Install)) 'Wrong native action or target.'
+        $purpose=if ($Install) { 'Install' } else { 'Prepare' }
+        Assert (Test-ExactAppPlan $plan $OfferId $purpose) 'Wrong native action or target.'
         Confirm-Apply
         $result=Wu 'native-root' ($argsRoot+@('--yes')+@($licence | Where-Object { $_ }))
         $data=Native-Item $result

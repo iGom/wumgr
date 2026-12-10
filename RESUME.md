@@ -82,6 +82,8 @@ Otwarte FAIL: 10-network i 10-notice. PENDING_MANUAL_VALIDATION: 10-uninstall (W
 
 ### Checkpointy poprawek r7/r3
 
+- FIX-QA-03/04 — Walidator sprawdza `data.operation` i typy flag trzech rzeczywistych planów Xbox TCUI. Formalny pomiar conhost sprawdza każdą kontrolkę konsolową, przejście F2 oraz parę zmian kierunku tej samej kolumny. Ślad rezerwuje miejsce osobno dla każdej warstwy. Przenośne fixtures obejmują historyczny brak F2, sześć prawidłowych zmian i przypadki negatywne. Wykonano statyczną kontrolę diff, CI i retest właściciela przed odbiorem.
+
 - FIX-22 — Rozdzielono wynik instalacji i późniejszy stan aplikacji. `apps install-status ROOT` odczytuje ofertę, graf, oba Main i pending. Dziennik zachowuje historyczne HRESULT. Procesy są obserwowane w sesji właściciela. Przygotowano testy CU35–37, różnej rewizji i niepełnego odczytu; kompilacja i testy grupowane w następnym CI. Walidacja Windows `PENDING_MANUAL_VALIDATION`.
 
 - FIX-21A/B: wspólny odczyt reguł Bundle, wersji platformy i preferencji Full/Stub, dokładny fallback FE3 z kontrolą korzenia, kategorii, rodziny, rewizji i pliku, źródło oraz powód decyzji w JSON/TUI. Dodano regresje z CU01/CU04; oczekują na zbiorcze CI. Nowe odczyty Windows PENDING_MANUAL_VALIDATION.

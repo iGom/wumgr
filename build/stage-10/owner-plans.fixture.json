@@ -1,0 +1,125 @@
+{
+  "install": {
+    "exitCode": 0,
+    "code": "ok",
+    "data": {
+      "operation": {
+        "action": "Install",
+        "ids": [
+          "855e8a7c-ecb4-4ca3-b045-1dfa50104289/cca33df0-8fae-483f-b483-3693fef900a4/1/CurrentUserOnly/S-1-5-21-1-2-3-1001"
+        ],
+        "payload": {
+          "noProgressSeconds": null,
+          "downloadTimeoutSeconds": null,
+          "force": false,
+          "installRoot": false,
+          "noNetwork": false,
+          "showUrls": false,
+          "directory": null,
+          "file": null,
+          "sha256": null,
+          "size": null,
+          "blockMap": null,
+          "dependencies": []
+        },
+        "acceptEula": false,
+        "downloadLimits": null,
+        "resolvesLocalWuaMetadata": true,
+        "target": null,
+        "forcesDownload": false,
+        "transfersPayloads": false,
+        "writesPolicyJournal": false,
+        "revisionVisibility": false,
+        "nativeStagingPossible": false,
+        "copiesFromCache": false,
+        "verifiesArchive": false,
+        "installs": true,
+        "deployment": "WUA on the selected cached offer"
+      }
+    }
+  },
+  "leaf": {
+    "exitCode": 0,
+    "code": "ok",
+    "data": {
+      "operation": {
+        "action": "Download",
+        "ids": [
+          "855e8a7c-ecb4-4ca3-b045-1dfa50104289/99df3d7d-d020-4493-b109-7ee1b20f5114/1/CurrentUserOnly/S-1-5-21-1-2-3-1001"
+        ],
+        "payload": {
+          "noProgressSeconds": 300,
+          "downloadTimeoutSeconds": 1800,
+          "force": false,
+          "installRoot": false,
+          "noNetwork": false,
+          "showUrls": false,
+          "directory": null,
+          "file": null,
+          "sha256": null,
+          "size": null,
+          "blockMap": null,
+          "dependencies": []
+        },
+        "acceptEula": false,
+        "downloadLimits": {
+          "noProgressSeconds": 300,
+          "totalSeconds": 1800
+        },
+        "resolvesLocalWuaMetadata": true,
+        "target": null,
+        "forcesDownload": false,
+        "transfersPayloads": true,
+        "writesPolicyJournal": false,
+        "revisionVisibility": false,
+        "nativeStagingPossible": true,
+        "copiesFromCache": false,
+        "verifiesArchive": false,
+        "installs": false,
+        "deployment": null
+      }
+    }
+  },
+  "root": {
+    "exitCode": 0,
+    "code": "ok",
+    "data": {
+      "operation": {
+        "action": "Download",
+        "ids": [
+          "855e8a7c-ecb4-4ca3-b045-1dfa50104289/cca33df0-8fae-483f-b483-3693fef900a4/1/CurrentUserOnly/S-1-5-21-1-2-3-1001"
+        ],
+        "payload": {
+          "noProgressSeconds": 300,
+          "downloadTimeoutSeconds": 1800,
+          "force": false,
+          "installRoot": true,
+          "noNetwork": false,
+          "showUrls": false,
+          "directory": null,
+          "file": null,
+          "sha256": null,
+          "size": null,
+          "blockMap": null,
+          "dependencies": []
+        },
+        "acceptEula": false,
+        "downloadLimits": {
+          "noProgressSeconds": 300,
+          "totalSeconds": 1800
+        },
+        "resolvesLocalWuaMetadata": true,
+        "target": "exact installation root and its native dependencies",
+        "forcesDownload": false,
+        "transfersPayloads": true,
+        "writesPolicyJournal": false,
+        "revisionVisibility": false,
+        "nativeStagingPossible": true,
+        "copiesFromCache": false,
+        "verifiesArchive": false,
+        "installs": false,
+        "deployment": null
+      }
+    }
+  }
+}

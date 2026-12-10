@@ -13,3 +13,19 @@ if (!(Test-WuMgrRestartReceipt $r $stamp 'source' 'digest' 'Exact')) { throw 'HR
 if ((Test-WuMgrRestartReceipt $r $stamp 'another' 'digest' 'Exact') -or (Test-WuMgrRestartReceipt $r $stamp 'source' 'wrong' 'Exact') -or
     (Test-WuMgrRestartReceipt @{exitCode=3010} $stamp 'source' 'digest' 'Exact')) { throw 'Foreign servicing receipt' }
 'PASS owner retest predicates: terminal host, exact CBS selection, bound reboot receipt'
+
+$plans=Get-Content -Raw (Join-Path $PSScriptRoot 'owner-plans.fixture.json') | ConvertFrom-Json -AsHashtable
+foreach ($entry in @(@('leaf','Leaf'),@('root','Prepare'),@('install','Install'))) {
+    $reply=$plans[$entry[0]];$id=$reply.data.operation.ids[0]
+    if (!(Test-ExactAppPlan $reply $id $entry[1]) -or (Test-ExactAppPlan $reply 'other' $entry[1]) -or
+        (Test-ExactAppPlan @{exitCode=0;code='ok';data=$reply.data.operation} $id $entry[1])) { throw "Invalid plan binding for $($entry[0])" }
+}
+$plans.leaf.data.operation.installs='false'
+if (Test-ExactAppPlan $plans.leaf $plans.leaf.data.operation.ids[0] Leaf) { throw 'String accepted as boolean' }
+$trace=@(Get-Content -Raw (Join-Path $PSScriptRoot 'owner-sort.fixture.json') | ConvertFrom-Json)
+if ((Get-SortObservation $trace yes) -ne 'PENDING_MANUAL_VALIDATION') { throw 'Historical missing F2 evidence' }
+$trace+=@{layer='sections-opened';value='F2'}
+if ((Get-SortObservation $trace yes) -ne 'PASS') { throw 'Extra reversals or unrelated capped events discarded a complete gesture' }
+$bad=@($trace | Where-Object { $_.layer -notin 'f3-rendered','tui-exit' })+@(@{layer='f3-rendered';value='title/ascending'},@{layer='f3-rendered';value='size/descending'},@{layer='tui-exit';result=0;capped=$false})
+if ((Get-SortObservation $bad yes) -ne 'FAIL') { throw 'Cross-field reversal accepted' }
+'PASS QA-03 captured scoped plans and QA-04 host trace regressions'

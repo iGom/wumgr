@@ -19,3 +19,37 @@ function Test-WuMgrRestartReceipt($Original,$Stamp,[string]$Source,[string]$Dige
         $Original.data.servicing.finalStateConfirmed -eq $false -and $Original.data.servicing.before.identity -ceq $Identity -and
         $Stamp.identity -ceq $Identity -and $Stamp.source -ceq $Source -and $Stamp.sha256 -eq $Digest)
 }
+
+function Test-ExactAppPlan($Reply,[string]$Id,[ValidateSet('Leaf','Prepare','Install')][string]$Purpose) {
+    $op=$Reply.data.operation
+    if ($null -eq $Reply.exitCode -or $Reply.exitCode -ne 0 -or $Reply.code -cne 'ok' -or !$op -or
+        $op.ids -isnot [array] -or $op.ids.Count -ne 1 -or $op.ids[0] -cne $Id) { return $false }
+    $install=$Purpose -eq 'Install'
+    $action=if ($install) { 'Install' } else { 'Download' }
+    return ($op.action -ceq $action -and $op.installs -is [bool] -and $op.installs -eq $install -and
+        $op.transfersPayloads -is [bool] -and $op.transfersPayloads -ne $install -and
+        $op.payload.installRoot -is [bool] -and $op.payload.installRoot -eq ($Purpose -eq 'Prepare') -and
+        $op.forcesDownload -is [bool] -and !$op.forcesDownload -and $op.payload.force -is [bool] -and !$op.payload.force)
+}
+
+function Get-SortObservation($Trace,[string]$Confirmation) {
+    $tokens=@{'F2'=@('SS3-Q','CSI-12~');'F3'=@('SS3-R','CSI-13~');'Ctrl+F3'=@('CSI-1;5R','CSI-13;5~','SS3-1;5R','SS3-5R')}
+    if ($Confirmation -ne 'yes' -or !($Trace | Where-Object { $_.layer -eq 'tui-exit' -and $null -ne $_.result -and $_.result -eq 0 })) { return 'PENDING_MANUAL_VALIDATION' }
+    foreach ($key in $tokens.Keys) {
+        $end=@($Trace | Where-Object { $_.layer -eq 'console-end' -and $_.gesture -ceq $key -and $_.observations -gt 0 })
+        $native=@($Trace | Where-Object { $_.gesture -ceq $key -and (($_.layer -eq 'console-vk' -and $_.value -ceq $key) -or ($_.layer -eq 'console-vt' -and $_.value -cin $tokens[$key])) })
+        if (!$end.Count -or !$native.Count) { return 'PENDING_MANUAL_VALIDATION' }
+    }
+    if (!($Trace | Where-Object { ($_.layer -in 'app-key','manager-main','manager-table' -and $_.value -ceq 'F2') -or ($_.layer -eq 'sections-opened' -and $_.value -ceq 'F2') })) { return 'PENDING_MANUAL_VALIDATION' }
+    $previous='';$pair=$false
+    foreach ($event in @($Trace | Where-Object layer -eq 'f3-rendered')) {
+        if ($event.value -cmatch '^([^/]+)/(ascending|descending)$') {
+            $opposite=if ($Matches[2] -eq 'ascending') { 'descending' } else { 'ascending' }
+            if ($previous -ceq ($Matches[1]+'/'+$opposite)) { $pair=$true }
+        }
+        $previous=$event.value
+    }
+    if ($pair -and ($Trace | Where-Object { $_.layer -eq 'sort-chooser' -and $_.value -eq 'opened' })) { return 'PASS' }
+    if ($Trace | Where-Object { $_.layer -eq 'tui-exit' -and $_.capped }) { return 'PENDING_MANUAL_VALIDATION' }
+    return 'FAIL'
+}

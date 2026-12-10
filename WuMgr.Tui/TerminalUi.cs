@@ -447,6 +447,7 @@ internal sealed partial class ManagerScreen : IDisposable
             Note("Keyboard", "Tab / Shift+Tab: move focus\nF2: sections    Ctrl+F: filter    F3: reverse current sort    Ctrl+F3: choose column    click a header: sort    Ctrl+G: choose grouping\nShift+click / Shift+Up/Down: range    Ctrl+Shift+click: add range    Ctrl+click / Space: toggle    Ctrl+A: select visible    Ctrl+D: clear selection\nEnter: full package or policy details    Ctrl+C: copy record ID\nF4: choose source or application query    F5: refresh this section    F6: operations\nF7: copy filtered or selected records (TSV/JSON)    F8: last result and log    F9: cancel    F10: quit");
         else if (key == Key.F2)
         {
+            inputTrace?.Record("sections-opened","F2");
             int i = Choose("Sections", Sections.Select(s => SectionName(s.Id, s.Name)).ToArray());
             if (i >= 0)
             {

@@ -1,0 +1,205 @@
+[
+  {
+    "layer": "console-vk",
+    "gesture": "F2",
+    "value": "F2"
+  },
+  {
+    "layer": "console-end",
+    "gesture": "F2",
+    "observations": 1
+  },
+  {
+    "layer": "console-vk",
+    "gesture": "F3",
+    "value": "F3"
+  },
+  {
+    "layer": "console-end",
+    "gesture": "F3",
+    "observations": 1
+  },
+  {
+    "layer": "console-vk",
+    "gesture": "Ctrl+F3",
+    "value": "Ctrl+F3"
+  },
+  {
+    "layer": "console-end",
+    "gesture": "Ctrl+F3",
+    "observations": 1
+  },
+  {
+    "layer": "console-end",
+    "gesture": "Click",
+    "observations": 1
+  },
+  {
+    "layer": "console-end",
+    "gesture": "Ctrl+Click",
+    "observations": 1
+  },
+  {
+    "layer": "console-end",
+    "gesture": "Shift+Click",
+    "observations": 1
+  },
+  {
+    "layer": "console-end",
+    "gesture": "Ctrl+Shift+Click",
+    "observations": 1
+  },
+  {
+    "layer": "app-key",
+    "value": "F3"
+  },
+  {
+    "layer": "manager-table",
+    "value": "F3"
+  },
+  {
+    "layer": "f3-rendered",
+    "value": "title/descending"
+  },
+  {
+    "layer": "driver-key",
+    "value": "F3"
+  },
+  {
+    "layer": "app-key",
+    "value": "F3"
+  },
+  {
+    "layer": "manager-table",
+    "value": "F3"
+  },
+  {
+    "layer": "f3-rendered",
+    "value": "title/ascending"
+  },
+  {
+    "layer": "driver-key",
+    "value": "F3"
+  },
+  {
+    "layer": "app-key",
+    "value": "F3"
+  },
+  {
+    "layer": "manager-table",
+    "value": "F3"
+  },
+  {
+    "layer": "f3-rendered",
+    "value": "title/descending"
+  },
+  {
+    "layer": "driver-key",
+    "value": "F3"
+  },
+  {
+    "layer": "app-key",
+    "value": "F3"
+  },
+  {
+    "layer": "manager-table",
+    "value": "F3"
+  },
+  {
+    "layer": "f3-rendered",
+    "value": "title/ascending"
+  },
+  {
+    "layer": "driver-key",
+    "value": "F3"
+  },
+  {
+    "layer": "app-key",
+    "value": "F3"
+  },
+  {
+    "layer": "manager-table",
+    "value": "F3"
+  },
+  {
+    "layer": "f3-rendered",
+    "value": "title/descending"
+  },
+  {
+    "layer": "driver-key",
+    "value": "F3"
+  },
+  {
+    "layer": "app-key",
+    "value": "F3"
+  },
+  {
+    "layer": "manager-table",
+    "value": "F3"
+  },
+  {
+    "layer": "f3-rendered",
+    "value": "title/ascending"
+  },
+  {
+    "layer": "driver-key",
+    "value": "F3"
+  },
+  {
+    "layer": "app-key",
+    "value": "Ctrl+F3"
+  },
+  {
+    "layer": "manager-table",
+    "value": "Ctrl+F3"
+  },
+  {
+    "layer": "sort-chooser",
+    "value": "opened"
+  },
+  {
+    "layer": "app-key",
+    "value": "Ctrl+F3"
+  },
+  {
+    "layer": "driver-key",
+    "value": "Ctrl+F3"
+  },
+  {
+    "layer": "app-key",
+    "value": "Ctrl+F3"
+  },
+  {
+    "layer": "driver-key",
+    "value": "Ctrl+F3"
+  },
+  {
+    "layer": "app-key",
+    "value": "Ctrl+F3"
+  },
+  {
+    "layer": "driver-key",
+    "value": "Ctrl+F3"
+  },
+  {
+    "layer": "app-key",
+    "value": "F3"
+  },
+  {
+    "layer": "driver-key",
+    "value": "F3"
+  },
+  {
+    "layer": "sort-chooser",
+    "value": "canceled"
+  },
+  {
+    "layer": "driver-key",
+    "value": "Ctrl+F3"
+  },
+  {
+    "layer": "tui-exit",
+    "result": 0,
+    "capped": true
+  }
+]
