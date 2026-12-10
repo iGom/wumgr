@@ -53,3 +53,23 @@ function Get-SortObservation($Trace,[string]$Confirmation) {
     if ($Trace | Where-Object { $_.layer -eq 'tui-exit' -and $_.capped }) { return 'PENDING_MANUAL_VALIDATION' }
     return 'FAIL'
 }
+
+function Test-StubReference($Sample,[string]$Sid,[string]$Family,[string]$FullName,[string]$Reason) {
+    if ($Sample.ok -isnot [bool] -or !$Sample.ok -or $Sample.engine -cne 'Desktop' -or $Sample.version -notmatch '^5\.1\.' -or
+        $Sample.x64 -isnot [bool] -or !$Sample.x64 -or $Sample.sid -cne $Sid -or $Sample.family -cne $Family -or
+        $Sample.fullName -cne $FullName -or $Sample.isStub -isnot [bool] -or $Sample.preference -cnotin 'Full','Stub') { return $false }
+    return $Reason -ceq ('native_preference_'+$Sample.preference.ToLowerInvariant())
+}
+
+function Get-CatalogRootUnavailable($Snapshot,[string]$Offer,[string]$Sid) {
+    $parts=$Offer.Split('/')
+    if ($parts.Count -eq 5 -and $parts[0] -eq '855e8a7c-ecb4-4ca3-b045-1dfa50104289' -and $parts[3] -ceq 'CurrentUserOnly' -and $parts[4] -ceq $Sid) {
+        foreach ($row in $Snapshot.data) {
+            if ($row.context -cne $Sid -or $row.appUpdate.confidence -ne 'stale') { continue }
+            if ($row.appUpdate.roots | Where-Object { [string]$_.updateId -eq $parts[1] -and [string]$_.revision -ceq $parts[2] }) {
+                return @{code='stale_metadata';sources=@($row.appUpdate.staleSources);message='The exact root has expired or future-dated metadata (four-hour TTL). Run apps updates online for the same account, market and locale, then recheck this root.'}
+            }
+        }
+    }
+    return @{code='no_applicable_exact_root';message='Select one exact applicable installation root in this account and workspace.'}
+}

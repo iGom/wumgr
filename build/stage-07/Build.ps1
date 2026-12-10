@@ -17,7 +17,7 @@ try {
         }
     }
     $stageFolder = Join-Path $root ('build/stage-{0:d2}' -f $Stage)
-    $ownerScripts = if ($Stage -eq 10) { @('Invoke-Validation.ps1','Owner-Scenarios.ps1','DefenderEvidence.ps1','Test-DefenderEvidence.ps1','CatalogComparison.ps1','Owner-Delta.ps1','RetestEvidence.ps1','Test-RetestEvidence.ps1') } elseif ($Stage -eq 9) { @('Invoke-PolicyValidation.ps1') } elseif ($Stage -eq 8) { @('Invoke-Validation.ps1','Read-PackageReference.ps1') } else { @('Invoke-ContextValidation.ps1') }
+    $ownerScripts = if ($Stage -eq 10) { @('Invoke-Validation.ps1','Owner-Scenarios.ps1','DefenderEvidence.ps1','Test-DefenderEvidence.ps1','CatalogComparison.ps1','Owner-Delta.ps1','Read-StubPreference51.ps1','RetestEvidence.ps1','Test-RetestEvidence.ps1') } elseif ($Stage -eq 9) { @('Invoke-PolicyValidation.ps1') } elseif ($Stage -eq 8) { @('Invoke-Validation.ps1','Read-PackageReference.ps1') } else { @('Invoke-ContextValidation.ps1') }
     foreach ($name in $ownerScripts) {
         $tokens = $null
         $syntax = $null

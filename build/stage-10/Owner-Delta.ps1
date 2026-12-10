@@ -1,4 +1,24 @@
 # Owner-only live observations. CI only parses this script.
+function Read-StubReference([string]$Pfn,[string]$FullName) {
+    $exe=Join-Path $env:SystemRoot 'System32/WindowsPowerShell/v1.0/powershell.exe'
+    $scriptPath=Join-Path $kit 'Read-StubPreference51.ps1'
+    if (!(Test-Path -LiteralPath $exe -PathType Leaf)) { throw 'Independent Windows PowerShell 5.1 host unavailable.' }
+    $psi=[Diagnostics.ProcessStartInfo]::new($exe)
+    $psi.UseShellExecute=$false
+    $psi.RedirectStandardOutput=$psi.RedirectStandardError=$true
+    $psi.StandardOutputEncoding=$psi.StandardErrorEncoding=[Text.UTF8Encoding]::new($false)
+    foreach ($arg in @('-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',$scriptPath,'-Family',$Pfn,'-FullName',$FullName)) { $psi.ArgumentList.Add($arg) }
+    $child=[Diagnostics.Process]::Start($psi)
+    try {
+        $stdout=$child.StandardOutput.ReadToEndAsync();$stderr=$child.StandardError.ReadToEndAsync()
+        if (!$child.WaitForExit(30000)) { $child.Kill($true);throw 'Independent Windows PowerShell 5.1 read timed out.' }
+        $outText=$stdout.GetAwaiter().GetResult();$errText=$stderr.GetAwaiter().GetResult()
+        Evidence 'stub-reference-host' @{exit=$child.ExitCode;stderr=$errText;stdout=$outText}
+        if ($child.ExitCode -ne 0) { throw "Independent PS5.1 WinRT reference failed with exit $($child.ExitCode). See raw/stub-reference-host.json." }
+        return ($outText | ConvertFrom-Json -AsHashtable)
+    } finally { $child.Dispose() }
+}
+
 function Measure-CatalogUpdates {
     $variants=$Phase -eq 'CatalogVariants'
     $caseId=if ($variants) { 'fix21-catalog-variant' } else { 'fix-dcat-installed-updates' }
@@ -36,9 +56,8 @@ function Measure-CatalogUpdates {
             Assert ($row.appUpdate.targetMain.fullName -ceq $ExpectedMain -and $ExpectedMain -cin $mainReference -and
                 $row.appUpdate.identitySource -ceq $IdentitySource -and $row.appUpdate.selectionReason) 'Exact Main, selection reason or metadata provenance differs.'
             if ($row.appUpdate.selectionReason -like 'native_preference_*') {
-                $pm=[Windows.Management.Deployment.PackageManager,Windows.Management.Deployment,ContentType=WindowsRuntime]::new()
-                $preference=$pm.GetPackageStubPreference($CatalogFamily).ToString()
-                Assert ($row.appUpdate.selectionReason -eq ('native_preference_'+$preference.ToLowerInvariant())) 'Native Full/Stub preference differs.'
+                $sample=Read-StubReference $CatalogFamily $main[0].PackageFullName
+                Assert (Test-StubReference $sample $sid $CatalogFamily $main[0].PackageFullName $row.appUpdate.selectionReason) 'Independent PS5.1 Full/Stub preference, account or Main differs.'
             }
         }
         $downloadPlan=Wu 'leaf-download-plan' @('apps','download',$row.id,'--dry-run')
@@ -117,7 +136,11 @@ function Measure-InstallRoot([switch]$Install) {
         $snapshot=Wu 'root-snapshot' @('apps','updates','--cached','--market',$Market,'--locale',$Locale)
         Assert ($snapshot.exitCode -in 0,5) 'No readable metadata snapshot in this workspace.'
         $found=@($snapshot.data | Where-Object { $_.appUpdate.installOfferId -ceq $OfferId -and $_.appUpdate.confidence -eq 'confirmed' -and $_.state -eq 'Pending' })
-        if ($found.Count -ne 1) { Pending 'Select one exact applicable installation root in this account and workspace.' }
+        if ($found.Count -ne 1) {
+            $why=Get-CatalogRootUnavailable $snapshot $OfferId $sid
+            Evidence 'root-availability' $why
+            Pending $why.message
+        }
         $row=$found[0]
         Assert ($row.id -cne $OfferId -and $row.context -eq $sid) 'Content/root or SID mismatch.'
         $before=@(Get-AppxPackage -PackageTypeFilter Main -ErrorAction Stop | Where-Object PackageFamilyName -eq $row.family)

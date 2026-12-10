@@ -47,7 +47,8 @@ internal static class CatalogUpdateTests
         Check(Join(files.Select(f=>f==exact ? f with { Revision=f.Revision with { Revision=9 } } : f).ToArray())!.State=="Unknown","Wrong revision");
         Check(Join([..files,exact with { Sha256="different" }])!.State=="Unknown","Conflicting exact payload");
         Check(Join(files.Select(f=>f==exact ? f with { Sha256="different" } : f).ToArray())!.State=="Unknown","Digest disagreement");
-        Check(Join(files,stamp:now.AddDays(-1))!.AppUpdate!.Confidence=="stale","Stale evidence");
+        var stale=Join(files,stamp:now.AddDays(-1))!.AppUpdate!;
+        Check(stale.Confidence=="stale" && stale.StaleSources.Length>0 && stale.InstallOfferId==null,"Stale evidence reports its source and disables installation");
         Check(Join(files,pkg:local with { Identity=before with { Version="2.0.0.0" } })==null,"No downgrade");
         Check(Join(files,pkg:local with { Identity=before with { Family="Example.Other_8wekyb3d8bbwe" } })!.AvailableVersion==null,"PFN conflict");
         foreach (string invalid in new[] {"<bad", "<!DOCTYPE r [<!ENTITY x 'bad'>]><r>&x;</r>"}) {

@@ -16,6 +16,7 @@ public sealed record AppUpdateDetails(string ProductId,string Market,string Loca
     public Fe3QueryEvidence[] Fe3Queries { get; init; } = [];
     public string? IdentitySource { get; init; }
     public string? SelectionReason { get; init; }
+    public string[] StaleSources { get; init; } = [];
     public PackageIdentityInfo? TargetMain { get; init; }
     public string NativeState { get; init; } = "Unknown";
     public string? InstallOfferId { get; init; }
@@ -264,8 +265,13 @@ internal static class AppUpdates
             } else reasons.Add("exact_bundle_rules_missing");
         }
         var unique=choices.DistinctBy(c=>(c.Main.FullName,c.Leaf.Id,c.File.Identity.FullName)).ToArray();
-        bool stale=!FreshAt(graph.ObservedAt,now) || localObservedAt.HasValue && !FreshAt(localObservedAt.Value,now) ||
-            display!=null && (choices.Count==0 || choices.Any(c=>c.Source=="exact_display_and_fe3")) && !FreshAt(display.ObservedAt,now) || observations.Any(o=>!FreshAt(o.Response.ObservedAt,now));
+        var staleSources=new List<string>();
+        if (!FreshAt(graph.ObservedAt,now)) staleSources.Add("WUA");
+        if (localObservedAt.HasValue && !FreshAt(localObservedAt.Value,now)) staleSources.Add("PackageManager");
+        if (display!=null && (choices.Count==0 || choices.Any(c=>c.Source=="exact_display_and_fe3")) && !FreshAt(display.ObservedAt,now))
+            staleSources.Add("DisplayCatalog");
+        if (observations.Any(o=>!FreshAt(o.Response.ObservedAt,now))) staleSources.Add("FE3");
+        bool stale=staleSources.Count>0;
         bool confirmed=!conflict&&!stale&&unique.Length==1 && current.Length==1;
         var choice=confirmed ? unique[0] : default;
         var available=confirmed ? choice.Main.Version : null;
@@ -284,7 +290,7 @@ internal static class AppUpdates
             observations.Count==0 ? null : observations.Min(o=>o.Response.ObservedAt),confirmed && choice.File.Identity.ResourceId=="~" ? choice.File.Identity.Version : null,
             latest,display?.Data.Notes,display?.Data.Publisher,confidence,null,roots.Select(n=>n.Id).ToArray(),graph.Edges.Where(e=>reached.Contains(e.Parent)).ToArray(),[..leaves]) {
                 TargetMain=confirmed ? choice.Main : null,IdentitySource=confirmed ? choice.Source : null,
-                SelectionReason=confirmed ? choice.Reason : string.Join(", ",reasons),
+                SelectionReason=confirmed ? choice.Reason : string.Join(", ",reasons),StaleSources=[..staleSources],
                 NativeState=nativeState,Registrations=current,InstallRootCached=installRoots.Length==1 ? installRoots[0].Metadata.Downloaded : null,Fe3Queries=observations.Select(o=>o.Evidence).OfType<Fe3QueryEvidence>().ToArray(),
                 Categories=mapped.Select(f=>f.Category).Concat(observations.Select(o=>o.Category)).Distinct().Order().ToArray(),
                 InstallOfferId=installRoots.Length==1 && choice.Leaf.Metadata.Installed==false ? Key(installRoots[0].Id) : null

@@ -29,3 +29,17 @@ if ((Get-SortObservation $trace yes) -ne 'PASS') { throw 'Extra reversals or unr
 $bad=@($trace | Where-Object { $_.layer -notin 'f3-rendered','tui-exit' })+@(@{layer='f3-rendered';value='title/ascending'},@{layer='f3-rendered';value='size/descending'},@{layer='tui-exit';result=0;capped=$false})
 if ((Get-SortObservation $bad yes) -ne 'FAIL') { throw 'Cross-field reversal accepted' }
 'PASS QA-03 captured scoped plans and QA-04 host trace regressions'
+
+$ref=@{ok=$true;engine='Desktop';version='5.1.26100.10248';x64=$true;sid='test-sid';family='demo_family';fullName='demo_full';isStub=$true;preference='Full'}
+if (!(Test-StubReference $ref 'test-sid' 'demo_family' 'demo_full' native_preference_full)) { throw 'Current IsStub and requested preference are independent' }
+foreach ($field in 'engine','sid','family','fullName','preference','isStub') {
+    $bad=$ref.Clone();$bad[$field]='different'
+    if (Test-StubReference $bad 'test-sid' 'demo_family' 'demo_full' native_preference_full) { throw "Unbound WinRT field $field" }
+}
+$key='855e8a7c-ecb4-4ca3-b045-1dfa50104289/2ac7cd4c-fa05-422e-9811-da1b3f9457df/1/CurrentUserOnly/test-sid'
+$root=@{updateId=$key.Split('/')[1];revision=1}
+$snapshot=@{data=@(@{context='test-sid';appUpdate=@{confidence='stale';staleSources=@('WUA');roots=@($root)}})}
+if ((Get-CatalogRootUnavailable $snapshot $key 'test-sid').code -ne 'stale_metadata' -or
+    (Get-CatalogRootUnavailable $snapshot ($key.Replace('/1/','/2/')) 'test-sid').code -eq 'stale_metadata' -or
+    (Get-CatalogRootUnavailable $snapshot $key 'other-sid').code -eq 'stale_metadata') { throw 'TTL reason crossed identity, revision or SID' }
+'PASS WinRT reference identity, independent preference and scoped metadata TTL'
