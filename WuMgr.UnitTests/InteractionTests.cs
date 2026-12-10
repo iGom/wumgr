@@ -27,11 +27,16 @@ internal static class InteractionTests
         Check(!RowCommands.For(Section.History,installed).Contains(RowCommand.Cbs),"History stays read-only");
         var reg=new ViewRow("appx/local","App","Registered"){Family="Some.Family_123"};
         var registration=RowCommands.For(Section.Applications,reg).ToArray();
-        Check(registration.Contains(RowCommand.Family) && registration.Contains(RowCommand.CheckApps) &&
+        Check(registration.Contains(RowCommand.Family) && registration.All(command=>command is RowCommand.Details or RowCommand.Family or RowCommand.Copy or RowCommand.Raw) &&
             !registration.Contains(RowCommand.Prepare) && !registration.Contains(RowCommand.Download),"No transfer of a registration");
         var au=new ViewRow("au","Automatic Windows Update","value"){PolicyEditor=editor};
         Check(RowCommands.For(Section.Policies,au).Contains(RowCommand.Default),"Policy supports default");
         Check(!RowCommands.For(Section.Policies,au with {PolicyEditor=null}).Contains(RowCommand.Default),"No invented reset");
+        foreach (var native in new[]{740,unchecked((int)0x800702E4)})
+        {
+            try { ReservedStorage.Check(native); throw new InvalidDataException("DISM elevation was accepted"); }
+            catch (System.Runtime.InteropServices.COMException ex) { Check(Reply.Error(ex).Code=="elevation_required" && ex.Message.Contains("administrator"),"DISM elevation"); }
+        }
         return Task.CompletedTask;
     }
 }

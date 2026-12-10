@@ -123,6 +123,8 @@ public sealed record Reply(int ExitCode, string Code, string Message, object? Da
             return new(1,"disk_full",error.Message,new { hResult = $"0x{hr:X8}" });
         if (hr is unchecked((int)0x80072EE2) or unchecked((int)0x80072EE7) or unchecked((int)0x80072EFD) or unchecked((int)0x8024402C) or unchecked((int)0x80D03805))
             return new(1,"network_error",error.Message,new { hResult = $"0x{hr:X8}" });
+        if (hr == unchecked((int)0x800702E4))
+            return new(3, "elevation_required", error.Message + " An elevated administrator session is required.", new { hResult = $"0x{hr:X8}", win32 = 740 });
         if (hr == unchecked((int)0x8024802A))
             return new(4, "catalog_scan_error", "WUA could not resolve the service in its local datastore. Refresh the application search online, then read locally.", new { hResult = $"0x{hr:X8}" });
         if (hr == UnsupportedScope)

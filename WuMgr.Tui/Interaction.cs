@@ -9,38 +9,48 @@ namespace WuMgr.Tui;
 
 internal sealed partial class ManagerScreen
 {
-    private readonly List<(Button Button,int Width)> commands=[];
+    private readonly Label commandBar = new() { Y=2, Height=1, Width=Dim.Fill() };
+    private readonly List<(int Start,int End,Action Invoke)> commandHits = [];
+    private (string Caption, Action Invoke) PrimaryCommand() => section switch
+    {
+        Section.Applications => ("Check for updates", CheckApplications),
+        Section.Installed => ("CBS packages", () => CbsBrowser()),
+        Section.Updates or Section.Drivers => ("Scan for updates", () => Load(true)),
+        Section.Policies => ("Policy history", () => Apply(new(ActionId.PolicyHistory,section))),
+        Section.Settings => ("Edit setting", () => { if (Current is {} row) EditSetting(row); }),
+        Section.Overview => ("Background jobs", () => Apply(new(ActionId.Jobs))),
+        Section.History => ("Refresh history", () => Load(true)),
+        _ => ("Refresh hidden", () => Load(true))
+    };
+
     private void BuildCommands()
     {
-        void Add(string title,Action action)
+        commandBar.SetScheme(window.GetScheme() with { Normal=window.GetScheme().HotNormal });
+        commandBar.MouseEvent += (_,mouse) =>
         {
-            var button=new Button { Title=title, Y=Pos.AnchorEnd(1), Height=1, Width=title.Length+4, ShadowStyle=ShadowStyles.None };
-            button.SetScheme(window.GetScheme());
-            button.Accepting+=(_,e)=> { e.Handled=true; action(); };
-            window.Add(button);
-            commands.Add((button,title.Length+4));
-        }
-        Add("Menu",CommandMenu);
-        Add("F6 Actions",Actions);
-        Add("F5 Refresh",()=>Load(true));
-        Add("Details",()=>{ if (Current is {} target) RowDetails(target); });
-        Add("F2 Sections",()=>OnKey(null,Key.F2));
-        Add("F3 Sort",()=>SetSort(sort));
-        Add("F8 Result",()=>OnKey(null,Key.F8));
-        Add("F9 Cancel",()=>OnKey(null,Key.F9));
-        Add("F10 Quit",Quit);
-        Add("F4 Source",()=>OnKey(null,Key.F4));
-        Add("F7 Copy",CopyTable);
-        Add("F1 Help",()=>OnKey(null,Key.F1));
+            if (!mouse.Flags.HasFlag(MouseFlags.LeftButtonClicked) || mouse.Position is not {} position) return;
+            foreach (var hit in commandHits.ToArray())
+                if (position.X >= hit.Start && position.X < hit.End) { mouse.Handled=true; hit.Invoke(); return; }
+        };
+        window.Add(commandBar);
     }
+
     private void SizeCommands()
     {
-        int x=0;
-        foreach(var (button,width) in commands) {
-            button.X=x;
-            button.Visible=x==0 || x+width<=window.Viewport.Width;
-            x+=width;
+        int left = narrow ? 0 : 20;
+        commandBar.X = left;
+        int width = Math.Max(0,window.Viewport.Width-left);
+        var text = new System.Text.StringBuilder();
+        commandHits.Clear();
+        foreach (var (caption,run) in new (string,Action)[] { ("Menu", CommandMenu), PrimaryCommand(), ("F6 Actions",Actions),
+            ("F5 Refresh",()=>Load(true)), ("F8 Result",()=>OnKey(null,Key.F8)), ("F1 Help",()=>OnKey(null,Key.F1)) })
+        {
+            var label = "["+caption+"]";
+            if (text.Length+label.Length>width && text.Length!=0) continue;
+            commandHits.Add((text.Length,text.Length+label.Length,run));
+            text.Append(label).Append(' ');
         }
+        commandBar.Text = text.ToString();
     }
     private void TableCommand(Key key) { table.SetFocus(); OnKey(null,key); }
     private void CommandMenu()
@@ -52,8 +62,8 @@ internal sealed partial class ManagerScreen
             ("Clear selection",()=>TableCommand(Key.D.WithCtrl)),("Copy",CopyTable),("Source / catalog query",()=>OnKey(null,Key.F4)),
             ("Last result / log",()=>OnKey(null,Key.F8)),("Cancel operation",()=>OnKey(null,Key.F9)),("Keyboard help",()=>OnKey(null,Key.F1)),("Quit",Quit)
         };
-        if (section==Section.Applications) entries.Insert(0,("Check for application updates",()=>SetAppPage(new(ActionId.AppUpdates,section))));
-        int i=Choose("Commands",entries.Select(e=>e.Caption).ToArray());
+        entries.Insert(0,PrimaryCommand());
+        int i=Choose(SectionName(section,section.ToString())+" commands",entries.Select(e=>e.Caption).ToArray());
         if (i>=0) entries[i].Run();
     }
     private string? Browse(string title,bool directory=false)

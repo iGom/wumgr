@@ -82,6 +82,8 @@ Otwarte FAIL: 10-network i 10-notice. PENDING_MANUAL_VALIDATION: 10-uninstall (W
 
 ### Checkpointy poprawek r7/r3
 
+- FIX-UI-01/03/09/10 — klikalny wiersz poleceń nad tabelą pokazuje akcję bieżącej sekcji również po zmianie rozmiaru. Menu wiersza aplikacji obejmuje wybrany rekord. DISM 740 zachowuje HRESULT i wyjaśnia potrzebę elewacji. Conhost używa znaków ASCII na przyciskach i wyłącza cienie kontrolek. Dodano asercje odczytu błędu i menu rejestracji. Ocena widoczności w obu hostach `PENDING_MANUAL_VALIDATION`.
+
 - FIX-QA-03/04 — Walidator sprawdza `data.operation` i typy flag trzech rzeczywistych planów Xbox TCUI. Formalny pomiar conhost sprawdza każdą kontrolkę konsolową, przejście F2 oraz parę zmian kierunku tej samej kolumny. Ślad rezerwuje miejsce osobno dla każdej warstwy. Przenośne fixtures obejmują historyczny brak F2, sześć prawidłowych zmian i przypadki negatywne. Wykonano statyczną kontrolę diff, CI i retest właściciela przed odbiorem.
 
 - FIX-22 — Rozdzielono wynik instalacji i późniejszy stan aplikacji. `apps install-status ROOT` odczytuje ofertę, graf, oba Main i pending. Dziennik zachowuje historyczne HRESULT. Procesy są obserwowane w sesji właściciela. Przygotowano testy CU35–37, różnej rewizji i niepełnego odczytu; kompilacja i testy grupowane w następnym CI. Walidacja Windows `PENDING_MANUAL_VALIDATION`.

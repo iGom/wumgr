@@ -21,7 +21,6 @@ internal sealed partial class ManagerScreen
         switch(entries[choice]) {
             case RowCommand.Details: RowDetails(row);break;
             case RowCommand.Raw: Note(row.Title,JsonSerializer.Serialize(new { row,row.AppDetail,row.Update },OutputFormat.Pretty));break;
-            case RowCommand.CheckApps: CheckApplications();break;
             case RowCommand.Family: FamilyPolicy(row.Family);break;
             case RowCommand.Copy: Copy(row.Id);break;
             case RowCommand.Cbs: CbsBrowser(row.KB);break;

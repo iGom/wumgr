@@ -51,6 +51,8 @@ internal static class ReservedStorage
     }
     internal static void Check(int hr)
     {
+        if (hr is 740 or unchecked((int)0x800702E4))
+            throw new COMException("Reserved Storage requires an elevated administrator session (DISM 740 / 0x800702E4).", unchecked((int)0x800702E4));
         if (hr < 0) throw new COMException($"DISM returned 0x{hr:X8}.",hr);
     }
     [DllImport("DismApi.dll",CharSet=CharSet.Unicode,ExactSpelling=true)]

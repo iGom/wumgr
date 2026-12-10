@@ -1,6 +1,8 @@
 using System.Collections.ObjectModel;
 using System.Text.Json;
 using Terminal.Gui.App;
+using Terminal.Gui.Configuration;
+using System.Text;
 using Terminal.Gui.Drivers;
 using Terminal.Gui.Drawing;
 using Terminal.Gui.Input;
@@ -26,6 +28,14 @@ public static class TerminalUi
         app.Init(vt ? DriverRegistry.Names.ANSI : DriverRegistry.Names.WINDOWS);
         if (app.Driver is {} driver && (driver.IsLegacyConsole || !vt))
             driver.Force16Colors = true;
+        if (!vt)
+        {
+            GlyphSettings.Current = GlyphSettings.Current with {
+                LeftBracket=new Rune('['),RightBracket=new Rune(']'),LeftDefaultIndicator=new Rune('>'),RightDefaultIndicator=new Rune('<')
+            };
+            ButtonSettings.Current = ButtonSettings.Current with { DefaultShadow=ShadowStyles.None };
+            DialogSettings.Current = DialogSettings.Current with { DefaultShadow=ShadowStyles.None };
+        }
         using var window = new Window
         {
             Title = "WuMgr"
@@ -75,7 +85,6 @@ internal sealed partial class ManagerScreen : IDisposable
         FullRowSelect = true
     };
     private readonly Label heading = new(), status = new(), searchLabel = new(), badge = new();
-    private readonly Button checkApplications = new() { Title="Check for updates", ShadowStyle=ShadowStyles.None, Y=2, Height=1, Width=23 };
     private readonly ProgressBar total = new(), item = new();
     private readonly Dictionary<Section, IReadOnlyList<ViewRow>> pages = [];
     private readonly OfferSelection selected = new();
@@ -124,7 +133,7 @@ internal sealed partial class ManagerScreen : IDisposable
         this.backend = backend;
         historyActivation = openJobs;
         grouped = backend.Workspace.Get("group") == "1";
-        foreach (View view in new View[] { navigation, filter, table, heading, status, checkApplications, searchLabel, badge, total, item })
+        foreach (View view in new View[] { navigation, filter, table, heading, status, searchLabel, badge, total, item })
             view.SetScheme(window.GetScheme());
         navigation.Title = "Sections";
         navigation.X = 0;
@@ -146,7 +155,7 @@ internal sealed partial class ManagerScreen : IDisposable
         filter.Height = 1;
         filter.Width = Dim.Fill();
         filter.TextChanged += (_, _) => Render();
-        table.Y = 2;
+        table.Y = 3;
         table.Width = Dim.Fill();
         table.Height = Dim.Fill(4);
         table.Style.RowColorGetter = args =>
@@ -265,8 +274,7 @@ internal sealed partial class ManagerScreen : IDisposable
         badge.X = 0;
         badge.Y = Pos.AnchorEnd(2);
         badge.Width = Dim.Fill();
-        checkApplications.Accepting+=(_,e)=>{ e.Handled=true; CheckApplications(); };
-        window.Add(navigation, heading, searchLabel, filter, checkApplications, table, status, total, item, badge);
+        window.Add(navigation, heading, searchLabel, filter, table, status, total, item, badge);
         BuildCommands();
         window.ViewportChanged += (_, _) => Resize();
         app.Keyboard.KeyDown += OnKey;
@@ -305,9 +313,8 @@ internal sealed partial class ManagerScreen : IDisposable
         medium = window.Viewport.Width < 116;
         navigation.Visible = !narrow;
         int left = narrow ? 0 : 20;
-        heading.X = searchLabel.X = checkApplications.X = table.X = left;
+        heading.X = searchLabel.X = table.X = left;
         filter.X = left + 7;
-        SizeCommands();
         Render();
     }
 
@@ -375,8 +382,7 @@ internal sealed partial class ManagerScreen : IDisposable
 
     private void Render()
     {
-        checkApplications.Visible=section==Section.Applications;
-        table.Y=checkApplications.Visible ? 3 : 2;
+        SizeCommands();
         var rows = pages.GetValueOrDefault(section) ?? [];
         visible = InventoryView.Arrange(rows,filter.Text ?? "",sort,descending);
         var group = groupFields.TryGetValue(section,out var field) ? field : grouped ? TableLayout.Groups(section).FirstOrDefault() : null;
