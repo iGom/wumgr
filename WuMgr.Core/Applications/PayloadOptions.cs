@@ -25,7 +25,7 @@ public sealed record PayloadOptions
 
 internal static class PayloadCommands
 {
-    internal static bool Handles(Request r) => r.Action is ActionId.Export or ActionId.Renew or ActionId.DeployPackage or ActionId.VerifyPackage or ActionId.ResourceUrls ||
+    internal static bool Handles(Request r) => r.Action is ActionId.Export or ActionId.Renew or ActionId.DeployPackage or ActionId.VerifyPackage or ActionId.ResourceUrls or ActionId.InstallStatus ||
         r.Action is (ActionId.Download or ActionId.Install or ActionId.Hide or ActionId.Unhide) && (r.Section == Section.Applications ||
             r.Ids.Any(raw => OfferKey.TryRead(raw, out var key) && ApplicationCatalog.Equal(key.Service, ApplicationCatalog.Service)));
 
@@ -43,7 +43,7 @@ internal static class PayloadCommands
             (p.BlockMap != null || p.Sha256 != null || p.Size != null) && !local && !export ||
             r.AcceptEula && r.Action is not (ActionId.Download or ActionId.Renew or ActionId.Install))
             return Reply.Invalid("An option does not apply to this operation.");
-        if (p.NoNetwork && !export && r.Action is not (ActionId.VerifyPackage or ActionId.ResourceUrls))
+        if (p.NoNetwork && !export && r.Action is not (ActionId.VerifyPackage or ActionId.ResourceUrls or ActionId.InstallStatus))
             return Reply.Unavailable("network_disabled", "This operation may access the network.");
         if (p.Size < 0 || p.Sha256 != null && (p.Sha256.Length != 64 || !p.Sha256.All(Uri.IsHexDigit)))
             return Reply.Invalid("Expected a nonnegative byte length and a 64-digit SHA-256.");
@@ -59,6 +59,8 @@ internal static class PayloadCommands
             if (!OfferKey.TryRead(raw, out var key) || !ApplicationCatalog.Equal(key.Service, ApplicationCatalog.Service) ||
                 key.Scope is not ("CurrentUserOnly" or "MachineOnly") || !SessionIdentity.ValidSid(key.UserSid))
                 return Reply.Invalid("Expected a full native DCAT identity with revision, scope and actor SID.");
+            if (r.Action == ActionId.InstallStatus && (key.Scope != "CurrentUserOnly" || r.Ids.Length != 1))
+                return Reply.Invalid("Installation status requires one exact current-user root.");
             keys.Add(key);
         }
         return keys.Select(k => (k.Scope,k.UserSid)).Distinct().Count() == 1 ? null :

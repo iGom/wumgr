@@ -196,12 +196,79 @@ internal static class PayloadOperations
         return update;
     }
 
+    private static OfferReading ReadOffer(IUpdate root, CancellationToken token)
+    {
+        var edges = new List<BundleEdge>();
+        var expanded = new HashSet<RevisionId>();
+        var pending = new Stack<IUpdate>();
+        pending.Push(root);
+        while (pending.TryPop(out var parent))
+        {
+            token.ThrowIfCancellationRequested();
+            var id = NativeCatalog.Identity(parent);
+            if (!expanded.Add(id)) continue;
+            foreach (IUpdate child in parent.BundledUpdates)
+            {
+                edges.Add(new(id, NativeCatalog.Identity(child)));
+                pending.Push(child);
+            }
+        }
+        return new("present", root.IsDownloaded, root.IsInstalled, root.IsHidden, root.DeploymentAction.ToString(),
+            InstallRegistration.Fingerprint(NativeCatalog.Identity(root), edges));
+    }
+
+    private static IUpdate? FindRoot(UpdateIdentity key, DcatGraph? snapshot, List<AppIssue> issues, CancellationToken token, out DcatPlan? matched)
+    {
+        var id = new RevisionId(key.UpdateId, key.Revision);
+        foreach (var plan in Plans(key, snapshot))
+        {
+            var native = NativeCatalog.Query(plan, token, issues);
+            var root = native.Updates.Cast<IUpdate>().FirstOrDefault(u => NativeCatalog.Identity(u) == id);
+            if (root != null) { matched = plan; return root; }
+        }
+        matched = null;
+        return null;
+    }
+
+    private static InstallReadback ReadStatus(UpdateIdentity key, DcatGraph? snapshot, InstallRecord record,
+        SessionIdentity context, List<AppIssue> issues, CancellationToken token)
+    {
+        OfferReading wua;
+        var scanIssues = new List<AppIssue>();
+        try
+        {
+            var root = FindRoot(key, snapshot, scanIssues, token, out _);
+            wua = root != null ? ReadOffer(root, token) : new(record.Attempts.Length > 0 ? "previously_observed_now_absent" : "absent");
+            if (scanIssues.Count != 0) wua = wua with { State = "scan_incomplete", HResult = scanIssues.FirstOrDefault(i => i.HResult != null)?.HResult };
+            issues.AddRange(scanIssues);
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            issues.Add(new("WUA installation readback", e.Message, e.HResult));
+            wua = new("scan_error", HResult: e.HResult);
+        }
+        return InstallRegistration.Evaluate(key, record, wua, RegistrationProbe.Read(record.Binding, context));
+    }
+
     private static Reply One(Request r, UpdateIdentity key, string workspace, SessionIdentity context, SelectionProgress progress, CancellationToken token)
     {
         var id = new RevisionId(key.UpdateId,key.Revision);
         var issues = new List<AppIssue>();
         var snapshot = Snapshot(key,workspace);
-        var update = Exact(key,snapshot,progress,issues,token,out var matched);
+        bool observeInstall = (r.Action is ActionId.Install or ActionId.InstallStatus) && key.Scope == "CurrentUserOnly";
+        var receipt = InstallRegistration.Store(Path.Combine(workspace, "Applications", key.UserSid), key);
+        var (generation, saved) = observeInstall ? receipt.Read() : default;
+        var record = saved ?? new InstallRecord(null, []);
+        if (r.Action == ActionId.InstallStatus)
+        {
+            var status = ReadStatus(key, snapshot, record, context, issues, token);
+            var code = status.Wua.State switch { "scan_error" => "catalog_scan_error", "scan_incomplete" => "catalog_incomplete",
+                "graph_changed" => "graph_changed", "absent" or "previously_observed_now_absent" => "identity_missing", _ => "ok" };
+            return new(code == "ok" ? 0 : code == "identity_missing" ? 4 : 5, code, "Current registration and exact local installation root.",
+                new { status, issues });
+        }
+        DcatPlan? matched;
+        var update = observeInstall ? FindRoot(key,snapshot,issues,token,out matched) : Exact(key,snapshot,progress,issues,token,out matched);
         if (update == null || matched == null)
             return issues.Count == 0 ? Reply.Unavailable("identity_missing","Exact revision absent from this account's local WUA metadata.") with { Data = issues }
                 : new(5,"catalog_incomplete","Native searches reported warnings while resolving the revision. Its absence is unconfirmed.",issues);
@@ -256,6 +323,18 @@ internal static class PayloadOperations
         }
         if (r.Action == ActionId.Install && !cached)
             return Reply.Unavailable("download_required","Download the selected install offer's required content first.");
+        if (observeInstall && record.Binding != null)
+        {
+            var readback = InstallRegistration.Evaluate(key, record, ReadOffer(update, token), RegistrationProbe.Read(record.Binding, context));
+            if (issues.Count != 0 || readback.Wua.State != "present" || readback.Wua.Hidden == true ||
+                readback.Registration.CurrentMains is not [var current] || !ApplicationCatalog.Equal(current, record.Binding.OldMain) || installed)
+                return new(4, "offer_changed", "The installation root or current Main changed. Read installation status and refresh the offer.", readback);
+            if (record.Attempts.LastOrDefault()?.Operation == "packages_in_use" &&
+                (readback.State != "old_main_registered" || readback.Registration.Processes?.State != "not_found"))
+                return new(4,"registration_unresolved","Save your work, close the app normally and read its registration status.",readback);
+        }
+        else if (observeInstall && (installed || record.Attempts.LastOrDefault()?.Operation == "packages_in_use"))
+            return new(4, installed ? "already_installed" : "registration_unknown", "Recheck the exact installation and registration status before another attempt.", record);
         if (!update.EulaAccepted)
         {
             if (!r.AcceptEula) return new(2,"eula_required","The selected revision requires explicit EULA acceptance.");
@@ -305,14 +384,28 @@ internal static class PayloadOperations
                 native = completion.Value!;
             }
         }
+        InstallReadback? registration = null;
+        if (observeInstall)
+        {
+            var attempt = new InstallAttempt(DateTimeOffset.UtcNow, native, InstallRegistration.Classify(native));
+            record = record with { Attempts = [..record.Attempts, attempt] };
+            try { receipt.Save(record, generation); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
+            { issues.Add(new("installation receipt", e.Message, e.HResult)); }
+            if (!token.IsCancellationRequested)
+            {
+                try { registration = ReadStatus(key, snapshot, record, context, issues, token); }
+                catch (OperationCanceledException) { issues.Add(new("installation readback", "Canceled after native completion.")); }
+            }
+        }
         if (native.Item != "orcSucceeded" || native.Overall != "orcSucceeded" || native.ItemHResult < 0 || native.OverallHResult < 0)
         {
             bool abort = native.Item == "orcAborted" || native.Overall == "orcAborted";
             bool partial = native.Item is "orcSucceeded" or "orcSucceededWithErrors";
             var nativeError = Reply.Error(new COMException("WUA transfer",native.ItemHResult < 0 ? native.ItemHResult : native.OverallHResult));
             return new(abort ? 130 : partial ? 5 : nativeError.ExitCode,abort ? "canceled" : partial ? "partial" :
-                nativeError.Code == "error" ? "wua_failed" : nativeError.Code,
-                "Native WUA completion for the selected revision.",new { native, downloadJob, forced, installed, cached, before, issues },native.Reboot);
+                observeInstall && InstallRegistration.Classify(native) == "packages_in_use" ? "packages_in_use" : nativeError.Code == "error" ? "wua_failed" : nativeError.Code,
+                "Native WUA completion for the selected revision.",new { native, downloadJob, forced, installed, cached, before, registration, issues },native.Reboot);
         }
         // Obtain a fresh COM object from the same local query. Dynamic contents can change after Download.
         progress.Move("Reading metadata",update.Title);
@@ -344,6 +437,6 @@ internal static class PayloadOperations
         if (r.Action == ActionId.Install && installedAfter != true && !native.Reboot)
             issues.Add(new("WUA installation","Post-installation state is unconfirmed.",Update:id));
         return new(issues.Count == 0 ? 0 : 5,issues.Count == 0 ? "ok" : "partial","Native completion and exact revision reread.",
-            new { native, downloadJob, forced, installedBefore = installed, cachedBefore = cached, installedAfter, cachedAfter, before, after, renewal, issues },native.Reboot);
+            new { native, downloadJob, forced, installedBefore = installed, cachedBefore = cached, installedAfter, cachedAfter, before, after, renewal, registration, issues },native.Reboot);
     }
 }

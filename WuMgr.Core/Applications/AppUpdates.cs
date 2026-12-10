@@ -168,6 +168,12 @@ internal static class AppUpdates
             }
         }
         if (result.Any(x=>x.State=="Unknown")) diagnostics.Enqueue(new("catalog join","One or more WUA offers have unresolved identity, freshness or applicability."));
+        foreach (var row in result)
+        {
+            try { InstallRegistration.Remember(folder, row, graph); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
+            { diagnostics.Enqueue(new("installation binding", e.Message, e.HResult)); }
+        }
         var sorted=InventoryView.Arrange(result,r.Filter,r.Sort,r.Descending,r.Group);
         return new Reply(diagnostics.IsEmpty ? 0 : 5,diagnostics.IsEmpty ? "ok":"partial","Installed application update observations.",sorted) {
             Applications=new("WUA/DCAT + PackageManager + DisplayCatalog/FE3",local.Sid,graph.Plan.Scope,graph.ObservedAt,offline,
