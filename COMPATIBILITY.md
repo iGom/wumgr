@@ -1,5 +1,9 @@
 # WuMgr · zgodność i procedury weryfikacji
 
+## LTSC 26300.10248 · pomiary 981c27d
+
+Systemowy ReFS, StandardUser, PS 7.7.1. Właściciel potwierdził FIX-19 dla zwykłego przygotowania i instalacji, FIX-22 dla rejestracji zwykłej i odroczonej, wybór unikalnego Main i Full oraz wybór Stub w FIX-21. Instalacja Stub została zablokowana przed WUA. Formalny FAIL referencji WinRT w PS7, PASS conhost, otwarty exact_fe3 i dokładne akcje korzenia w TUI zachowują własny zakres. [Macierz pomiarów](validation/stage-10/remediation/owner-981c27d-ltsc-r2.md)
+
 ## Stage 10 · zakres następnego odbioru
 
 W nowych binariach właściciel sprawdza wybór wariantu i źródło metadanych, stan po odroczeniu rejestracji oraz cztery zmiany interfejsu. Próby mają status `PENDING_MANUAL_VALIDATION`. Odczyt pending wykorzystuje wykrywany przy wywołaniu eksport z systemowego AppXDeploymentClient. W razie braku eksportu, innego HRESULT lub rozbieżności explicit/implicit SID wynik pozostaje nieznany. Produkt nie polega na określonym UBR. Własność pakietu i sesję procesu odczytuje oddzielnie. Użytkownik sam zapisuje pracę i zamyka aplikację, a późniejszy odczyt może wykazać systemowe ukończenie rejestracji. [Macierz](build/stage-10/MATRIX.md)

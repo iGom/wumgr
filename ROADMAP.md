@@ -1,5 +1,9 @@
 # WuMgr · plan migracji
 
+## Odbiór 981c27d · Stage 10
+
+Odebrane na LTSC/ReFS: normalny transfer i instalacja Dolby, odroczona rejestracja Terminal, tryb conhost i wybór pakietu Full/Stub. Dalsza implementacja dotyczy zmiany generacji przy zachowaniu tej samej rewizji DCAT, historii wyników rzeczywistych i referencji PS5.1. Otwarte pomiary dotyczą poprawionego przejścia Full → Stub, bieżącej oferty exact_fe3 oraz akcji korzenia w TUI. [Wyniki](validation/stage-10/remediation/owner-981c27d-ltsc-r2.md)
+
 ### Stage 10 · poprawki po pomiarach r2 i r8
 
 Kod realizuje wybór Full/Stub i dokładne FE3, odczyt odroczonej rejestracji, nowe kryteria planów i śladu klawiatury oraz poprawki UI-01/03/09/10. Walidacja zmienionego klienta pozostaje `PENDING_MANUAL_VALIDATION`. Właściciel zamknął FIX-20, potwierdził funkcjonalny zakres FIX-19 i natywny przebieg CU35–38. Historyczny formalny FAIL i PENDING pozostają w raporcie. [Wyniki na e64263f](validation/stage-10/remediation/owner-e64263f-20261208.md) · [Retest](build/stage-10/RETEST.md)

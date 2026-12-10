@@ -1,5 +1,13 @@
 # WuMgr · punkt wznowienia
 
+## Bieżący odbiór Stage 10 · LTSC / 981c27d
+
+10 grudnia właściciel potwierdził conhost 4/4, F2/F3/Ctrl+F3, instalację Dolby i odroczoną rejestrację Terminal bez retry. Pełny raport zachowuje FAIL kolektora PS7, pierwszy niepotwierdzony wynik instalacji Full i zablokowaną instalację Stub. Kod i testy kolejnej wersji obejmą generacje dziennika, rzeczywisty stan po każdej próbie, referencję WinRT i komunikat o TTL. Kontrola w nowym workspace ma być osobnym odczytem porównawczym, a poprzedni workspace pozostaje źródłem historii. F3/Shift w Windows Terminal poza zakresem właściciela. Stage 11 pozostaje odrębny. [Raport pomiarów](validation/stage-10/remediation/owner-981c27d-ltsc-r2.md)
+
+### Checkpointy LTSC r2
+
+- Potwierdzono raport CI źródła 981c27d, 126/126 przenośnych testów, manifest, CRC i 7 plików PE. Odczytano sześć małych archiwów właściciela, w tym obie historyczne odmowy i migawkę stanu. [Raport CI](validation/stage-10/remediation/ci-981c27d.json)
+
 ## Stan po retestach r2 i r8 · 8 grudnia
 
 FIX-19 odebrany funkcjonalnie, FIX-20 zamknięty. Interaction 7/7 PASS i zgłoszenia szczegółowe pozostają zapisane osobno. Historyczny formalny FAIL QA-03 i PENDING FIX-07 zachowane. Wznowienie od opublikowanego ad35ca0. Docelowe prace to wybór Full/Stub i fallback dokładnego FE3, odczyt odroczonej rejestracji, pasek sekcji, komunikaty oraz walidatory QA-03/04. Canary odroczone, 10-effect OWNER HOLD. [Dowody i statusy](validation/stage-10/remediation/owner-e64263f-20261208.md)

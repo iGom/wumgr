@@ -1,0 +1,60 @@
+{
+  "source": "981c27de7ead45accacd5ec57c4c07abb7a1fcbb",
+  "package": "WuMgr-Stage10-remediation-win-x64.zip",
+  "packageSha256": "f5841d207a1049c20c9bb067d951b66f0ae591b83a6e9a76eeb5dd256e49fd31",
+  "packageBytes": 49813961,
+  "payloadFiles": 267,
+  "zipEntriesVerified": 268,
+  "crc": "PASS",
+  "manifestComparison": "PASS",
+  "staticPE": [
+    "wumgr.exe",
+    "wumgr.dll",
+    "WuMgr.Core.dll",
+    "WuMgr.Tui.dll",
+    "wumgr-jobs.exe",
+    "WuMgr.Tests.exe",
+    "WuMgr.Tests.dll"
+  ],
+  "unitTests": "126/126 passed",
+  "sdk": "11.0.101",
+  "identityFilesSha256": {
+    "app/wumgr.exe": "4928f8aa58aabc600020d4289a411c0251b24a4242fce10151aeb829627fb237",
+    "app/wumgr.dll": "b22e4e57bac60f88f5b75bcb90b32c1e5f49d56a9d06c8b5a8305b6dd1223b03",
+    "app/WuMgr.Core.dll": "f12ea474ce7abc2b8262aadf623583feb75e78739e546075f8c63078fb0a11f2",
+    "app/WuMgr.Tui.dll": "206e8cdc169c166a90bb51e17c7a33852b43bf6701e40e78320f7c4143633bea"
+  },
+  "manual": "PENDING_MANUAL_VALIDATION",
+  "workflowRun": 48555514702,
+  "workflowUrl": "https://github.com/iGom/wumgr/actions/runs/48555514702",
+  "job": 149183558758,
+  "conclusion": "success",
+  "finishedUtc": "2026-12-10T13:23:55Z",
+  "buildSummary": [
+    "0 Warning(s)",
+    "0 Error(s)"
+  ],
+  "portablePowerShell": [
+    "PASS owner retest predicates: terminal host, exact CBS selection, bound reboot receipt",
+    "PASS QA-03 captured scoped plans and QA-04 host trace regressions",
+    "PASS Defender evidence: identity, AV/AS transitions, time window, pending and supersedence controls",
+    "PASS Defender collector: delayed visibility, localized empty, denial, bounded timeout, post-exit evidence and independent channels",
+    "PASS Defender history: owner LTSC 60673174/200 with native null service, explicit service, strict identity and negative controls"
+  ],
+  "artifacts": [
+    {
+      "id": 16409782419,
+      "name": "stage10-remediation-evidence",
+      "outerDigest": "sha256:bde52b47ee8e5ce7abe0e82da72d66254596eb8863938316c9aa915fbf7a930d",
+      "bytes": 21096,
+      "url": "https://github.com/iGom/wumgr/actions/runs/48555514702/artifacts/16409782419"
+    },
+    {
+      "id": 16409417942,
+      "name": "WuMgr-Stage10-remediation-win-x64",
+      "outerDigest": "sha256:ae13655657556c95bf0bf0a323ca6183fd3f027289b8b0ea7b749b920885626e",
+      "bytes": 49814374,
+      "url": "https://github.com/iGom/wumgr/actions/runs/48555514702/artifacts/16409417942"
+    }
+  ]
+}
