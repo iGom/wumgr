@@ -8,7 +8,16 @@ internal sealed record InstallBinding(UpdateIdentity Offer, string OldMain, stri
 {
     public string? Preference { get; init; }
 }
-internal sealed record InstallAttempt(DateTimeOffset ObservedAt, NativeOutcome Native, string Operation);
+internal sealed record InstallAttempt(DateTimeOffset ObservedAt, NativeOutcome Native, string Operation)
+{
+    public Guid Id { get; init; }
+    public InstallPostcondition? Postcondition { get; init; }
+    public string PostconditionState => Postcondition?.State ?? (Id==Guid.Empty ? "legacy_unknown" : "awaiting_readback");
+}
+
+internal sealed record InstallPostcondition(DateTimeOffset ObservedAt, string State, string? RegistrationState,
+    string? WuaState, bool? Cached, bool? Installed, string[]? CurrentMains, bool? OldPending, bool? TargetPending);
+
 internal sealed record InstallGeneration(Guid Id, InstallBinding? Binding, DateTimeOffset? ObservedAt, InstallAttempt[] Attempts);
 internal sealed record InstallRecord(InstallBinding? Binding, InstallAttempt[] Attempts)
 {
@@ -136,13 +145,43 @@ internal static class InstallRegistration
         return current with { History=history };
     }
 
-    internal static InstallRecord Append(AppSnapshotStore<InstallRecord> store, InstallRecord captured, InstallAttempt attempt)
+    private static InstallRecord SaveAttempts(AppSnapshotStore<InstallRecord> store, InstallRecord captured, Func<InstallAttempt[],InstallAttempt[]> edit)
     {
-        var saved=Write(store, current => EditAttempts(current,captured,attempts => [..attempts,attempt]));
+        var saved=Write(store, current => EditAttempts(current,captured,edit));
         if (IsCurrent(captured,saved)) return saved;
         var archived=saved.History.Single(g=>g.Id==captured.GenerationId && SamePair(g.Binding,captured.Binding));
         return captured with { Attempts=archived.Attempts };
     }
+
+    internal static InstallRecord Append(AppSnapshotStore<InstallRecord> store, InstallRecord captured, InstallAttempt attempt) =>
+        SaveAttempts(store,captured,attempts=>[..attempts,attempt]);
+
+    internal static InstallPostcondition Verify(InstallAttempt attempt, InstallReadback? status)
+    {
+        var state = status == null ? "readback_canceled" : status.State switch {
+            "installed" when attempt.Operation=="succeeded" => "confirmed",
+            "registration_pending" => "registration_pending",
+            _ when attempt.Native.Reboot => "awaiting_reboot",
+            _ when attempt.Operation=="succeeded" => "unconfirmed",
+            _ => "not_confirmed"
+        };
+        var registration = status?.Registration;
+        return new(status?.ObservedAt ?? DateTimeOffset.UtcNow,state,status?.State,status?.Wua.State,
+            status?.Wua.Cached,status?.Wua.Installed,registration?.CurrentMains,registration?.OldPending?.Value,registration?.TargetPending?.Value);
+    }
+
+    internal static InstallAttempt[] AttachVerification(InstallAttempt[] attempts, Guid id, InstallPostcondition verification)
+    {
+        int index=Array.FindIndex(attempts,a=>a.Id==id);
+        if (id==Guid.Empty || index<0) throw new InvalidDataException("Missing native attempt for installation readback.");
+        if (attempts[index].Postcondition!=null) return attempts;
+        var updated=attempts.ToArray();
+        updated[index]=updated[index] with { Postcondition=verification };
+        return updated;
+    }
+
+    internal static InstallRecord SaveVerification(AppSnapshotStore<InstallRecord> store, InstallRecord captured, Guid id,
+        InstallPostcondition verification) => SaveAttempts(store,captured,attempts=>AttachVerification(attempts,id,verification));
 
     internal static string Classify(NativeOutcome result) =>
         result.ItemHResult == unchecked((int)0x80073D02) ? "packages_in_use" :
@@ -168,7 +207,9 @@ internal static class InstallRegistration
                 ApplicationCatalog.Equal(main, binding!.OldMain)) state = "old_main_registered";
         }
         string? next = wua.HResult == unchecked((int)0x8024802A) ? "Refresh apps search online, then repeat the local read." :
-            state == "registration_pending" ? "Save any open work. Close the identified app yourself, use it normally and read this exact offer again." : null;
+            state == "registration_pending" ? "Save any open work. Close the identified app yourself, use it normally and read this exact offer again." :
+            state == "old_main_registered" && last?.Operation == "succeeded" && wua is { Cached: true, Installed: false }
+                ? "WUA still reports the cached root as uninstalled. Check the exact Main. If needed preview forced root preparation with apps download ROOT --install-root --force --dry-run." : null;
         return new(key, DateTimeOffset.UtcNow, state, record, wua, registration, next);
     }
 }

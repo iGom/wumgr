@@ -6,6 +6,8 @@
 
 ### Checkpointy LTSC r2
 
+- FIX-22 — każda nowa próba zapisuje najpierw wynik WUA, następnie niezależny odczyt dokładnego root i Main. `unconfirmed` zostaje przy pierwszej próbie, nawet gdy późniejsza instalacja otrzyma `confirmed`. Historyczne wpisy v1 bez odczytu pokazują `legacy_unknown`. Dla 06A zachowano prawdziwy negatywny przypadek w teście przenośnym. Kolektor PS5.1 i pakiet stanowią następny przyrost.
+
 - FIX-22 — aktywna generacja przechowuje własne Main, czas obserwacji i próby. Świeża projekcja może rozpocząć generację Stub dla tego samego korzenia, grafu, rodziny i SID. Odczyt z cache jest pasywny. Spóźnione wyniki trafiają do właściwej generacji. Dodano przenośną regresję z rzeczywistego dziennika v1 i testy zmiany rewizji, SID, grafu oraz kolejności zapisu. Weryfikacja działania na Windows `PENDING_MANUAL_VALIDATION`.
 
 - Potwierdzono raport CI źródła 981c27d, 126/126 przenośnych testów, manifest, CRC i 7 plików PE. Odczytano sześć małych archiwów właściciela, w tym obie historyczne odmowy i migawkę stanu. [Raport CI](validation/stage-10/remediation/ci-981c27d.json)

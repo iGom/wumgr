@@ -254,6 +254,8 @@ internal static class PayloadOperations
         return InstallRegistration.Evaluate(key, record, wua, RegistrationProbe.Read(record.Binding, context));
     }
 
+    private static bool ReceiptError(Exception e) => e is IOException or InvalidDataException or UnauthorizedAccessException or System.Text.Json.JsonException;
+
     private static Reply One(Request r, UpdateIdentity key, string workspace, SessionIdentity context, SelectionProgress progress, CancellationToken token)
     {
         var id = new RevisionId(key.UpdateId,key.Revision);
@@ -394,18 +396,30 @@ internal static class PayloadOperations
         InstallReadback? registration = null;
         if (observeInstall)
         {
-            var attempt = new InstallAttempt(DateTimeOffset.UtcNow, native, InstallRegistration.Classify(native));
-            try { record = InstallRegistration.Append(receipt, record, attempt); }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
+            var attempt = new InstallAttempt(DateTimeOffset.UtcNow,native,InstallRegistration.Classify(native)) { Id=Guid.NewGuid() };
+            bool persisted=true;
+            try { record=InstallRegistration.Append(receipt,record,attempt); }
+            catch (Exception e) when (ReceiptError(e))
             {
-                record = record with { Attempts = [..record.Attempts, attempt] };
-                issues.Add(new("installation receipt", e.Message, e.HResult));
+                persisted=false;
+                record=record with { Attempts=[..record.Attempts,attempt] };
+                issues.Add(new("installation receipt",e.Message,e.HResult));
             }
             if (!token.IsCancellationRequested)
             {
-                try { registration = ReadStatus(key, snapshot, record, context, issues, token); }
-                catch (OperationCanceledException) { issues.Add(new("installation readback", "Canceled after native completion.")); }
+                try { registration=ReadStatus(key,snapshot,record,context,issues,token); }
+                catch (OperationCanceledException) { issues.Add(new("installation readback","Canceled after native completion.")); }
             }
+            var verification=InstallRegistration.Verify(attempt,registration);
+            if (persisted)
+            {
+                try { record=InstallRegistration.SaveVerification(receipt,record,attempt.Id,verification); }
+                catch (Exception e) when (ReceiptError(e)) { persisted=false; issues.Add(new("installation receipt",e.Message,e.HResult)); }
+            }
+            if (!persisted) record=record with { Attempts=InstallRegistration.AttachVerification(record.Attempts,attempt.Id,verification) };
+            if (registration!=null) registration=registration with { Record=record };
+            if (record.Binding!=null && attempt.Operation=="succeeded" && verification.State!="confirmed" && !native.Reboot)
+                issues.Add(new("installation postcondition","Exact installation root and target Main registration were not jointly confirmed.",Update:id));
         }
         if (native.Item != "orcSucceeded" || native.Overall != "orcSucceeded" || native.ItemHResult < 0 || native.OverallHResult < 0)
         {
