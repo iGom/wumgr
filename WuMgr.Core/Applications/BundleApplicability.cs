@@ -92,7 +92,7 @@ internal sealed record BundleApplicability(string? PackageId,string? ProductGuid
         if(variants.Any(v=>Applies(v.Targets,os)==null)) return new(null,"platform_version_unavailable");
         var applicable=variants.Where(v=>Applies(v.Targets,os)==true).ToArray();
         if(applicable.Length==0) return new(null,"no_applicable_member");
-        if (applicable.Length==1 && (variants.Length==1 || applicable[0].Stub==null)) return new(applicable[0].Package,"unique_applicable_member");
+        if (applicable.Length==1 && (applicable[0].Stub==null || variants.Length==1 && !Members.Any(m=>m.Stub==true))) return new(applicable[0].Package,"unique_applicable_member");
         bool? stub=installed.StubPreference switch { "Stub"=>true,"Full"=>false,_=>null };
         if(stub==null || applicable.Any(v=>v.Stub==null)) return new(null,"variant_preference_or_evidence_unknown");
         var selected=applicable.Where(v=>v.Stub==stub).ToArray();

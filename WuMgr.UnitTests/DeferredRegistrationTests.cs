@@ -37,6 +37,15 @@ internal static class DeferredRegistrationTests
         Check(Read(wua with { Graph="different", Installed=true },completed).Wua.State=="graph_changed", "stale root");
         Check(InstallRegistration.Evaluate(key with {UserSid="S-1-5-18"},record,wua,completed).State=="registration_unknown","scope binding");
         Check(Reply.Error(new System.Runtime.InteropServices.COMException("scan",unchecked((int)0x8024802A))).Code=="catalog_scan_error","datastore error");
+        string directory = Path.Combine(Path.GetTempPath(),"wumgr-fix22-"+Guid.NewGuid().ToString("N"));
+        try
+        {
+            var store = InstallRegistration.Store(directory,key);
+            var first = InstallRegistration.Append(store, new(record.Binding, []), attempt);
+            var second = InstallRegistration.Append(store, new(null, []), attempt with { ObservedAt=attempt.ObservedAt.AddMinutes(1) });
+            Check(first.Attempts.Length==1 && second.Attempts.Length==2 && store.Read().Value?.Binding==record.Binding, "receipt retains both attempts and exact original binding");
+        }
+        finally { Directory.Delete(directory,true); }
         return Task.CompletedTask;
     }
 }

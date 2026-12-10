@@ -4,7 +4,11 @@ using WuMgr.Core.Management;
 
 namespace WuMgr.Core.Applications;
 
-internal sealed record NativeOutcome(string Overall, int OverallHResult, string Item, int ItemHResult, bool Reboot);
+internal sealed record NativeOutcome(string Overall, int OverallHResult, string Item, int ItemHResult, bool Reboot)
+{
+    public bool? OverallReboot { get; init; }
+    public bool? ItemReboot { get; init; }
+}
 internal sealed record ResourceReading(ContentResource Resource, string? Url);
 internal sealed record PayloadItem(UpdateIdentity Identity, Reply Result, string? Phase = null, bool NativeJobStarted = false);
 
@@ -257,8 +261,7 @@ internal static class PayloadOperations
         var snapshot = Snapshot(key,workspace);
         bool observeInstall = (r.Action is ActionId.Install or ActionId.InstallStatus) && key.Scope == "CurrentUserOnly";
         var receipt = InstallRegistration.Store(Path.Combine(workspace, "Applications", key.UserSid), key);
-        var (generation, saved) = observeInstall ? receipt.Read() : default;
-        var record = saved ?? new InstallRecord(null, []);
+        var record = (observeInstall ? receipt.Read().Value : null) ?? new InstallRecord(null, []);
         if (r.Action == ActionId.InstallStatus)
         {
             var status = ReadStatus(key, snapshot, record, context, issues, token);
@@ -359,7 +362,8 @@ internal static class PayloadOperations
                 progress.Move("Installing",update.Title,true);
                 var result = callback.End(token,() => { progress.Move("Canceling"); job.RequestAbort(); },() => installer.EndInstall(job),job.CleanUp);
                 var item = result.GetUpdateResult(0);
-                native = new(result.ResultCode.ToString(),result.HResult,item.ResultCode.ToString(),item.HResult,result.RebootRequired || item.RebootRequired);
+                native = new(result.ResultCode.ToString(),result.HResult,item.ResultCode.ToString(),item.HResult,result.RebootRequired || item.RebootRequired)
+                    { OverallReboot=result.RebootRequired, ItemReboot=item.RebootRequired };
             }
             else
             {
@@ -388,10 +392,12 @@ internal static class PayloadOperations
         if (observeInstall)
         {
             var attempt = new InstallAttempt(DateTimeOffset.UtcNow, native, InstallRegistration.Classify(native));
-            record = record with { Attempts = [..record.Attempts, attempt] };
-            try { receipt.Save(record, generation); }
+            try { record = InstallRegistration.Append(receipt, record, attempt); }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
-            { issues.Add(new("installation receipt", e.Message, e.HResult)); }
+            {
+                record = record with { Attempts = [..record.Attempts, attempt] };
+                issues.Add(new("installation receipt", e.Message, e.HResult));
+            }
             if (!token.IsCancellationRequested)
             {
                 try { registration = ReadStatus(key, snapshot, record, context, issues, token); }

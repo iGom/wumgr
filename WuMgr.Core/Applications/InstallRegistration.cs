@@ -62,6 +62,18 @@ internal static class InstallRegistration
         store.Save(new(binding, []), generation);
     }
 
+    internal static InstallRecord Append(AppSnapshotStore<InstallRecord> store, InstallRecord captured, InstallAttempt attempt)
+    {
+        for (int index = 0; ; index++)
+        {
+            var (generation, current) = store.Read();
+            var attempts = current?.Attempts ?? [];
+            var next = new InstallRecord(attempts.Length == 0 ? captured.Binding : current!.Binding, [..attempts, attempt]);
+            try { store.Save(next, generation); return next; }
+            catch (IOException) when (index < 3) { Thread.Sleep(25 * (index + 1)); }
+        }
+    }
+
     internal static string Classify(NativeOutcome result) =>
         result.ItemHResult == unchecked((int)0x80073D02) ? "packages_in_use" :
         result.Overall == "orcSucceeded" && result.Item == "orcSucceeded" && result.OverallHResult >= 0 && result.ItemHResult >= 0

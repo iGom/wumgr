@@ -909,6 +909,10 @@ internal sealed partial class ManagerScreen : IDisposable
             Add("Saved package inventory", () => SetAppPage(new Request(ActionId.List, section) { Cached = true }));
             Add("Download selected content", () => CatalogAction(ActionId.Download));
             Add("Force download selected content", () => CatalogAction(ActionId.Download, true));
+            Add("Read installation status for an exact root", () => {
+                if (Input("Current-user installation root ID",Current?.AppUpdate?.InstallOfferId ?? "") is { Length: >0 } root)
+                    Apply(new(ActionId.InstallStatus,section){Ids=[root]});
+            });
             Add("Read current CDN resources", () => CatalogAction(ActionId.ResourceUrls));
             Add("Renew CDN resources", () => CatalogAction(ActionId.Renew));
             Add("Export original packages from cache", () => CatalogAction(ActionId.Export));
