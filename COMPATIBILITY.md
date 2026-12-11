@@ -4,6 +4,10 @@
 
 Systemowy ReFS, StandardUser, PS 7.7.1. Właściciel potwierdził FIX-19 dla zwykłego przygotowania i instalacji, FIX-22 dla rejestracji zwykłej i odroczonej, wybór unikalnego Main i Full oraz wybór Stub w FIX-21. Instalacja Stub została zablokowana przed WUA. Formalny FAIL referencji WinRT w PS7, PASS conhost, otwarty exact_fe3 i dokładne akcje korzenia w TUI zachowują własny zakres. [Macierz pomiarów](validation/stage-10/remediation/owner-981c27d-ltsc-r2.md)
 
+## Enterprise N 26300.9974 · polityka per-PFN
+
+Na systemowym NTFS, przy AutoDownload=4, właściciel potwierdził funkcjonalny wynik B dla Phone Link i kontroli Cross Device. Po rollbacku CSP zaczął okno A2. Pełne A/B/A2 ma status `PENDING_MANUAL_VALIDATION`. [Checkpoint r3](validation/stage-10/remediation/owner-10-effect-20261210-r3.md)
+
 ## Następna próba LTSC
 
 Kontrola nowej generacji Stub w osobnych workspace, dokładna instalacja tej odmiany, dowód po każdej próbie, żywa oferta exact_fe3 i akcje korzenia w TUI mają status `PENDING_MANUAL_VALIDATION`. Poprawiony kolektor działa z PS7 i deleguje niezależny odczyt WinRT do systemowego Windows PowerShell 5.1 x64 na tym samym koncie. [Procedura i dowody](build/stage-10/RETEST.md)

@@ -6,6 +6,8 @@
 
 ### Checkpointy LTSC r2
 
+- FIX-09 / 10-effect — osobny pomiar Enterprise N/NTFS na ad35ca0. B/After PASS funkcjonalny, CSP przywrócony pod SYSTEM, A2/Before z aktywnym oknem. Pełne A/B/A2 pozostaje PENDING_MANUAL_VALIDATION. [Wyniki r3](validation/stage-10/remediation/owner-10-effect-20261210-r3.md)
+
 - FIX-21 / FIX-22 / QA-05 — pakiet po 07D porównuje czysty workspace z kopią historycznego receipt. Chroni oryginał skrótem, porównuje oba skany i rejestracje, pozwala osobno zapisać wymuszone przygotowanie, instalację Stub i wynik tej próby. Instrukcja obejmuje również exact_fe3, dokładne menu korzenia i końcowe przywrócenie Full. Statycznie sprawdzono 84 unikalne ID, siedem wskazanych przypadków i zgodność profilu. Poprawione ścieżki Windows czekają na odbiór właściciela. [Instrukcja](build/stage-10/RETEST.md)
 
 - FIX-UI-03 — menu surowego korzenia DCAT wyświetla odczyt statusu raz. Regresja obejmuje dokładne akcje korzenia niepobranego, pobranego i zainstalowanego. Odbiór tego menu w TUI pozostaje PENDING_MANUAL_VALIDATION.
