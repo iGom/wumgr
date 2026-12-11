@@ -1,5 +1,11 @@
 # WuMgr · punkt wznowienia
 
+## Pakiet odbiorczy po 07D · 11 grudnia 2026
+
+Najpierw wykonaj `BindingControl` na tym samym koncie, wskazując zachowany workspace z 981c27d jako `-PriorWorkspace`. Z otrzymanego `raw/binding-control.json` weź `workspaceWithHistory` do następnych prób. Historyczny FAIL pierwszej instalacji Full i odmowa przed uruchomieniem WUA dla Stub pozostają w raporcie. Nowa instalacja Stub, odczyt kolektora PS5.1, aktualna oferta exact_fe3 i dokładne akcje korzenia w TUI mają status `PENDING_MANUAL_VALIDATION`. [Polecenia i oczekiwane wyniki](build/stage-10/RETEST.md)
+
+Źródło binariów `f0c4dc9d49f4e9d7ec82151f011e55f92aea3e6b`. SHA-256 wewnętrznego ZIP `47644c5bbe6eb867bfd948d335830c5be7490a1079232249b736771c45dafb08`. SDK 11.0.101, 128/128 testów jednostkowych, siedem grup asercji PowerShell, zero ostrzeżeń i błędów. CI sprawdziło CRC 270 wpisów ZIP, sumy 269 plików manifestu i 7 plików PE/AMD64. [Pakiet win-x64](https://github.com/iGom/wumgr/actions/runs/48734521947/artifacts/16496317393) · [Mały artefakt dowodowy](https://github.com/iGom/wumgr/actions/runs/48734521947/artifacts/16496520395) · [GitHub Actions](https://github.com/iGom/wumgr/actions/runs/48734521947) · [Raport CI](validation/stage-10/remediation/ci-ltsc-r2.json) · [Wyniki jednostkowe](validation/stage-10/remediation/ci-ltsc-r2-unit-tests.txt)
+
 ## Bieżący odbiór Stage 10 · LTSC / 981c27d
 
 10 grudnia właściciel potwierdził conhost 4/4, F2/F3/Ctrl+F3, instalację Dolby i odroczoną rejestrację Terminal bez retry. Pełny raport zachowuje FAIL kolektora PS7, pierwszy niepotwierdzony wynik instalacji Full i zablokowaną instalację Stub. Kod i testy kolejnej wersji obejmują generacje dziennika, rzeczywisty stan po każdej próbie, referencję WinRT i komunikat o TTL. Kontrola w nowym workspace ma być osobnym odczytem porównawczym, a poprzedni workspace pozostaje źródłem historii. F3/Shift w Windows Terminal poza zakresem właściciela. Stage 11 pozostaje odrębny. [Raport pomiarów](validation/stage-10/remediation/owner-981c27d-ltsc-r2.md)

@@ -8,6 +8,8 @@ Odebrane na LTSC/ReFS: normalny transfer i instalacja Dolby, odroczona rejestrac
 
 Kod realizuje wybór Full/Stub i dokładne FE3, odczyt odroczonej rejestracji, nowe kryteria planów i śladu klawiatury oraz poprawki UI-01/03/09/10. Walidacja zmienionego klienta pozostaje `PENDING_MANUAL_VALIDATION`. Właściciel zamknął FIX-20, potwierdził funkcjonalny zakres FIX-19 i natywny przebieg CU35–38. Historyczny formalny FAIL i PENDING pozostają w raporcie. [Wyniki na e64263f](validation/stage-10/remediation/owner-e64263f-20261208.md) · [Retest](build/stage-10/RETEST.md)
 
+Pakiet po 07D pochodzi z `f0c4dc9d49f4e9d7ec82151f011e55f92aea3e6b`. CI zakończyło 128/128 testów jednostkowych. Nowe scenariusze Windows czekają na pomiary właściciela. [Wyniki kompilacji i integralności](validation/stage-10/remediation/ci-ltsc-r2.json) · [Zakres retestu](build/stage-10/RETEST.md)
+
 ## 10-effect · stan osobnego pomiaru Enterprise N
 
 Po B/After właściciel przywrócił CSP w SYSTEM i rozpoczął A2. Wynik pełnego A/B/A2 i końcowy rollback polityki globalnej pozostają otwarte. Właściciel prowadzi ten pomiar na dotychczasowych binariach ad35ca0. [Checkpoint r3](validation/stage-10/remediation/owner-10-effect-20261210-r3.md)
