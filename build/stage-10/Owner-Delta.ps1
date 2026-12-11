@@ -130,7 +130,7 @@ function Measure-DeferredStatus {
     }
 }
 function Measure-InstallRoot([switch]$Install) {
-    $scenario=if ($Install) { 'fix19-install-root' } else { 'fix19-prepare-root' }
+    $scenario=if ($Install) { 'fix19-install-root' } elseif ($ForcePrepare) { 'fix22-force-root' } else { 'fix19-prepare-root' }
     Probe $scenario {
         Offer
         $snapshot=Wu 'root-snapshot' @('apps','updates','--cached','--market',$Market,'--locale',$Locale)
@@ -147,10 +147,11 @@ function Measure-InstallRoot([switch]$Install) {
         Evidence 'registration-before' @($before | Select-Object PackageFullName,Version,Architecture)
         if ($before.Count -ne 1 -or [string]$before[0].Version -ne $row.currentVersion) { Pending 'Main registration changed since the snapshot.' }
         $argsRoot=if ($Install) { @('apps','install',$OfferId) } else { @('apps','download',$OfferId,'--install-root') }
+        if ($ForcePrepare) { $argsRoot+=@('--force') }
         $plan=Wu 'installation-root-plan' ($argsRoot+@('--dry-run'))
         Success $plan
         $purpose=if ($Install) { 'Install' } else { 'Prepare' }
-        Assert (Test-ExactAppPlan $plan $OfferId $purpose) 'Wrong native action or target.'
+        Assert (Test-ExactAppPlan $plan $OfferId $purpose -ForcePrepare:$ForcePrepare) 'Wrong native action or target.'
         Confirm-Apply
         $result=Wu 'native-root' ($argsRoot+@('--yes')+@($licence | Where-Object { $_ }))
         $data=Native-Item $result
@@ -159,10 +160,18 @@ function Measure-InstallRoot([switch]$Install) {
         Evidence 'registration-after' @($after | Select-Object PackageFullName,Version,Architecture)
         if ($Install) {
             Assert ($data.cachedBefore -eq $true -and $data.installedAfter -eq $true -and $after.Count -eq 1 -and
-                [string]$after[0].Version -eq $row.availableVersion -and $before[0].Architecture -eq $after[0].Architecture) 'Exact root installation or independent Main readback missing.'
+                $after[0].PackageFullName -ceq $row.appUpdate.targetMain.fullName -and $before[0].Architecture -eq $after[0].Architecture -and
+                $data.registration.record.binding.targetMain -ceq $after[0].PackageFullName -and $data.registration.record.attempts[-1].postcondition.state -ceq 'confirmed') 'Exact root installation or independent Main readback missing.'
             'Explicit native installation and independent registration confirmed.'
         } else {
             Assert ($data.cachedAfter -eq $true -and $after.Count -eq 1 -and $before[0].PackageFullName -eq $after[0].PackageFullName) 'Root cache or unchanged registration not confirmed.'
+            if ($ForcePrepare) {
+                $job=$data.downloadJob
+                Assert ($data.forced -eq $true -and $job.completionObserved -eq $true -and $job.end -ceq 'confirmed' -and $job.cleanup -ceq 'confirmed' -and
+                    $null -ne $job.bytesDownloaded) 'Missing native forced preparation receipt.'
+                Evidence 'forced-preparation' @{root=$OfferId;bytes=$job.bytesDownloaded;callbacks=$job.progressCallbacks;cachedBefore=$data.cachedBefore;cachedAfter=$data.cachedAfter}
+                return "Forced root preparation completed. WUA reported $($job.bytesDownloaded) bytes. Main registration unchanged."
+            }
             if ($data.cachedBefore -ne $false) { Pending 'Root already cached or prior cache state unknown; no observed preparation transition.' }
             'Exact uncached root prepared by WUA; original Main registration preserved.'
         }
@@ -208,5 +217,87 @@ function Measure-Interaction {
             Assert ($result -eq 'pass') 'Owner reported a functional mismatch.'
             'Observed by owner in this terminal session.'
         }
+    }
+}
+
+function Measure-BindingControl {
+    Probe 'fix22-binding-control' {
+        Offer
+        if (!$PriorWorkspace -or !$CatalogFamily -or !$ExpectedMain) { Pending 'Supply the prior workspace, PFN and independently expected target Main.' }
+        $parts=$OfferId.Split('/')
+        Assert ($parts.Count -eq 5 -and $parts[0] -eq '855e8a7c-ecb4-4ca3-b045-1dfa50104289' -and $parts[3] -ceq 'CurrentUserOnly' -and $parts[4] -ceq $sid) 'Wrong service, scope or SID.'
+        $guid=[guid]::ParseExact($parts[1],'D');$revision=[int]::Parse($parts[2])
+        $relative="Applications/$sid/install-CurrentUserOnly-$($guid.ToString('D'))-r$revision.v1.json"
+        $original=Join-Path $PriorWorkspace $relative
+        if (!(Test-Path -LiteralPath $original -PathType Leaf)) { Pending 'Original exact-root receipt not available.' }
+        $before=(Get-Content -Raw -LiteralPath $original | ConvertFrom-Json -AsHashtable)
+        $old=$before.value
+        $hash=(Get-FileHash -LiteralPath $original).Hash
+        Assert ($before.sid -ceq $sid -and $before.version -eq 1 -and $old.binding.offer.userSid -ceq $sid -and
+            $old.binding.offer.scope -ceq 'CurrentUserOnly' -and $old.binding.offer.service -eq $parts[0] -and
+            $old.binding.offer.updateId -eq $guid -and $old.binding.offer.revision -eq $revision -and
+            $old.binding.family -ceq $CatalogFamily -and $old.attempts.Count -gt 0) 'Original receipt does not bind this offer and its previous attempts.'
+        if ($old.binding.targetMain -ceq $ExpectedMain) { Pending 'The requested target already belongs to the original generation.' }
+        $base=Join-Path $Workspace "binding-$stamp"
+        $seed=Join-Path $base 'with-history';$control=Join-Path $base 'clean'
+        $destination=Join-Path $seed $relative
+        if (Test-Path -LiteralPath $base) { throw 'Control directories must be new.' }
+        [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($destination))
+        [IO.File]::Copy($original,$destination,$false)
+        Assert ((Get-FileHash -LiteralPath $destination).Hash -eq $hash) 'Original receipt changed during copy.'
+        $readbacks=@{}
+        foreach ($sample in @(@('clean',$control),@('seed',$seed))) {
+            $name=$sample[0];$path=$sample[1]
+            $scan=Wu "$name-scan" @('apps','updates','--market',$Market,'--locale',$Locale) -InWorkspace $path
+            Assert ($scan.exitCode -in 0,5) "Catalog scan failed in $name."
+            $candidates=@($scan.data | Where-Object { $_.family -ceq $CatalogFamily -and $_.appUpdate.installOfferId -ceq $OfferId })
+            if (!$candidates.Count) { Pending "Exact current offer unavailable in $name. Preserve both workspaces." }
+            Assert ($candidates.Count -eq 1 -and $candidates[0].state -eq 'Pending' -and $candidates[0].appUpdate.confidence -eq 'confirmed' -and
+                $candidates[0].appUpdate.targetMain.fullName -ceq $ExpectedMain) 'Current projection differs from the independent expectation.'
+            $read=Wu "$name-status" @('apps','install-status',$OfferId,'--no-network') -InWorkspace $path
+            $status=(Native-Item $read).status
+            Assert ($status.wua.state -ceq 'present' -and $status.wua.graph -ceq $old.binding.graph -and $status.record.binding.targetMain -ceq $ExpectedMain -and
+                $status.record.binding.family -ceq $CatalogFamily -and $status.record.binding.graph -ceq $old.binding.graph) 'Wrong generation, graph or target.'
+            $main=@(Get-AppxPackage -PackageTypeFilter Main -ErrorAction Stop | Where-Object PackageFamilyName -ceq $CatalogFamily)
+            Assert ($main.Count -eq 1 -and $main[0].PackageFullName -ceq $status.record.binding.oldMain -and
+                $status.registration.currentMains.Count -eq 1 -and $status.registration.currentMains[0] -ceq $main[0].PackageFullName) 'Registered Main differs from the independent current-user read.'
+            $readbacks[$name]=@{receipt=$status.record;leaf=$candidates[0].id;main=$main[0].PackageFullName}
+        }
+        $saved=$readbacks.seed.receipt;$empty=$readbacks.clean.receipt
+        $oldGeneration=if ($old.generationId) { $old.generationId } else { [guid]::Empty.ToString() }
+        $history=@($saved.history | Where-Object { $_.id -eq $oldGeneration -and $_.binding.oldMain -ceq $old.binding.oldMain -and $_.binding.targetMain -ceq $old.binding.targetMain })
+        Assert ($history.Count -eq 1 -and (Test-NativeAttemptHistory $old.attempts $history[0].attempts) -and
+            $saved.generationId -and $saved.generationId -ne $oldGeneration -and $saved.attempts.Count -eq 0 -and
+            $saved.history.Count -eq ($old.history.Count+1) -and $empty.totalAttempts -eq 0 -and
+            $readbacks.seed.leaf -ceq $readbacks.clean.leaf -and $readbacks.seed.main -ceq $readbacks.clean.main) 'Original Full history or the clean comparison differs.'
+        Assert ((Get-FileHash -LiteralPath $original).Hash -eq $hash) 'Original receipt changed during observation.'
+        Evidence 'binding-control' @{root=$OfferId;leaf=$readbacks.seed.leaf;expectedMain=$ExpectedMain;priorReceiptSha256=$hash;
+            oldGeneration=$oldGeneration;activeGeneration=$saved.generationId;archivedAttempts=$history[0].attempts.Count;workspaceWithHistory=$seed;cleanWorkspace=$control}
+        "Fresh projections agree, prior receipt unchanged. Validated workspace for an optional owner install: $seed"
+    }
+}
+
+function Measure-AttemptHistory {
+    Probe 'fix22-attempt-history' {
+        Offer
+        $r=Wu 'history-readback' @('apps','install-status',$OfferId,'--no-network')
+        $status=@($r.data)[0].result.data.status
+        if (!$status) {
+            $missing=Item $r
+            if ($missing.code -in 'catalog_incomplete','catalog_scan_error') { Pending "Catalog observation unavailable ($($missing.code))." }
+            throw "No exact installation status in result ($($missing.code))."
+        }
+        Assert ($status.offer.userSid -ceq $sid -and "$($status.offer.service)/$($status.offer.updateId)/$($status.offer.revision)/$($status.offer.scope)/$($status.offer.userSid)" -ceq $OfferId) 'Readback belongs to another offer.'
+        $current=@($status.record.attempts | Where-Object { $_.id -and $_.id -ne [guid]::Empty.ToString() })
+        if (!$current.Count) { Pending 'No new owner installation attempt in the active generation.' }
+        foreach ($attempt in $current) {
+            if ($null -eq $attempt.postcondition) { Pending 'Native completion was recorded before a final readback could be saved.' }
+            $v=$attempt.postcondition
+            Assert ($attempt.observedAt -and $attempt.native.overall -and $attempt.native.item -and $null -ne $attempt.native.overallHResult -and $null -ne $attempt.native.itemHResult -and $v.observedAt -and $v.state -in 'confirmed','unconfirmed','awaiting_reboot','registration_pending','not_confirmed','readback_canceled') 'Incomplete attempt evidence.'
+            if ($v.state -eq 'confirmed') { Assert ($attempt.operation -ceq 'succeeded' -and $v.registrationState -ceq 'installed' -and $v.wuaState -ceq 'present' -and $v.installed -is [bool] -and $v.installed -and $v.oldPending -is [bool] -and !$v.oldPending -and
+                $v.targetPending -is [bool] -and !$v.targetPending -and $status.record.binding.targetMain -cin @($v.currentMains)) 'Unjustified confirmation.' }
+        }
+        Evidence 'attempt-postconditions' @{generation=$status.record.generationId;attempts=$current;priorCount=$status.record.history.Count}
+        'Recorded native results and separate time-bound postconditions. Historical native outcomes retained.'
     }
 }

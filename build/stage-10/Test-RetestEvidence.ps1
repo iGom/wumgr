@@ -43,3 +43,24 @@ if ((Get-CatalogRootUnavailable $snapshot $key 'test-sid').code -ne 'stale_metad
     (Get-CatalogRootUnavailable $snapshot ($key.Replace('/1/','/2/')) 'test-sid').code -eq 'stale_metadata' -or
     (Get-CatalogRootUnavailable $snapshot $key 'other-sid').code -eq 'stale_metadata') { throw 'TTL reason crossed identity, revision or SID' }
 'PASS WinRT reference identity, independent preference and scoped metadata TTL'
+
+$prep=$plans.root
+$rootId=$prep.data.operation.ids[0]
+if (Test-ExactAppPlan $prep $rootId Prepare -ForcePrepare) { throw 'Normal prepare accepted as forced' }
+$prep.data.operation.forcesDownload=$true
+if (Test-ExactAppPlan $prep $rootId Prepare -ForcePrepare) { throw 'Inconsistent inner force accepted' }
+$prep.data.operation.payload.force=$true
+if (!(Test-ExactAppPlan $prep $rootId Prepare -ForcePrepare) -or (Test-ExactAppPlan $prep $rootId Prepare) -or
+    (Test-ExactAppPlan $plans.install $plans.install.data.operation.ids[0] Install -ForcePrepare)) { throw 'Forced prepare changed action or default' }
+$old=@(@{operation='succeeded';observedAt='observation-1';native=@{overall='orcSucceeded';overallHResult=0;item='orcSucceeded';itemHResult=0;reboot=$false;overallReboot=$false;itemReboot=$false}})
+$copy=@($old | ConvertTo-Json -Depth 10 | ConvertFrom-Json -AsHashtable)
+if (!(Test-NativeAttemptHistory $old $copy) -or (Test-NativeAttemptHistory $old @())) { throw 'Receipt comparison rejected an exact history or lost an attempt' }
+foreach ($field in 'overallHResult','itemHResult') {
+    $copy[0].native[$field]=1
+    if (Test-NativeAttemptHistory $old $copy) { throw "Changed $field accepted" }
+    $copy[0].native[$field]=0
+}
+$old[0].postcondition=@{state='unconfirmed';currentMains=@('old')}
+$copy[0].postcondition=@{state='unconfirmed';currentMains=@('new')}
+if (Test-NativeAttemptHistory $old $copy) { throw 'Postcondition of an archived attempt changed' }
+'PASS forced root preparation and independent historical operation evidence'

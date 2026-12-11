@@ -2,9 +2,11 @@
 
 ## Bieżący odbiór Stage 10 · LTSC / 981c27d
 
-10 grudnia właściciel potwierdził conhost 4/4, F2/F3/Ctrl+F3, instalację Dolby i odroczoną rejestrację Terminal bez retry. Pełny raport zachowuje FAIL kolektora PS7, pierwszy niepotwierdzony wynik instalacji Full i zablokowaną instalację Stub. Kod i testy kolejnej wersji obejmą generacje dziennika, rzeczywisty stan po każdej próbie, referencję WinRT i komunikat o TTL. Kontrola w nowym workspace ma być osobnym odczytem porównawczym, a poprzedni workspace pozostaje źródłem historii. F3/Shift w Windows Terminal poza zakresem właściciela. Stage 11 pozostaje odrębny. [Raport pomiarów](validation/stage-10/remediation/owner-981c27d-ltsc-r2.md)
+10 grudnia właściciel potwierdził conhost 4/4, F2/F3/Ctrl+F3, instalację Dolby i odroczoną rejestrację Terminal bez retry. Pełny raport zachowuje FAIL kolektora PS7, pierwszy niepotwierdzony wynik instalacji Full i zablokowaną instalację Stub. Kod i testy kolejnej wersji obejmują generacje dziennika, rzeczywisty stan po każdej próbie, referencję WinRT i komunikat o TTL. Kontrola w nowym workspace ma być osobnym odczytem porównawczym, a poprzedni workspace pozostaje źródłem historii. F3/Shift w Windows Terminal poza zakresem właściciela. Stage 11 pozostaje odrębny. [Raport pomiarów](validation/stage-10/remediation/owner-981c27d-ltsc-r2.md)
 
 ### Checkpointy LTSC r2
+
+- FIX-21 / FIX-22 / QA-05 — pakiet po 07D porównuje czysty workspace z kopią historycznego receipt. Chroni oryginał skrótem, porównuje oba skany i rejestracje, pozwala osobno zapisać wymuszone przygotowanie, instalację Stub i wynik tej próby. Instrukcja obejmuje również exact_fe3, dokładne menu korzenia i końcowe przywrócenie Full. Statycznie sprawdzono 84 unikalne ID, siedem wskazanych przypadków i zgodność profilu. Poprawione ścieżki Windows czekają na odbiór właściciela. [Instrukcja](build/stage-10/RETEST.md)
 
 - FIX-UI-03 — menu surowego korzenia DCAT wyświetla odczyt statusu raz. Regresja obejmuje dokładne akcje korzenia niepobranego, pobranego i zainstalowanego. Odbiór tego menu w TUI pozostaje PENDING_MANUAL_VALIDATION.
 
@@ -24,7 +26,7 @@ FIX-19 odebrany funkcjonalnie, FIX-20 zamknięty. Interaction 7/7 PASS i zgłosz
 
 CU01–05 właściciela: potwierdzono Full/Stub, niezależny od aktualnego IsStub wybór preferencji w dwóch próbach stagingu oraz dokładny Main Xbox z FE3 bez zgodnego DisplayCatalog. CU05 native WUA succeeded, root cached, Main bez zmian; install NOT_RUN. Pierwszy przyrost kodu zachowuje ApplicabilityBlob z obu źródeł, wiąże FE3 z numeric ID/moniker i odczytuje IsStub oraz StubPreference oddzielnie. Resolver nadal niezmieniony, następny przyrost: stosowalność i fallback FE3 z regresjami. Kompilacja/testy jednostkowe do potwierdzenia w CI; Windows `PENDING_MANUAL_VALIDATION`. Nie powtarzać CU01–05.
 
-## Aktualny pakiet odbiorczy Stage 10 · 7 grudnia 2026
+## Historyczny pakiet odbiorczy Stage 10 · 7 grudnia 2026
 
 Źródło `e64263fde433b2af97cc141832c04b0fac54e802`. SHA-256 wewnętrznego ZIP `be835b226484166e1c6d3ef9f4e9eb93fee4089d8eb8d47d5772a6ad7f68d637`. CI zakończyło Release z SDK 11.0.100, 0 ostrzeżeń i 0 błędów. Wykonano 123/123 testy jednostkowe oraz cztery zestawy przenośnych asercji PowerShell. CI sprawdziło 265 wpisów ZIP, 264 pliki manifestu i 7 obrazów PE/AMD64. [Pakiet win-x64](https://github.com/iGom/wumgr/actions/runs/47814837150/artifacts/16057232435) · [Dowody CI](https://github.com/iGom/wumgr/actions/runs/47814837150/artifacts/16057262387) · [Wynik kompilacji](https://github.com/iGom/wumgr/actions/runs/47814837150)
 

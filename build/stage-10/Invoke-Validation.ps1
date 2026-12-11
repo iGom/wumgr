@@ -2,9 +2,9 @@
 [CmdletBinding()]
 param(
     [ValidateSet('Plan','Contracts','History','Sources','Cab','NativeSettings','Scheduler','Interactive','PolicyFault','R1','Transfer','Renew',
-        'Export','Archive','Install','Classic','ManualClassic','Uninstall','Deploy','Dependency','Resolution','Failure','Observe','StorageRead','ExportAccess','InstallerPaths','CatalogCompare','PowerRoles','HostInput','Notice','CatalogUpdates','CatalogVariants','VariantAfter','DeferredStatus','CatalogPrepare','CatalogInstallRoot','Interaction','CbsAfter')][string]$Phase='Plan',
+        'Export','Archive','Install','Classic','ManualClassic','Uninstall','Deploy','Dependency','Resolution','Failure','Observe','StorageRead','ExportAccess','InstallerPaths','CatalogCompare','PowerRoles','HostInput','Notice','CatalogUpdates','CatalogVariants','BindingControl','AttemptHistory','VariantAfter','DeferredStatus','CatalogPrepare','CatalogInstallRoot','Interaction','CbsAfter')][string]$Phase='Plan',
     [ValidateSet('First','Warm','Disabled')][string]$NoticeCase='First',[string]$Workspace,[string]$SourceId,[string]$Cab,[string]$OfferId,[string]$ArchiveDirectory,
-    [string]$Package,[string[]]$Dependency=@(),[ValidateSet('disk','network','service','stall')][string]$Failure='network',
+    [string]$PriorWorkspace,[switch]$ForcePrepare,[string]$Package,[string[]]$Dependency=@(),[ValidateSet('disk','network','service','stall')][string]$Failure='network',
     [string]$Family='Microsoft.GamingServices_8wekyb3d8bbwe',[string]$ControlFamily,
     [string]$CbsIdentity,[ValidatePattern('^KB[0-9]{6,8}$')][string]$CbsKb,[string]$HostLabel,[switch]$MouseRange,[string]$CatalogFamily,[string]$Reference,[string]$ExpectedMain,[ValidateSet('exact_display_and_fe3','exact_fe3')][string]$IdentitySource,[string]$Market='GB',[string]$Locale='en-GB',
     [ValidateSet('A','B','A2')][string]$Window='A',[ValidateSet('Before','After')][string]$Capture='Before',
@@ -14,16 +14,16 @@ param(
 $ErrorActionPreference='Stop'
 $kit=$PSScriptRoot
 $m=Get-Content -LiteralPath (Join-Path $kit 'build.json') -Raw | ConvertFrom-Json -AsHashtable
-if ($m.source -notmatch '^[0-9a-f]{40}$' -or $m.stage -ne 10 -or $m.validationProfile -ne 'stage10-retest-20261210' -or $m.rid -ne 'win-x64') { throw 'Expected the Stage 10 win-x64 kit.' }
+if ($m.source -notmatch '^[0-9a-f]{40}$' -or $m.stage -ne 10 -or $m.validationProfile -ne 'stage10-ltsc-r2-20261210' -or $m.rid -ne 'win-x64') { throw 'Expected the Stage 10 win-x64 kit.' }
 # The owner script and the collector share this manifest. Bind executable, script and fixture identities before use.
 foreach ($f in 'app/wumgr.exe','app/wumgr.dll','app/WuMgr.Core.dll','app/WuMgr.Tui.dll','diagnostics/WuMgr.Tests.exe',
-    'diagnostics/WuMgr.Tests.dll','diagnostics/layout.json','scenarios.json','supplemental.json','owner-r4.csv','owner-r5.md','owner-fix13-wpn.md','DefenderEvidence.ps1','Test-DefenderEvidence.ps1','CatalogComparison.ps1','app/wumgr-jobs.exe','Invoke-Validation.ps1','Owner-Scenarios.ps1','Owner-Delta.ps1','Read-StubPreference51.ps1','interaction.csv','owner-20261206-r6.md','owner-xboxidentity-20261206.md','owner-a04e166-r5.md','owner-e64263f-20261208.md','owner-plans.fixture.json','owner-sort.fixture.json','RetestEvidence.ps1','RETEST.md') {
+    'diagnostics/WuMgr.Tests.dll','diagnostics/layout.json','scenarios.json','supplemental.json','owner-r4.csv','owner-r5.md','owner-fix13-wpn.md','DefenderEvidence.ps1','Test-DefenderEvidence.ps1','CatalogComparison.ps1','app/wumgr-jobs.exe','Invoke-Validation.ps1','Owner-Scenarios.ps1','Owner-Delta.ps1','Read-StubPreference51.ps1','interaction.csv','owner-20261206-r6.md','owner-xboxidentity-20261206.md','owner-a04e166-r5.md','owner-e64263f-20261208.md','owner-981c27d-ltsc-r2.md','owner-plans.fixture.json','owner-sort.fixture.json','RetestEvidence.ps1','RETEST.md') {
     if ((Get-FileHash -LiteralPath (Join-Path $kit $f)).Hash -ne $m.files[$f]) { throw "Kit identity mismatch: $f" }
 }
 $cases=@(Get-Content -LiteralPath (Join-Path $kit 'scenarios.json') -Raw | ConvertFrom-Json -AsHashtable)
 $cases+=@(Get-Content -Raw (Join-Path $kit 'supplemental.json') | ConvertFrom-Json | ForEach-Object { $_ })
-$focus=@('fix21-catalog-variant','fix21-main-readback','fix22-status','fix22-deferred','fix07-host-input','ui-command-bar','ui-app-row','ui-elevation','ui-conhost-glyphs')
-$prerequisites=@{'fix21-catalog-variant'='current exact scoped offer and independent Main and payload reference';'fix21-main-readback'='projection receipt and independent staging or registration';'fix22-status'='current-user exact root and shared workspace';'fix22-deferred'='retained item 0x80073D02 followed by independent system registration';'10-network'='available DCAT content with a controlled provider network failure';'10-stall'='controlled lack of byte progress';'10-uninstall'='owner-selected installed CBS candidate';'fix-cbs-after-restart'='original removal receipt with reboot required';'fix-dcat-installed-updates'='current uncached WUA leaf and independent metadata reference';'fix19-prepare-root'='current uncached Install root from this workspace';'fix19-install-root'='prepared exact Install root and owner approval';'fix07-host-input'='foreground Windows Terminal / Canary or conhost';'fix17-host-input'='same foreground session'}
+$focus=@('fix22-binding-control','fix21-catalog-variant','ui-exact-root-actions','fix19-install-root','fix22-attempt-history','fix21-main-readback','fix22-force-root')
+$prerequisites=@{'fix22-force-root'='optional explicit recovery for an independently observed cache/staging discrepancy';'fix22-binding-control'='original Full receipt, current different confirmed variant and independent Main';'fix22-attempt-history'='new generation containing an owner-initiated installation and readback';'ui-exact-root-actions'='one currently applicable installation root in Applications';'fix21-catalog-variant'='current exact scoped offer and independent Main and payload reference';'fix21-main-readback'='projection receipt and independent staging or registration';'fix22-status'='current-user exact root and shared workspace';'fix22-deferred'='retained item 0x80073D02 followed by independent system registration';'10-network'='available DCAT content with a controlled provider network failure';'10-stall'='controlled lack of byte progress';'10-uninstall'='owner-selected installed CBS candidate';'fix-cbs-after-restart'='original removal receipt with reboot required';'fix-dcat-installed-updates'='current uncached WUA leaf and independent metadata reference';'fix19-prepare-root'='current uncached Install root from this workspace';'fix19-install-root'='prepared exact Install root and owner approval';'fix07-host-input'='foreground Windows Terminal / Canary or conhost';'fix17-host-input'='same foreground session'}
 . (Join-Path $kit 'RetestEvidence.ps1')
 if (!('WuMgrOwnerConsole' -as [type])) {
     Add-Type -TypeDefinition @'
@@ -44,6 +44,13 @@ $out=(New-Item -ItemType Directory -Path (Join-Path $kit "results-stage10-$Phase
 $raw=(New-Item -ItemType Directory -Path (Join-Path $out 'raw')).FullName
 if (!$Workspace) { $Workspace=Join-Path $kit "workspace-stage10-$stamp" }
 $Workspace=[IO.Path]::GetFullPath($Workspace)
+if ($ForcePrepare -and $Phase -ne 'CatalogPrepare') { throw '-ForcePrepare applies only to CatalogPrepare.' }
+if ($Phase -eq 'BindingControl' -and $PriorWorkspace) {
+    $prior=[IO.Path]::TrimEndingDirectorySeparator([IO.Path]::GetFullPath($PriorWorkspace))
+    if ($Workspace -eq $prior -or $Workspace.StartsWith($prior+[IO.Path]::DirectorySeparatorChar,[StringComparison]::OrdinalIgnoreCase)) {
+        throw 'Choose a validation workspace outside the original workspace.'
+    }
+}
 $token=[Security.Principal.WindowsIdentity]::GetCurrent()
 try { $sid=$token.User.Value } finally { $token.Dispose() }
 $os=Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion'
@@ -85,12 +92,12 @@ function Evidence($file,$value) {
     Save $relative $value
     if ($null -ne $script:proof) { $script:proof.Add($relative) }
 }
-function Wu([string]$name,[string[]]$words,[switch]$NoGuard,[scriptblock]$WhileRunning) {
+function Wu([string]$name,[string[]]$words,[switch]$NoGuard,[scriptblock]$WhileRunning,[string]$InWorkspace=$Workspace) {
     $psi=[Diagnostics.ProcessStartInfo]::new((Join-Path $kit 'app/wumgr.exe'))
     $psi.UseShellExecute=$false
     $psi.RedirectStandardInput=$psi.RedirectStandardOutput=$psi.RedirectStandardError=$true
     $psi.StandardOutputEncoding=$psi.StandardErrorEncoding=[Text.UTF8Encoding]::new($false)
-    foreach ($arg in ($words+@('--workspace',$Workspace,'--json','--verbose','--non-interactive'))) { $psi.ArgumentList.Add($arg) }
+    foreach ($arg in ($words+@('--workspace',$InWorkspace,'--json','--verbose','--non-interactive'))) { $psi.ArgumentList.Add($arg) }
     if (!$NoGuard) { $psi.ArgumentList.Add('--expect-user');$psi.ArgumentList.Add($sid) }
     $p=[Diagnostics.Process]::Start($psi)
     try {
@@ -139,6 +146,7 @@ try {
         if (($Phase -eq 'Plan' -and $case.id -in $focus) -or
             (($case.phase -eq $Phase -or $case.id -in $rows.id) -and ($Phase -ne 'Interactive' -or $case.id -in 'fix07-f3','fix17-mouse'))) {
             if ($Phase -eq 'Interaction' -and $case.id -notin $focus) { continue }
+            if ($Phase -eq 'CatalogPrepare' -and $case.id -notin $rows.id) { continue }
             if ($Phase -eq 'Scheduler' -and $ObserveNotice -and $case.id -eq '10-schedule') { continue }
             $measurement=$rows | Where-Object id -eq $case.id | Select-Object -Last 1
             [pscustomobject]@{id=$case.id;source=$m.source;build=$envInfo.windowsBuild;context=$envInfo.role;actorSid=$sid;

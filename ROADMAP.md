@@ -2,7 +2,7 @@
 
 ## Odbiór 981c27d · Stage 10
 
-Odebrane na LTSC/ReFS: normalny transfer i instalacja Dolby, odroczona rejestracja Terminal, tryb conhost i wybór pakietu Full/Stub. Dalsza implementacja dotyczy zmiany generacji przy zachowaniu tej samej rewizji DCAT, historii wyników rzeczywistych i referencji PS5.1. Otwarte pomiary dotyczą poprawionego przejścia Full → Stub, bieżącej oferty exact_fe3 oraz akcji korzenia w TUI. [Wyniki](validation/stage-10/remediation/owner-981c27d-ltsc-r2.md)
+Odebrane na LTSC/ReFS: normalny transfer i instalacja Dolby, odroczona rejestracja Terminal, tryb conhost i wybór pakietu Full/Stub. Zaimplementowano zmianę generacji dla tej samej rewizji DCAT, zapis natywnego wyniku i osobnego stanu po każdej próbie oraz izolowaną referencję PS5.1. Otwarte pomiary dotyczą poprawionego przejścia Full → Stub, bieżącej oferty exact_fe3 oraz akcji korzenia w TUI. [Wyniki](validation/stage-10/remediation/owner-981c27d-ltsc-r2.md)
 
 ### Stage 10 · poprawki po pomiarach r2 i r8
 

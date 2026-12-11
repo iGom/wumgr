@@ -1,5 +1,2 @@
 id,views,input,expected
-ui-command-bar,"Overview, Applications, Policies, Installed",mouse,Above the table Menu and the section action remain visible after navigating and resizing. Click Menu and the section action in wide and narrow layouts and cancel any proposed change.
-ui-app-row,Applications,mouse,Check for updates appears on the section bar. A registered Main context menu contains only row actions. An applicable root permits reading its exact installation status.
-ui-elevation,Policies / Reserved Storage,filtered administrator,"When DISM refuses the read with 740, the result states that elevation is required and retains 0x800702E4. Record pending if this host does not return that refusal."
-ui-conhost-glyphs,Modal input and confirmation dialogs,conhost or Windows Terminal,Check readable button edges and default indicators. Conhost uses ASCII brackets and arrows with shadow disabled. Record the actual host.
+ui-exact-root-actions,Applications / applicable exact Install root,context menu,"Observe one installation status action, the matching exact root and SID, preparation, and the cache-appropriate plan or installation. Preview or cancel before submission."

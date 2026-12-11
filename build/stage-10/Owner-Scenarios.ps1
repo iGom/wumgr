@@ -646,6 +646,8 @@ function Invoke-OwnerPhase {
         'CatalogVariants' { Measure-CatalogUpdates }
         'VariantAfter' { Measure-VariantAfter }
         'DeferredStatus' { Measure-DeferredStatus }
+        'BindingControl' { Measure-BindingControl }
+        'AttemptHistory' { Measure-AttemptHistory }
         'CatalogPrepare' { Measure-InstallRoot }
         'CatalogInstallRoot' { Measure-InstallRoot -Install }
         'Interaction' { Measure-Interaction }

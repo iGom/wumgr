@@ -21,7 +21,7 @@ def package(output, source, sdk, stage=7):
         7: ('stage07-token-access', 'WuMgr-Stage07-token-fix-win-x64'),
         8: ('stage08-payloads', 'WuMgr-Stage08-win-x64'),
         9: ('stage09-policies', 'WuMgr-Stage09-win-x64'),
-        10: ('stage10-retest-20261210', 'WuMgr-Stage10-remediation-win-x64'),
+        10: ('stage10-ltsc-r2-20261210', 'WuMgr-Stage10-remediation-win-x64'),
     }[stage]
     kit, evidence = output / "kit", output / "evidence"
     manifest_file = kit / "build.json"

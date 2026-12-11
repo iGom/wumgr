@@ -236,5 +236,29 @@
     "phase": "DeferredStatus",
     "expected": "Recorded failed item and subsequent exact root installed, new Main registered and both pending false. No second installation.",
     "status": "PENDING_MANUAL_VALIDATION"
+  },
+  {
+    "id": "fix22-binding-control",
+    "phase": "BindingControl",
+    "expected": "Clean and seeded workspaces resolve the same exact Stub Main and graph. The prior Full receipt and its two native attempts are preserved.",
+    "status": "PENDING_MANUAL_VALIDATION"
+  },
+  {
+    "id": "fix22-attempt-history",
+    "phase": "AttemptHistory",
+    "expected": "Each new native attempt retains its own timed postcondition, exact root state, pending and registered Main. Historical outcomes remain readable.",
+    "status": "PENDING_MANUAL_VALIDATION"
+  },
+  {
+    "id": "fix22-force-root",
+    "phase": "CatalogPrepare",
+    "expected": "Explicit forced preparation finishes the exact root job with End/Cleanup confirmed. Record WUA bytes and independent unchanged Main.",
+    "status": "PENDING_MANUAL_VALIDATION"
+  },
+  {
+    "id": "ui-exact-root-actions",
+    "phase": "Interaction",
+    "expected": "One status action for the exact Install root, preparation and cache-appropriate plan or installation, with no submission during preview.",
+    "status": "PENDING_MANUAL_VALIDATION"
   }
 ]

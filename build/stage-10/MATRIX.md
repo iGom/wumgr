@@ -1,6 +1,19 @@
 # Macierz regresji Stage 10
 
-## Zmiany po e64263f
+## Zakres po 07D · LTSC 26300.10248, ReFS
+
+| ID | Oczekiwana obserwacja dla aktualnych binariów | Wynik / dowód |
+|---|---|---|
+| fix22-binding-control | Ten sam root i liść w dwóch świeżych katalogach. Przewidziany Stub w obu. Dwie wcześniejsze próby Full zachowane w kopii, zgodny SHA oryginału | PENDING_MANUAL_VALIDATION · raw/binding-control.json |
+| fix21-catalog-variant | Niezależna referencja WinRT w x64 PS5.1 dla App Installer. Osobna rzeczywista oferta z dokładnym FE3 przy braku zgodnej publikacji | PENDING_MANUAL_VALIDATION · raw/stub-reference-host.json dla preferencji, variant-projection.json osobno dla każdej oferty |
+| ui-exact-root-actions | Dokładna rewizja instalacyjna, pojedynczy odczyt statusu i właściwe akcje względem cache | PENDING_MANUAL_VALIDATION · jedna obserwacja Interaction |
+| fix19-install-root / fix22-attempt-history | Jedna zatwierdzona instalacja Stub, dokładny Main w rejestracji, trwały wynik WUA i niezależny odczyt przypisany do tej próby | PENDING_MANUAL_VALIDATION · raw/native-root.stdout.json i attempt-postconditions.json |
+| fix22-force-root | Opcjonalne wymuszone przygotowanie wybranego korzenia, potwierdzenie zakończenia, rozliczone bajty, zachowana rejestracja | PENDING_MANUAL_VALIDATION · raw/forced-preparation.json |
+| fix21-main-readback | Przewidziany Stub z receipt odczytany w niezależnej rejestracji konta lub jako Staged z podaniem zakresu obserwacji | PENDING_MANUAL_VALIDATION · raw/current-main.json albo staged-readback.json |
+
+Każdy wpis manual.json wskazuje faktyczny build, SID, rolę, wolumin, źródło binariów, oczekiwanie, obserwację i pliki dowodowe. W raporcie z 07D są już PASS dla conhost 4/4, HostInput, instalacji Dolby i odroczonej rejestracji Terminal. [Odbiór 981c27d](../../validation/stage-10/remediation/owner-981c27d-ltsc-r2.md) · [Procedura](RETEST.md)
+
+## Historyczny plan dla pakietu 981c27d
 
 | ID | Kryterium do sprawdzenia w nowych binariach | Stan |
 |---|---|---|

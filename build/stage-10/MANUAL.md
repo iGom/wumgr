@@ -1,16 +1,16 @@
 # Stage 10 · walidacja właściciela
 
-### Bieżące próby po r2 i r8
+## Aktualny retest po 07D
 
-Dla tej wersji plan obejmuje wyłącznie zmienione mechanizmy FIX-21/22, QA-03/04 i interfejs. Katalog scenariuszy poniżej służy również do odtworzenia wcześniejszych pomiarów. [Zbiorcza instrukcja i oczekiwane wyniki](RETEST.md)
+Zacznij od porównania zachowanego dziennika Full i nowej generacji Stub na tym samym koncie LTSC. Polecenia dla BindingControl, izolowanej referencji PS5.1, aktualnej oferty FE3, instalacji i przywrócenia pierwotnego Full zawiera [instrukcja odbioru](RETEST.md). Poniżej jest historyczny katalog faz. Zakres nowych prób i wyniki wykonanych wcześniej są w [macierzy](MATRIX.md).
 
 ## Retest po a04e166
 
-Aktualny zakres obejmuje FIX-19, FIX-20, UI-01–08 i QA-01–02. Polecenia, wymagania dotyczące referencji i oczekiwane wyniki zawiera [RETEST.md](RETEST.md). Przy próbie po restarcie zachowaj oba pliki receipt WuMgr. Wcześniejsze wyniki dla obu środowisk i granice ich odbioru zawiera `owner-a04e166-r5.md` w pakiecie. 10-effect ma OWNER HOLD.
+Zakres tamtego pakietu obejmował FIX-19, FIX-20, UI-01–08 i QA-01–02. Polecenia, wymagania dotyczące referencji i oczekiwane wyniki zawiera [RETEST.md](RETEST.md). Przy próbie po restarcie zachowaj oba pliki receipt WuMgr. Wcześniejsze wyniki dla obu środowisk i granice ich odbioru zawiera `owner-a04e166-r5.md` w pakiecie. 10-effect ma OWNER HOLD.
 
 Poniższe sekcje dokumentują pozostałe fazy dla indywidualnie wybranych przypadków.
 
-Punktem odniesienia jest LTSC 2024 x64 z eKB 26H2, build 26300.10075, systemowy ReFS, bez Microsoft Store i Store Purchase App. Zacznij od pakietu Actions `WuMgr-Stage10-remediation-win-x64`. Po wypakowaniu zewnętrznego artefaktu sprawdź wewnętrzny ZIP przed uruchomieniem z niego plików.
+Pierwotnym punktem odniesienia był LTSC 2024 x64 z eKB 26H2, build 26300.10075, systemowy ReFS, bez Microsoft Store i Store Purchase App. Zacznij od pakietu Actions `WuMgr-Stage10-remediation-win-x64`. Po wypakowaniu zewnętrznego artefaktu sprawdź wewnętrzny ZIP przed uruchomieniem z niego plików.
 
 ~~~powershell
 $expected = (Get-Content .\SHA256SUMS.txt).Split(' ')[0]

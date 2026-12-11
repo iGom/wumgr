@@ -20,7 +20,8 @@ function Test-WuMgrRestartReceipt($Original,$Stamp,[string]$Source,[string]$Dige
         $Stamp.identity -ceq $Identity -and $Stamp.source -ceq $Source -and $Stamp.sha256 -eq $Digest)
 }
 
-function Test-ExactAppPlan($Reply,[string]$Id,[ValidateSet('Leaf','Prepare','Install')][string]$Purpose) {
+function Test-ExactAppPlan($Reply,[string]$Id,[ValidateSet('Leaf','Prepare','Install')][string]$Purpose,[switch]$ForcePrepare) {
+    if ($ForcePrepare -and $Purpose -ne 'Prepare') { return $false }
     $op=$Reply.data.operation
     if ($null -eq $Reply.exitCode -or $Reply.exitCode -ne 0 -or $Reply.code -cne 'ok' -or !$op -or
         $op.ids -isnot [array] -or $op.ids.Count -ne 1 -or $op.ids[0] -cne $Id) { return $false }
@@ -29,7 +30,7 @@ function Test-ExactAppPlan($Reply,[string]$Id,[ValidateSet('Leaf','Prepare','Ins
     return ($op.action -ceq $action -and $op.installs -is [bool] -and $op.installs -eq $install -and
         $op.transfersPayloads -is [bool] -and $op.transfersPayloads -ne $install -and
         $op.payload.installRoot -is [bool] -and $op.payload.installRoot -eq ($Purpose -eq 'Prepare') -and
-        $op.forcesDownload -is [bool] -and !$op.forcesDownload -and $op.payload.force -is [bool] -and !$op.payload.force)
+        $op.forcesDownload -is [bool] -and $op.forcesDownload -eq [bool]$ForcePrepare -and $op.payload.force -is [bool] -and $op.payload.force -eq [bool]$ForcePrepare)
 }
 
 function Get-SortObservation($Trace,[string]$Confirmation) {
@@ -72,4 +73,28 @@ function Get-CatalogRootUnavailable($Snapshot,[string]$Offer,[string]$Sid) {
         }
     }
     return @{code='no_applicable_exact_root';message='Select one exact applicable installation root in this account and workspace.'}
+}
+
+function Test-NativeAttemptHistory($Old,$New) {
+    if (!$Old.Count -or $Old.Count -ne $New.Count) { return $false }
+    for ($i=0;$i -lt $Old.Count;$i++) {
+        $a=$Old[$i];$b=$New[$i]
+        if (!$a.operation -or !$a.observedAt -or $a.operation -cne $b.operation -or $a.observedAt -ne $b.observedAt -or !$a.native -or !$b.native) { return $false }
+        foreach ($field in 'overall','overallHResult','item','itemHResult','reboot','overallReboot','itemReboot') {
+            if (!$a.native.Contains($field) -or !$b.native.Contains($field) -or $a.native[$field] -ne $b.native[$field]) { return $false }
+        }
+        if ($a.id -and $a.id -ne $b.id) { return $false }
+        if ($a.postcondition) {
+            if (!$b.postcondition) { return $false }
+            foreach ($key in $a.postcondition.Keys) {
+                if (!$b.postcondition.Contains($key)) { return $false }
+                if ($key -eq 'currentMains') {
+                    $oldMains=@($a.postcondition[$key]);$newMains=@($b.postcondition[$key])
+                    if ($oldMains.Count -ne $newMains.Count) { return $false }
+                    for ($j=0;$j -lt $oldMains.Count;$j++) { if ($oldMains[$j] -cne $newMains[$j]) { return $false } }
+                } elseif ($a.postcondition[$key] -cne $b.postcondition[$key]) { return $false }
+            }
+        } elseif ($b.postcondition) { return $false }
+    }
+    return $true
 }
