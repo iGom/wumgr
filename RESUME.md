@@ -6,6 +6,8 @@
 
 ### Checkpointy LTSC r2
 
+- FIX-UI-03 — menu surowego korzenia DCAT wyświetla odczyt statusu raz. Regresja obejmuje dokładne akcje korzenia niepobranego, pobranego i zainstalowanego. Odbiór tego menu w TUI pozostaje PENDING_MANUAL_VALIDATION.
+
 - FIX-QA-05 — kolektor Full/Stub izoluje rzeczywisty odczyt WinRT w systemowym x64 Windows PowerShell 5.1 z pełną nazwą assembly. Weryfikuje wersję hosta, SID, rodzinę, dokładny Main, IsStub i preferencję jako osobne obserwacje. Przy odmowie po TTL skrypt podaje źródła przeterminowanych danych i polecenie odświeżenia. Dodano testy pozytywne i negatywne dla powiązania referencji. Natywny odczyt PS5.1 pozostaje próbą właściciela.
 
 - FIX-22 — każda nowa próba zapisuje najpierw wynik WUA, następnie niezależny odczyt dokładnego root i Main. `unconfirmed` zostaje przy pierwszej próbie, nawet gdy późniejsza instalacja otrzyma `confirmed`. Historyczne wpisy v1 bez odczytu pokazują `legacy_unknown`. Dla 06A zachowano prawdziwy negatywny przypadek w teście przenośnym. Kolektor PS5.1 i pakiet stanowią następny przyrost.

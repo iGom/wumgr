@@ -27,7 +27,6 @@ internal static class RowCommands
                 if (offer.Role=="Install") yield return RowCommand.InstallStatus;
                 if (offer.Role=="Content") yield return RowCommand.Download;
                 if (offer.Role=="Install" && offer.Metadata is { Installed:false,Hidden:false }) {
-                    yield return RowCommand.InstallStatus;
                     yield return RowCommand.Prepare;
                     yield return offer.Metadata.Downloaded==true ? RowCommand.Install : RowCommand.PlanInstall;
                 }

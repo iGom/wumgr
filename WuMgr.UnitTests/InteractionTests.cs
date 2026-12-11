@@ -1,5 +1,6 @@
 using WuMgr.Core;
 using WuMgr.Core.Management;
+using WuMgr.Core.Applications;
 using WuMgr.Tui;
 
 namespace WuMgr.UnitTests;
@@ -29,6 +30,18 @@ internal static class InteractionTests
         var registration=RowCommands.For(Section.Applications,reg).ToArray();
         Check(registration.Contains(RowCommand.Family) && registration.All(command=>command is RowCommand.Details or RowCommand.Family or RowCommand.Copy or RowCommand.Raw) &&
             !registration.Contains(RowCommand.Prepare) && !registration.Contains(RowCommand.Download),"No transfer of a registration");
+        var offer = new AppOffer("root",new(Guid.Empty,1),"Install","WUA",null,null,null,null,null,null,null,
+            new OfferMetadata("Root","daInstallation",false,false,false,[],[]));
+        RowCommand[] RootActions(AppOffer value) => RowCommands.For(Section.Applications,reg with { AppDetail=value }).ToArray();
+        var uncached = RootActions(offer);
+        Check(uncached.Count(c=>c==RowCommand.InstallStatus)==1 && uncached.Contains(RowCommand.Prepare) &&
+            uncached.Contains(RowCommand.PlanInstall) && !uncached.Contains(RowCommand.Install),"Uncached exact root actions");
+        var cached = RootActions(offer with { Metadata=offer.Metadata with { Downloaded=true } });
+        Check(cached.Count(c=>c==RowCommand.InstallStatus)==1 && cached.Contains(RowCommand.Install) &&
+            !cached.Contains(RowCommand.PlanInstall),"Cached exact root actions");
+        var done = RootActions(offer with { Metadata=offer.Metadata with { Installed=true } });
+        Check(done.Count(c=>c==RowCommand.InstallStatus)==1 && !done.Contains(RowCommand.Prepare) &&
+            !done.Contains(RowCommand.Install),"Read-only installed root");
         var au=new ViewRow("au","Automatic Windows Update","value"){PolicyEditor=editor};
         Check(RowCommands.For(Section.Policies,au).Contains(RowCommand.Default),"Policy supports default");
         Check(!RowCommands.For(Section.Policies,au with {PolicyEditor=null}).Contains(RowCommand.Default),"No invented reset");
