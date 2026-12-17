@@ -1,5 +1,16 @@
 # WuMgr · zgodność i procedury weryfikacji
 
+## Stage 11 · dystrybucja z 17 grudnia 2026
+
+W obu przypadkach źródła to `0a391e331865c39b1df3718443ab0359707fb953`. Środowisko docelowe to główny LTSC 2024 x64 z systemowym ReFS na zwykłym koncie. Skrypt właściciela zapisze zmierzony build, rolę i systemy plików. Minimalny build API i próg CA1416 pozostają na 26100.0.
+
+| ID | Warunek | Oczekiwany wynik | Rzeczywisty wynik startu | Dowód właściciela do zebrania |
+|---|---|---|---|---|
+| 11-launch-self-contained | Dołączony runtime .NET 11 | Zgodne sumy, bieżący token, czytelne Overview, F10 i exit 0 | PENDING_MANUAL_VALIDATION | `self-contained.result.json` |
+| 11-launch-framework-dependent | Dostępny .NET Runtime 11 x64 | Zgodne sumy, bieżący token, czytelne Overview, F10 i exit 0 | PENDING_MANUAL_VALIDATION | `framework-dependent.result.json` |
+
+[Raport statyczny oraz SHA-256](validation/stage-11/README.md) · [Próba właściciela](build/stage-11/OWNER.md)
+
 ## Stage 10 · odbiór końcowy 17 grudnia 2026
 
 Właściciel zatwierdził przejście do Stage 11. Macierz bazowa po retestach obejmuje 41 PASS i 1 OWNER_CLOSED (FIX-10, zachowany wynik formalny sieci). Osobno potwierdzono A/B/A2 dla polityki PFN na Enterprise N 26300.9974 i siedem faz retestu f0c4dc9 na LTSC 26300.10253 z ReFS. Przywrócono AutoDownload=2, CSP obu rodzin do 0 i App Installer Full 1.30.320.0 w odpowiednich środowiskach.

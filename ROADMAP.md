@@ -1,5 +1,9 @@
 # WuMgr · plan migracji
 
+## Stage 11 · rozpoczęto CI/CD i przygotowanie wydania
+
+Dwa przenośne archiwa win-x64 ze źródeł `0a391e331865c39b1df3718443ab0359707fb953` są dostępne w [Actions](https://github.com/iGom/wumgr/actions/runs/50095580556/artifacts/17135806880). CI sprawdziło układy runtime, pięć komponentów w każdym wariancie, sumy i CRC. Przygotowano instrukcję budowania, CLI Reference, przewodnik użytkownika i osobną promocję do szkicu Release. Do odbioru pozostają start obu wariantów na głównym kliencie, decyzja o wersji i publikacja oznaczonego wydania. [Raport CI i zakres próby](validation/stage-11/README.md)
+
 ## Stage 10 · odbiór końcowy 17 grudnia 2026
 
 Właściciel zatwierdził przejście do Stage 11. Macierz bazowa po retestach obejmuje 41 PASS i 1 OWNER_CLOSED (FIX-10, zachowany wynik formalny sieci). Osobno potwierdzono A/B/A2 dla polityki PFN na Enterprise N 26300.9974 i siedem faz retestu f0c4dc9 na LTSC 26300.10253 z ReFS. Przywrócono AutoDownload=2, CSP obu rodzin do 0 i App Installer Full 1.30.320.0 w odpowiednich środowiskach.

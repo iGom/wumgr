@@ -4,7 +4,13 @@
 
 Gałąź `feature/stage-11` wychodzi z odbioru `fb15c0dccee637944320d2d53477b2909631204f`. Pierwsze wydanie stabilne wymaga potwierdzenia uruchomienia konkretnego pakietu przez właściciela.
 
+**Windows CI zakończone sukcesem** dla `0a391e331865c39b1df3718443ab0359707fb953`. [Pakiety](https://github.com/iGom/wumgr/actions/runs/50095580556/artifacts/17135806880) · [Dowody CI](https://github.com/iGom/wumgr/actions/runs/50095580556/artifacts/17135841881) · [SHA-256 i polecenie odbioru](validation/stage-11/README.md)
+
+Następna decyzja dotyczy wydania po otrzymaniu raportów `*.result.json` ze startu obu wariantów. Przepływ tworzenia szkicu jest ręczny i wymaga obecności na domyślnej gałęzi master. Wznowienie pomiarów `exact_fe3` oraz `stale_metadata` zależy wyłącznie od dostępności odpowiednich ofert.
+
 ### Checkpointy Stage 11
+
+- FIX-11E · CI 50095580556 / 154453291019. Nowe testy pakowania 7/7 PASS, zachowane C# 128/128. Inspekcja PE i manifesty PASS, framework-dependent 46 wpisów, self-contained 241. Weryfikacja na podstawie logów, metadanych oraz małego artefaktu dowodowego. Definicja promocji 2f593ab. Oba nowe starty mają status PENDING_MANUAL_VALIDATION.
 
 - FIX-11D · Ręczne tworzenie szkicu GitHub Release po akceptacji obu wariantów. Weryfikacja tagu, źródeł, pochodzenia przebiegu i sum przed przekazaniem istniejących ZIP. YAML odczytany, bash -n przeszedł dla trzech kroków. Wywołanie produkcyjne wymaga definicji na master, tagu i potwierdzenia właściciela. Kolejny zapis obejmie wyniki oraz identyfikatory artefaktów.
 

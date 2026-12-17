@@ -1,0 +1,207 @@
+{
+  "source": "0a391e331865c39b1df3718443ab0359707fb953",
+  "branch": "feature/stage-11",
+  "workflow": ".github/workflows/stage-11-windows.yml",
+  "workflowRun": 50095580556,
+  "attempt": 1,
+  "job": 154453291019,
+  "conclusion": "success",
+  "url": "https://github.com/iGom/wumgr/actions/runs/50095580556",
+  "finished": "2026-12-17T16:03:42Z",
+  "artifacts": [
+    {
+      "name": "stage11-evidence",
+      "url": "https://github.com/iGom/wumgr/actions/runs/50095580556/artifacts/17135841881",
+      "bytes": 18958,
+      "digest": "sha256:c808d1d806cda9145fe55df406ac3de05feadd335b92754260ca740ef6e576d8",
+      "expires": "2027-03-17T16:01:39Z"
+    },
+    {
+      "name": "WuMgr-win-x64",
+      "url": "https://github.com/iGom/wumgr/actions/runs/50095580556/artifacts/17135806880",
+      "bytes": 59750544,
+      "digest": "sha256:1cd76a239f81bcea89279e602ee932d2bad012a01839cf0c97cbbc845ed6a513",
+      "expires": "2027-03-17T16:01:39Z"
+    }
+  ],
+  "packages": [
+    {
+      "source": "0a391e331865c39b1df3718443ab0359707fb953",
+      "sdk": "11.0.101",
+      "mode": "framework-dependent",
+      "archive": "WuMgr-win-x64-framework-dependent.zip",
+      "sha256": "919282c5ec0b36d902e2e35d99a636c336b355eaf283f1c4349c2dad57443f4f",
+      "bytes": 10546402,
+      "entries": 46,
+      "crc": "PASS",
+      "manifest": "PASS",
+      "amd64": 5,
+      "owner": "PENDING_MANUAL_VALIDATION",
+      "manifestPath": "manifest-framework-dependent.json"
+    },
+    {
+      "source": "0a391e331865c39b1df3718443ab0359707fb953",
+      "sdk": "11.0.101",
+      "mode": "self-contained",
+      "archive": "WuMgr-win-x64-self-contained.zip",
+      "sha256": "8e2483095d8ee1f17aa1881551fdcdb847e6954fd94b2a767882515e31a60125",
+      "bytes": 49196925,
+      "entries": 241,
+      "crc": "PASS",
+      "manifest": "PASS",
+      "amd64": 5,
+      "owner": "PENDING_MANUAL_VALIDATION",
+      "manifestPath": "manifest-self-contained.json"
+    }
+  ],
+  "tests": [
+    "test_missing_scheduled_host",
+    "test_reject_bad_crc",
+    "test_reject_changed_payload_even_with_correct_crc",
+    "test_reject_diagnostic_host",
+    "test_reject_mislabeled_archive",
+    "test_reject_windows_name_collision",
+    "test_runtime_layouts"
+  ],
+  "managedTests": {
+    "status": "prior_evidence",
+    "source": "f0c4dc9d49f4e9d7ec82151f011e55f92aea3e6b",
+    "run": "https://github.com/iGom/wumgr/actions/runs/48734521947",
+    "result": "128/128 passed",
+    "comparedPaths": [
+      "WuMgr.Cli",
+      "WuMgr.Core",
+      "WuMgr.Tui",
+      "WuMgr.UnitTests",
+      "interop",
+      "global.json",
+      "Directory.*",
+      ".editorconfig",
+      "wumgr.sln",
+      "wumgr/wu.ico",
+      "wumgr/app.manifest",
+      "NuGet.Config"
+    ]
+  },
+  "static": {
+    "interopDigests": "PASS",
+    "ownerScriptParsing": "PASS",
+    "restorePublishWarnings": 0,
+    "configuration": "Release",
+    "platform": "win-x64",
+    "CA1416": "error",
+    "inspectionBothModes": [
+      {
+        "file": "wumgr.exe",
+        "machine": "Amd64",
+        "subsystem": "WindowsCui"
+      },
+      {
+        "file": "wumgr.dll",
+        "machine": "Amd64",
+        "assembly": "wumgr",
+        "references": [
+          "System.Runtime",
+          "WuMgr.Core",
+          "System.Collections",
+          "Microsoft.Windows.SDK.NET",
+          "System.Diagnostics.Process",
+          "Spectre.Console",
+          "System.Console",
+          "System.Linq",
+          "System.Runtime.InteropServices",
+          "Microsoft.Win32.Primitives",
+          "WuMgr.Tui",
+          "System.Text.Encoding.Extensions",
+          "System.Text.Json"
+        ],
+        "checkedMethods": []
+      },
+      {
+        "file": "WuMgr.Core.dll",
+        "machine": "Amd64",
+        "assembly": "WuMgr.Core",
+        "references": [
+          "System.Runtime",
+          "System.Text.RegularExpressions",
+          "System.Collections.Immutable",
+          "System.Collections",
+          "System.Text.Json",
+          "System.Threading",
+          "Microsoft.Win32.Primitives",
+          "System.Diagnostics.Process",
+          "System.Net.Http",
+          "Microsoft.Win32.Registry",
+          "System.ServiceProcess.ServiceController",
+          "System.Runtime.InteropServices",
+          "System.Security.Principal.Windows",
+          "System.Linq.Expressions",
+          "System.Linq",
+          "Microsoft.Windows.SDK.NET",
+          "System.Xml.ReaderWriter",
+          "System.Xml.XDocument",
+          "System.Collections.Concurrent",
+          "System.Net.Primitives",
+          "System.IO.Compression",
+          "System.Security.Cryptography",
+          "System.Memory",
+          "System.Security.AccessControl",
+          "System.Collections.NonGeneric",
+          "Microsoft.CSharp",
+          "System.Threading.Thread",
+          "System.IO.Compression.ZipFile",
+          "System.Threading.Tasks.Parallel"
+        ],
+        "checkedMethods": [
+          "GetCurrent",
+          "get_AccessToken",
+          "IsInRole",
+          "GetTokenInformation",
+          "FindPackagesForUserWithPackageTypes",
+          "FindPackagesWithPackageTypes",
+          "FindUsers",
+          "FindProvisionedPackages",
+          "set_SearchScope",
+          "get_BundledUpdates",
+          "WriteChecked",
+          "get_IsDownloaded",
+          "CopyFromCache",
+          "BeginDownload",
+          "BeginInstall",
+          "AddPackageAsync",
+          "WinVerifyTrust",
+          "DismGetReservedStorageState",
+          "DismSetReservedStorageState",
+          "CreateToastNotifier",
+          "CreateProcessW"
+        ]
+      },
+      {
+        "file": "WuMgr.Tui.dll",
+        "machine": "Amd64",
+        "assembly": "WuMgr.Tui",
+        "references": [
+          "System.Runtime",
+          "System.Collections",
+          "Terminal.Gui",
+          "WuMgr.Core",
+          "System.Drawing.Primitives",
+          "System.Text.Json",
+          "System.Text.RegularExpressions",
+          "System.Linq",
+          "System.ObjectModel",
+          "System.Console",
+          "System.Collections.Immutable",
+          "System.ComponentModel.TypeConverter",
+          "System.Memory"
+        ],
+        "checkedMethods": []
+      },
+      {
+        "file": "wumgr-jobs.exe",
+        "machine": "Amd64",
+        "subsystem": "WindowsGui"
+      }
+    ]
+  }
+}

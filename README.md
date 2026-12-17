@@ -17,7 +17,7 @@ This branch builds the x64 terminal edition for Windows 11 24H2 / LTSC 2024 and 
 
 [Przewodnik użytkownika](docs/USER.md) · [CLI Reference](docs/CLI.md) · [Build and release](build/stage-11/README.md) · [Compatibility](COMPATIBILITY.md) · [Stage 10 results](validation/stage-10/FINAL.md) · [Current checkpoint](RESUME.md)
 
-Stage 11 prepares two portable win-x64 ZIPs per source commit. The self-contained archive includes .NET 11. The smaller framework-dependent archive uses the system's x64 .NET 11 runtime. Both include a file manifest, license notices and the user and command guides. Compare the inner ZIP against the SHA-256 in the run report before use. Owner launch checks precede stable release. [GitHub Actions](https://github.com/iGom/wumgr/actions/workflows/stage-11-windows.yml)
+Stage 11 prepares two portable win-x64 ZIPs per source commit. The self-contained archive includes .NET 11. The smaller framework-dependent archive uses the system's x64 .NET 11 runtime. Both include a file manifest, license notices and the user and command guides. Compare the inner ZIP against the SHA-256 in the run report before use. Owner launch checks precede stable release. [Portable ZIPs](https://github.com/iGom/wumgr/actions/runs/50095580556/artifacts/17135806880) · [CI report and checksums](validation/stage-11/README.md) · [GitHub Actions](https://github.com/iGom/wumgr/actions/workflows/stage-11-windows.yml)
 
 ## Original WuMgr
 
