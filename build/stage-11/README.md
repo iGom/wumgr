@@ -17,3 +17,11 @@ Każdy wariant ma własny locked restore i publikację `WuMgr.Cli.csproj` w konf
 | `staging` | lokalny | Pliki użyte do utworzenia archiwów |
 
 Workflow budujący ma uprawnienia odczytu. Sumy wewnętrznych ZIP są w podsumowaniu zadania i w raporcie. Digest zewnętrznego artefaktu obejmuje również instrukcje odbioru. Potwierdzenie startu odbywa się na stanowisku właściciela. [Workflow](../../.github/workflows/stage-11-windows.yml) · [Procedura właściciela](OWNER.md) · [Zgodność](../../COMPATIBILITY.md)
+
+## Promocja odebranych archiwów
+
+Po odbiorze konkretnego przebiegu przez właściciela można oznaczyć dokładny commit budujący istniejącym lub nowym tagiem `vX.Y.Z`. Tag powinien wskazywać źródła z obu manifestów. Osobny workflow jest ręczny. Do wywołania przez GitHub Actions wymaga obecności definicji na domyślnej gałęzi `master` i wyboru tej gałęzi przy uruchomieniu.
+
+Parametry `run_id`, `source` (pełne SHA), `tag` i `accepted` wiążą dowody z decyzją właściciela. Źródłem są zakończone sukcesem przebiegi push Windows z `feature/stage-11` lub `master` w tym repozytorium. Przepływ rozpoznaje tagi lekkie i adnotowane. W trakcie promocji pobiera z wybranego przebiegu dowody i gotowe bajty do wysłania jako zasoby Release. Obliczone skróty porównuje z dwoma raportami oraz obiema kopiami `SHA256SUMS.txt`. Wymagane są zachowane artefakty Actions.
+
+Wynik to szkic z dwoma oryginalnymi archiwami, plikiem sum, zakresem wsparcia, znanymi ograniczeniami i linkami do dokładnych źródeł. Publikację stabilnego wydania zatwierdza właściciel. [Workflow tworzenia szkicu](../../.github/workflows/stage-11-release.yml)

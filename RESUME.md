@@ -6,6 +6,8 @@ Gałąź `feature/stage-11` wychodzi z odbioru `fb15c0dccee637944320d2d53477b290
 
 ### Checkpointy Stage 11
 
+- FIX-11D · Ręczne tworzenie szkicu GitHub Release po akceptacji obu wariantów. Weryfikacja tagu, źródeł, pochodzenia przebiegu i sum przed przekazaniem istniejących ZIP. YAML odczytany, bash -n przeszedł dla trzech kroków. Wywołanie produkcyjne wymaga definicji na master, tagu i potwierdzenia właściciela. Kolejny zapis obejmie wyniki oraz identyfikatory artefaktów.
+
 - FIX-11C · Po odmowie zbiorczej aktualizacji ref zapisano workflow przez GitHub Contents API i potwierdzono oba SHA na gałęzi (9c8e154, 9c90607). Skrypt publikacji zapisano tą samą drogą w 0a391e331865c39b1df3718443ab0359707fb953. GitHub zarejestrował [przebieg 50095580556](https://github.com/iGom/wumgr/actions/runs/50095580556). Windows CI dla release win-x64, dwa locked restore i publish, analiza pięciu komponentów w każdym układzie, dwa artefakty Actions. Stage 10 reaguje na push wyłącznie na swojej gałęzi. Odczytano oba YAML i sprawdzono zgodność SHA interop. Git potwierdził brak zmian wejść C# od f0c4dc9. Następnie odczytać wynik CI, przygotować promocję tego samego pakietu po odbiorze i zapisać raport.
 
 - FIX-11B · Przewodnik terminala i CLI Reference w docs, OWNER.md i izolowana próba startu obu nowych układów plików. Sprawdzono odnośniki w przewodnikach i składnię przykładów względem parsera oraz skrótów TUI. Analiza składni PowerShell w planowanym CI. Oba starty pakietów pozostają PENDING_MANUAL_VALIDATION. Dalej integracja Build.ps1, workflow i instrukcja wydania.
