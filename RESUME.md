@@ -6,6 +6,8 @@ Gałąź `feature/stage-11` wychodzi z odbioru `fb15c0dccee637944320d2d53477b290
 
 ### Checkpointy Stage 11
 
+- FIX-11B · Przewodnik terminala i CLI Reference w docs, OWNER.md i izolowana próba startu obu nowych układów plików. Sprawdzono odnośniki w przewodnikach i składnię przykładów względem parsera oraz skrótów TUI. Analiza składni PowerShell w planowanym CI. Oba starty pakietów pozostają PENDING_MANUAL_VALIDATION. Dalej integracja Build.ps1, workflow i instrukcja wydania.
+
 - FIX-11A · Pakowanie FDD i self-contained z osobnymi manifestami, inwentarzem NuGet, licencjami, CRC oraz SHA-256. Inspektor PE uwzględnia oba hosty produkcyjne i granice zależności. Składnia obu plików Pythona sprawdzona. Siedem nowych prób na plikach syntetycznych czeka na pierwsze CI razem z kompilacją. Dalej przewodniki, skrypt właściciela, integracja Windows i przepływ wydania.
 
 ## Stage 10 · odbiór końcowy 17 grudnia 2026
