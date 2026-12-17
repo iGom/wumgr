@@ -1,12 +1,20 @@
 # WuMgr · punkt wznowienia
 
-## Pakiet odbiorczy po 07D · 11 grudnia 2026
+## Stage 10 · odbiór końcowy 17 grudnia 2026
+
+Właściciel zatwierdził przejście do Stage 11. Macierz bazowa po retestach obejmuje 41 PASS i 1 OWNER_CLOSED (FIX-10, zachowany wynik formalny sieci). Osobno potwierdzono A/B/A2 dla polityki PFN na Enterprise N 26300.9974 i siedem faz retestu f0c4dc9 na LTSC 26300.10253 z ReFS. Przywrócono AutoDownload=2, CSP obu rodzin do 0 i App Installer Full 1.30.320.0 w odpowiednich środowiskach.
+
+Do późniejszej walidacji przechodzą tylko dwa dodatkowe przypadki, ze statusem `PENDING_MANUAL_VALIDATION`. Są to rzeczywista oferta `exact_fe3` oraz odmowa `stale_metadata` na wygasłym korzeniu Pending. Wznawiać przy odpowiedniej ofercie. Wcześniejsze wpisy opisują stan poszczególnych pomiarów. [Rozliczenie Stage 10](validation/stage-10/FINAL.md) · [Macierz](validation/stage-10/final-matrix.csv) · [Retest LTSC](validation/stage-10/remediation/owner-f0c4dc9-ltsc.md) · [Polityki](validation/stage-10/remediation/owner-10-effect-r4.md)
+
+Punkt wejściowy `63964f80ef618234c6578ad6dc8f3cf9cb973895`. Z raportem CI porównano SHA-256 ZIP i EXE, źródło, SDK oraz numer przebiegu. Zachowano 128/128 z CI 48734521947. Następny przyrost to przenośne pakiety produkcyjne na `feature/stage-11`.
+
+## Historyczny pakiet po 07D · 11 grudnia 2026
 
 Najpierw wykonaj `BindingControl` na tym samym koncie, wskazując zachowany workspace z 981c27d jako `-PriorWorkspace`. Z otrzymanego `raw/binding-control.json` weź `workspaceWithHistory` do następnych prób. Historyczny FAIL pierwszej instalacji Full i odmowa przed uruchomieniem WUA dla Stub pozostają w raporcie. Nowa instalacja Stub, odczyt kolektora PS5.1, aktualna oferta exact_fe3 i dokładne akcje korzenia w TUI mają status `PENDING_MANUAL_VALIDATION`. [Polecenia i oczekiwane wyniki](build/stage-10/RETEST.md)
 
 Źródło binariów `f0c4dc9d49f4e9d7ec82151f011e55f92aea3e6b`. SHA-256 wewnętrznego ZIP `47644c5bbe6eb867bfd948d335830c5be7490a1079232249b736771c45dafb08`. SDK 11.0.101, 128/128 testów jednostkowych, siedem grup asercji PowerShell, zero ostrzeżeń i błędów. CI sprawdziło CRC 270 wpisów ZIP, sumy 269 plików manifestu i 7 plików PE/AMD64. [Pakiet win-x64](https://github.com/iGom/wumgr/actions/runs/48734521947/artifacts/16496317393) · [Mały artefakt dowodowy](https://github.com/iGom/wumgr/actions/runs/48734521947/artifacts/16496520395) · [GitHub Actions](https://github.com/iGom/wumgr/actions/runs/48734521947) · [Raport CI](validation/stage-10/remediation/ci-ltsc-r2.json) · [Wyniki jednostkowe](validation/stage-10/remediation/ci-ltsc-r2-unit-tests.txt)
 
-## Bieżący odbiór Stage 10 · LTSC / 981c27d
+## Wcześniejszy odbiór Stage 10 · LTSC / 981c27d
 
 10 grudnia właściciel potwierdził conhost 4/4, F2/F3/Ctrl+F3, instalację Dolby i odroczoną rejestrację Terminal bez retry. Pełny raport zachowuje FAIL kolektora PS7, pierwszy niepotwierdzony wynik instalacji Full i zablokowaną instalację Stub. Kod i testy kolejnej wersji obejmują generacje dziennika, rzeczywisty stan po każdej próbie, referencję WinRT i komunikat o TTL. Kontrola w nowym workspace ma być osobnym odczytem porównawczym, a poprzedni workspace pozostaje źródłem historii. F3/Shift w Windows Terminal poza zakresem właściciela. Stage 11 pozostaje odrębny. [Raport pomiarów](validation/stage-10/remediation/owner-981c27d-ltsc-r2.md)
 
@@ -84,7 +92,7 @@ Stage 10 OPEN. Enterprise N 26H2 x64 na NTFS z Microsoft Store stanowi drugie ś
 
 CI wykonało 114/114 testów jednostkowych i dwa zestawy asercji PowerShell, sprawdziło CRC i SHA wszystkich 256 wpisów oraz siedem PE/AMD64. Do odbioru pozostaje jedna sesja HostInput w Canary oraz pomiar kolektora na dwóch osobnych przyszłych ofertach Defender (WUA i EXE). Te próby mają status `PENDING_MANUAL_VALIDATION`. Okno A/B/A2 pozostaje na dotychczasowym pakiecie, debug WPN prowadzi właściciel. [Raport CI](validation/stage-10/remediation/ci-r5.json)
 
-## Stage 10 OPEN · obserwacje właściciela r5
+## Historyczny stan Stage 10 OPEN · obserwacje właściciela r5
 
 Na buildzie 26300.10075 instalacja KB2267602 rev 200 przez WUA ma funkcjonalny PASS. Kolektor przerwał się przed historią i reskanem. Dalsza praca obejmuje niezależne zebranie tych dowodów oraz ślad F3 w Canary. Właściciel prowadzi debug WPN i kontynuuje rozpoczęte okno A na poprzednim pakiecie. Historyczna macierz 42 przypadków pozostaje na poziomie 38 PASS, 2 FAIL i 2 PENDING_MANUAL_VALIDATION. [Pomiary r5](validation/stage-10/remediation/owner-r5.md) · [Raport WPN](validation/stage-10/remediation/owner-fix13-wpn.md)
 

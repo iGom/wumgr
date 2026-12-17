@@ -1,5 +1,7 @@
 # Macierz regresji Stage 10
 
+**Dokument historyczny.** Rozliczenie z 17 grudnia obejmuje retesty na LTSC i Enterprise N. Pozostały dwa przypadki zależne od dostępności oferty. [Końcowy wynik Stage 10](../../validation/stage-10/FINAL.md)
+
 ## Zakres po 07D · LTSC 26300.10248, ReFS
 
 | ID | Oczekiwana obserwacja dla aktualnych binariów | Wynik / dowód |

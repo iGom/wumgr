@@ -1,5 +1,7 @@
 # Stage 10 · App Installer po próbie 07D
 
+**Dokument historyczny.** Rozliczenie z 17 grudnia obejmuje retesty na LTSC i Enterprise N. Pozostały dwa przypadki zależne od dostępności oferty. [Końcowy wynik Stage 10](../../validation/stage-10/FINAL.md)
+
 Zacznij od kontroli dziennika Full i bieżącej oferty Stub na tym samym koncie LTSC/ReFS. Następnie, jeśli oferta jest nadal dostępna, użyj kopii z historią do jednej próby instalacji. Raport 981c27d zawiera odebrane już scenariusze Dolby, Terminal i conhost. [Wyniki właściciela](https://github.com/iGom/wumgr/blob/4f2ffa2322bc5022012a56dd82eae14e1d7444c3/validation/stage-10/remediation/owner-981c27d-ltsc-r2.md)
 
 ## 1. Porównanie workspace bez instalacji

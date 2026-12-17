@@ -1,5 +1,7 @@
 # Stage 10 · wyniki i poprawki
 
+**Dokument historyczny.** Rozliczenie z 17 grudnia obejmuje retesty na LTSC i Enterprise N. Pozostały dwa przypadki zależne od dostępności oferty. [Końcowy wynik Stage 10](../FINAL.md)
+
 ## Pakiet po odbiorze r6
 
 | Pomiar | Wynik |

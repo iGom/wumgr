@@ -1,5 +1,7 @@
 # Stage 10 · wyniki kompilacji i odbiór
 
+**Dokument historyczny.** Rozliczenie z 17 grudnia obejmuje retesty na LTSC i Enterprise N. Pozostały dwa przypadki zależne od dostępności oferty. [Końcowy wynik Stage 10](FINAL.md)
+
 Aktualną macierz, wyniki właściciela i poprawki po r4 zestawiono w [raporcie implementacji](remediation/README.md). [Macierz r4](remediation/owner-r4.csv) · [Ukierunkowana walidacja](../../build/stage-10/RETEST.md)
 
 Lokalny locked restore użył SDK 11.0.100, kompilacja Release x64 z analizatorami zakończyła się bez ostrzeżeń i błędów. Przenośny zestaw uruchomił 100 przypadków. Sześć z nich kończy proces **testu jednostkowego** z plikowym dostawcą testowym i sprawdza odzyskanie z dysku w nowym kontekście. Próby Windows z prawdziwym LocalGPO, WUA, AppX, SCM i terminalem są przypisane właścicielowi. Status każdej nowej integracji to `PENDING_MANUAL_VALIDATION`.

@@ -1,5 +1,11 @@
 # WuMgr · plan migracji
 
+## Stage 10 · odbiór końcowy 17 grudnia 2026
+
+Właściciel zatwierdził przejście do Stage 11. Macierz bazowa po retestach obejmuje 41 PASS i 1 OWNER_CLOSED (FIX-10, zachowany wynik formalny sieci). Osobno potwierdzono A/B/A2 dla polityki PFN na Enterprise N 26300.9974 i siedem faz retestu f0c4dc9 na LTSC 26300.10253 z ReFS. Przywrócono AutoDownload=2, CSP obu rodzin do 0 i App Installer Full 1.30.320.0 w odpowiednich środowiskach.
+
+Do późniejszej walidacji przechodzą tylko dwa dodatkowe przypadki, ze statusem `PENDING_MANUAL_VALIDATION`. Są to rzeczywista oferta `exact_fe3` oraz odmowa `stale_metadata` na wygasłym korzeniu Pending. Wznawiać przy odpowiedniej ofercie. Wcześniejsze wpisy opisują stan poszczególnych pomiarów. [Rozliczenie Stage 10](validation/stage-10/FINAL.md) · [Macierz](validation/stage-10/final-matrix.csv) · [Retest LTSC](validation/stage-10/remediation/owner-f0c4dc9-ltsc.md) · [Polityki](validation/stage-10/remediation/owner-10-effect-r4.md)
+
 ## Odbiór 981c27d · Stage 10
 
 Odebrane na LTSC/ReFS: normalny transfer i instalacja Dolby, odroczona rejestracja Terminal, tryb conhost i wybór pakietu Full/Stub. Zaimplementowano zmianę generacji dla tej samej rewizji DCAT, zapis natywnego wyniku i osobnego stanu po każdej próbie oraz izolowaną referencję PS5.1. Otwarte pomiary dotyczą poprawionego przejścia Full → Stub, bieżącej oferty exact_fe3 oraz akcji korzenia w TUI. [Wyniki](validation/stage-10/remediation/owner-981c27d-ltsc-r2.md)
@@ -10,7 +16,7 @@ Kod realizuje wybór Full/Stub i dokładne FE3, odczyt odroczonej rejestracji, n
 
 Pakiet po 07D pochodzi z `f0c4dc9d49f4e9d7ec82151f011e55f92aea3e6b`. CI zakończyło 128/128 testów jednostkowych. Nowe scenariusze Windows czekają na pomiary właściciela. [Wyniki kompilacji i integralności](validation/stage-10/remediation/ci-ltsc-r2.json) · [Zakres retestu](build/stage-10/RETEST.md)
 
-## 10-effect · stan osobnego pomiaru Enterprise N
+## 10-effect · historyczny stan pomiaru przed r4
 
 Po B/After właściciel przywrócił CSP w SYSTEM i rozpoczął A2. Wynik pełnego A/B/A2 i końcowy rollback polityki globalnej pozostają otwarte. Właściciel prowadzi ten pomiar na dotychczasowych binariach ad35ca0. [Checkpoint r3](validation/stage-10/remediation/owner-10-effect-20261210-r3.md)
 
@@ -42,7 +48,7 @@ Stage 10 OPEN. Enterprise N 26H2 x64 na NTFS z Microsoft Store stanowi drugie ś
 
 Pakiet po r5 jest gotowy do pomiaru właściciela. Najpierw HostInput w Canary. Classic i ManualClassic można wykonać przy pojawieniu się nowych ofert. Dalsze decyzje dla sortowania i kolektora zależą od tych wyników. [Instrukcja](build/stage-10/RETEST.md) · [Raport CI](validation/stage-10/remediation/ci-r5.json)
 
-## Stage 10 OPEN · obserwacje właściciela r5
+## Historyczny stan Stage 10 OPEN · obserwacje właściciela r5
 
 Priorytety po r5 to kolektor instalacji Defender oraz pomiar F3 na granicy hosta i Terminal.Gui. FIX-17 zachowuje dotychczasowe gesty. Debug WPN prowadzi właściciel. Po zakończeniu A/B/A2 i rollbacku pozostają próba bez sieci i DCAT CatalogCompare. Historyczna macierz 42 przypadków pozostaje na poziomie 38 PASS, 2 FAIL i 2 PENDING_MANUAL_VALIDATION. [Pomiary r5](validation/stage-10/remediation/owner-r5.md) · [Raport WPN](validation/stage-10/remediation/owner-fix13-wpn.md)
 
@@ -90,7 +96,7 @@ Otwarte FAIL: 10-network i 10-notice. PENDING_MANUAL_VALIDATION: 10-uninstall (W
 | **07 · User Context and Search Scopes — odebrany w zmierzonym zakresie** | Cztery tokeny, zakresy WUA/DCAT, rejestracje, staging, provisioning i UAC. | [Odbiór Stage 07](validation/stage-07/token-fix/owner-26300.10075/README.md) |
 | **08 · Download, Export and Installation — częściowy odbiór właściciela** | Selektywny transfer, `IsForced`, ponowny odczyt dynamicznych URL, `CopyFromCache` liści, walidacja tożsamości, manifestu, hashy i zaufania podpisu. Osobna instalacja z zależnościami, zachowanie formatu APPX/MSIX i obu typów bundle. | N2–N3. Wykazać eksport bez instalatora, rozpoznanie mapy jako metadanych, zachowanie przerwanego transferu, brak nadpisania innej wersji i stan po instalacji odczytany z Windows. Wymienić formaty faktycznie przetestowane. Przejąć otwartą obserwację 13-r1-resource-metadata i sprawdzić metadane R1 przed wymuszeniem i po nim, jeśli liść jest dostępny. |
 | **09 · Policies and Update Management — częściowy odbiór** | Zasady AU/sterowników/Store, operacje na usługach, ukrywanie WUA, odczyt i obsługiwany zapis CSP, dziennik i odtwarzanie. Dla PFN osobne pola konfiguracji i zaobserwowanego efektu automatycznego. | N4 i konflikt po cudzej zmianie z N6. Sprawdzić GPO globalne, konkretną ofertę WUA i politykę rodziny z aplikacją kontrolną. Status eksperymentalny pozostaje przy mechanizmie aż do pomiaru. Pin wersji wymaga oddzielnego potwierdzenia. |
-| **10 · Testing and Compatibility — implementacja do odbioru** | Testy jednostkowe, integracyjne i regresyjne. F01–F15 oraz N1–N6 na głównym ReFS. Inne woluminy i konfiguracje służą do porównań celowanych. Negatywne przypadki usług, sieci, COM, wygasłego URL i przerwania. | Potwierdzić działanie nowych funkcji kompletnego WuMgr na głównym zmodyfikowanym LTSC 2024 x64 ze wspólnej gałęzi serwisowej. Każdy deklarowany scenariusz ma wersję programu, build OS, konto, wolumin, wynik i odnośnik do dowodu. Oddzielić dane z kompilacji CI, testów jednostkowych i pomiarów właściciela. Uzupełnić [macierz](COMPATIBILITY.md). |
+| **10 · Testing and Compatibility — odbiór końcowy** | Testy jednostkowe, integracyjne i regresyjne. F01–F15 oraz N1–N6 na głównym ReFS. Inne woluminy i konfiguracje służą do porównań celowanych. Negatywne przypadki usług, sieci, COM, wygasłego URL i przerwania. | Potwierdzić działanie nowych funkcji kompletnego WuMgr na głównym zmodyfikowanym LTSC 2024 x64 ze wspólnej gałęzi serwisowej. Każdy deklarowany scenariusz ma wersję programu, build OS, konto, wolumin, wynik i odnośnik do dowodu. Oddzielić dane z kompilacji CI, testów jednostkowych i pomiarów właściciela. Uzupełnić [macierz](COMPATIBILITY.md). |
 | **11 · CI/CD and Releases** | GitHub Actions dla kompilacji x64 i dozwolonych testów jednostkowych i osobny przepływ wydawniczy. Archiwa przenośne dla `win-x64` (self-contained i framework-dependent do porównania), listy plików, licencje, sumy SHA-256, instrukcje budowania, dokumentacja użytkownika i CLI Reference. | Z oznaczonego commitu opublikować przez Actions wydanie z manifestem SHA-256, kontrolą CRC wszystkich wpisów ZIP i statycznym raportem binariów. Właściciel potwierdza uruchomienie wydania na głównym kliencie. Wydać pierwszą stabilną wersję z jawnym zakresem zgodności i znanymi ograniczeniami. |
 
 ## Wykonawca i kryteria odbioru Stage 03–11
@@ -106,10 +112,10 @@ Otwarte FAIL: 10-network i 10-notice. PENDING_MANUAL_VALIDATION: 10-uninstall (W
 | 07 | Cztery raporty poprawki tokenu. 23 PASS, 5 FAIL, 4 oczekujące i 3/3 funkcjonalne PASS TUI. Focus07 zamyka staging, komunikaty SYSTEM i czytelność obu hostów. Pozostaje historyczny FAIL referencji provisioningu administratora. [Odbiór Stage 07](validation/stage-07/token-fix/owner-26300.10075/README.md) |
 | 08 | N2–N3, 13-r1-resource-metadata, czytelność po UAC, projekcje staged, referencja provisioningu i diagnostyka odrzuconego zakresu SYSTEM. Skrypt 5 PASS, 1 FAIL, 5 oczekujących. TUI 4 PASS i 2 oczekujące. [Częściowy odbiór Stage 08](validation/stage-08/owner-26300.10075/README.md). [Wynik CI i pakiet](validation/stage-08/results.json) · [Jedna procedura](build/stage-08/MANUAL.md) |
 | 09 | Gotowe wspólne polecenia CLI/TUI, GPO, device CSP, SCM, IsHidden, historia i odtwarzanie z kontrolą konfliktu. Skuteczność A/B/A′, N4, N6 i trzy poprawki Stage 08 mają status `PENDING_MANUAL_VALIDATION`. [Zbiorcza procedura](build/stage-09/MANUAL.md) · [CI 82/82, artefakty i sumy](validation/stage-09/results.json) |
-| 10 | Próby niezweryfikowanych mechanizmów na głównym LTSC/ReFS i w potrzebnych kontekstach kont. Inne woluminy według pytania technicznego. |
+| 10 | Odebrano w zakresie [macierzy końcowej](validation/stage-10/FINAL.md). Dwie dodatkowe obserwacje odłożono do pojawienia się odpowiednich ofert. |
 | 11 | Uruchomienie opublikowanego pakietu, odbiór nowego wydania na głównym wspieranym kliencie. |
 
-## Dalsza walidacja F01–F15
+## Historyczny plan walidacji F01–F15
 
 Właściciel odebrał backend Stage 04. Poniższe przypadki dotyczą CLI/TUI i dalszych mechanizmów. Każdy szczegół bez obserwacji ma stan `PENDING_MANUAL_VALIDATION`. Końcowa regresja przypada na Stage 10.
 
@@ -139,7 +145,7 @@ Każdy etap ma osobną gałąź lub jednoznaczną serię commitów. `RESUME.md` 
 
 Na 26300.10075 z systemowym ReFS właściciel potwierdził 12/12 prób skryptowych polityk (11 przypadków), read-back DoNotUpdate, odtworzenie dokładnej rewizji, globalne GPO, odzyskanie SCM, konflikt WSUS i końcowy rollback po 0x80070020 oraz dialogi i historię TUI. Po przywróceniu CSP zarejestrowano aktualizację Gaming Services pod SYSTEM. Pełny efekt A/B/A′ pozostaje `PENDING_MANUAL_VALIDATION`. Eksport obu dostępnych liści ma FAIL, diagnostyka fazy PASS. [Pomiary i granice odbioru](validation/stage-09/owner-26300.10075/README.md)
 
-## Przekazanie Stage 10
+## Pierwotne przekazanie Stage 10
 
 Z gałęzi `feature/stage-09` i checkpointu odbioru `bbf1fd7` pochodzi `feature/stage-10`. Core odzyskuje przerwane zapisy i zachowuje historię błędów. Oddzielny host właściciela pozwala sprawdzić utratę rzeczywistego procesu. Eksport mierzy dostęp do stagingu, bieżący kontekst, stan cache i tożsamość rewizji. Macierz wiąże regresje F01–F15 i N1–N6 z dostarczonymi wcześniej dowodami i otwartymi przypadkami. Próby integracyjne binariów Stage 10 mają status `PENDING_MANUAL_VALIDATION`. Odbiór wymaga pomiarów przypisanych do konkretnych scenariuszy. [Macierz](build/stage-10/MATRIX.md) · [Procedura](build/stage-10/MANUAL.md)
 

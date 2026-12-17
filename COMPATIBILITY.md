@@ -1,14 +1,20 @@
 # WuMgr · zgodność i procedury weryfikacji
 
+## Stage 10 · odbiór końcowy 17 grudnia 2026
+
+Właściciel zatwierdził przejście do Stage 11. Macierz bazowa po retestach obejmuje 41 PASS i 1 OWNER_CLOSED (FIX-10, zachowany wynik formalny sieci). Osobno potwierdzono A/B/A2 dla polityki PFN na Enterprise N 26300.9974 i siedem faz retestu f0c4dc9 na LTSC 26300.10253 z ReFS. Przywrócono AutoDownload=2, CSP obu rodzin do 0 i App Installer Full 1.30.320.0 w odpowiednich środowiskach.
+
+Do późniejszej walidacji przechodzą tylko dwa dodatkowe przypadki, ze statusem `PENDING_MANUAL_VALIDATION`. Są to rzeczywista oferta `exact_fe3` oraz odmowa `stale_metadata` na wygasłym korzeniu Pending. Wznawiać przy odpowiedniej ofercie. Wcześniejsze wpisy opisują stan poszczególnych pomiarów. [Rozliczenie Stage 10](validation/stage-10/FINAL.md) · [Macierz](validation/stage-10/final-matrix.csv) · [Retest LTSC](validation/stage-10/remediation/owner-f0c4dc9-ltsc.md) · [Polityki](validation/stage-10/remediation/owner-10-effect-r4.md)
+
 ## LTSC 26300.10248 · pomiary 981c27d
 
 Systemowy ReFS, StandardUser, PS 7.7.1. Właściciel potwierdził FIX-19 dla zwykłego przygotowania i instalacji, FIX-22 dla rejestracji zwykłej i odroczonej, wybór unikalnego Main i Full oraz wybór Stub w FIX-21. Instalacja Stub została zablokowana przed WUA. Formalny FAIL referencji WinRT w PS7, PASS conhost, otwarty exact_fe3 i dokładne akcje korzenia w TUI zachowują własny zakres. [Macierz pomiarów](validation/stage-10/remediation/owner-981c27d-ltsc-r2.md)
 
-## Enterprise N 26300.9974 · polityka per-PFN
+## Enterprise N 26300.9974 · stan polityki przed A2/After
 
 Na systemowym NTFS, przy AutoDownload=4, właściciel potwierdził funkcjonalny wynik B dla Phone Link i kontroli Cross Device. Po rollbacku CSP zaczął okno A2. Pełne A/B/A2 ma status `PENDING_MANUAL_VALIDATION`. [Checkpoint r3](validation/stage-10/remediation/owner-10-effect-20261210-r3.md)
 
-## Następna próba LTSC
+## Historyczny plan po 07D
 
 Kontrola nowej generacji Stub w osobnych workspace, dokładna instalacja tej odmiany, dowód po każdej próbie, żywa oferta exact_fe3 i akcje korzenia w TUI mają status `PENDING_MANUAL_VALIDATION`. Poprawiony kolektor działa z PS7 i deleguje niezależny odczyt WinRT do systemowego Windows PowerShell 5.1 x64 na tym samym koncie. [Procedura i dowody](build/stage-10/RETEST.md)
 
@@ -59,7 +65,7 @@ Stage 10 OPEN. Enterprise N 26H2 x64 na NTFS z Microsoft Store stanowi drugie ś
 
 Build win-x64 z `765b12627f32befde48b86c52ee84c16b08a28c8` przeszedł 114/114 testów zarządzanych i obie grupy asercji PowerShell. Kompilacja Release zakończyła się bez ostrzeżeń i błędów. F3 w Canary oraz rzeczywiste odczyty kolektora po instalacji mają status `PENDING_MANUAL_VALIDATION` dla tych binariów. [Macierz prób](build/stage-10/MATRIX.md) · [Raport CI](validation/stage-10/remediation/ci-r5.json)
 
-## Stage 10 OPEN · obserwacje właściciela r5
+## Historyczny stan Stage 10 OPEN · obserwacje właściciela r5
 
 Na LTSC 26300.10075 z systemowym ReFS potwierdzono instalację WUA KB2267602 rev 200. Odczyt Event 2000 potwierdził obie sygnatury. Automatyczny kolektor FAIL. W Canary właściciel potwierdził brak reakcji F3/Ctrl+F3 oraz przejęcie gestów z Shift przez host. W conhost oba skróty i gesty działały. Odczyt ToastNotifier.Setting zakończył się 0x80070490 przed utworzeniem i wysłaniem powiadomienia. Historyczna macierz 42 przypadków pozostaje na poziomie 38 PASS, 2 FAIL i 2 PENDING_MANUAL_VALIDATION. [Pomiary r5](validation/stage-10/remediation/owner-r5.md) · [Raport WPN](validation/stage-10/remediation/owner-fix13-wpn.md)
 
