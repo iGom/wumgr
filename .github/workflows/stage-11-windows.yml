@@ -1,0 +1,60 @@
+name: WuMgr Stage 11 portable Windows x64
+on:
+  push:
+    branches: [feature/stage-11, master]
+    paths:
+      - '.github/workflows/stage-11-windows.yml'
+      - 'build/stage-11/Build.ps1'
+      - 'build/stage-11/Confirm-Portable.ps1'
+      - 'build/stage-11/test_package.py'
+      - 'build/stage-11/package.py'
+      - 'build/stage-11/OWNER.md'
+      - 'build/stage-07/Inspect-PE.ps1'
+      - 'docs/CLI.md'
+      - 'docs/USER.md'
+      - 'WuMgr.Core/**'
+      - 'WuMgr.Cli/**'
+      - 'WuMgr.Tui/**'
+      - 'WuMgr.UnitTests/**'
+      - 'interop/**'
+      - 'wumgr/app.manifest'
+      - 'wumgr/wu.ico'
+      - 'wumgr/res/icons8.txt'
+      - 'wumgr.sln'
+      - 'LICENSE'
+      - 'Directory.*'
+      - 'global.json'
+      - 'NuGet.Config'
+      - '.editorconfig'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  portable:
+    runs-on: windows-2025
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - name: Publish both layouts, inspect production binaries and verify archives
+        shell: pwsh
+        run: ./build/stage-11/Build.ps1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: stage11-evidence
+          path: artifacts/stage-11/evidence/
+          retention-days: 90
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: WuMgr-win-x64
+          path: artifacts/stage-11/distribution/
+          compression-level: 0
+          retention-days: 90
+          if-no-files-found: error
