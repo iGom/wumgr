@@ -1,12 +1,20 @@
 # WuMgr · punkt wznowienia
 
+## Stage 11 · CI/CD i wydania
+
+Gałąź `feature/stage-11` wychodzi z odbioru `fb15c0dccee637944320d2d53477b2909631204f`. Pierwsze wydanie stabilne wymaga potwierdzenia uruchomienia konkretnego pakietu przez właściciela.
+
+### Checkpointy Stage 11
+
+- FIX-11A · Pakowanie FDD i self-contained z osobnymi manifestami, inwentarzem NuGet, licencjami, CRC oraz SHA-256. Inspektor PE uwzględnia oba hosty produkcyjne i granice zależności. Składnia obu plików Pythona sprawdzona. Siedem nowych prób na plikach syntetycznych czeka na pierwsze CI razem z kompilacją. Dalej przewodniki, skrypt właściciela, integracja Windows i przepływ wydania.
+
 ## Stage 10 · odbiór końcowy 17 grudnia 2026
 
 Właściciel zatwierdził przejście do Stage 11. Macierz bazowa po retestach obejmuje 41 PASS i 1 OWNER_CLOSED (FIX-10, zachowany wynik formalny sieci). Osobno potwierdzono A/B/A2 dla polityki PFN na Enterprise N 26300.9974 i siedem faz retestu f0c4dc9 na LTSC 26300.10253 z ReFS. Przywrócono AutoDownload=2, CSP obu rodzin do 0 i App Installer Full 1.30.320.0 w odpowiednich środowiskach.
 
 Do późniejszej walidacji przechodzą tylko dwa dodatkowe przypadki, ze statusem `PENDING_MANUAL_VALIDATION`. Są to rzeczywista oferta `exact_fe3` oraz odmowa `stale_metadata` na wygasłym korzeniu Pending. Wznawiać przy odpowiedniej ofercie. Wcześniejsze wpisy opisują stan poszczególnych pomiarów. [Rozliczenie Stage 10](validation/stage-10/FINAL.md) · [Macierz](validation/stage-10/final-matrix.csv) · [Retest LTSC](validation/stage-10/remediation/owner-f0c4dc9-ltsc.md) · [Polityki](validation/stage-10/remediation/owner-10-effect-r4.md)
 
-Punkt wejściowy `63964f80ef618234c6578ad6dc8f3cf9cb973895`. Z raportem CI porównano SHA-256 ZIP i EXE, źródło, SDK oraz numer przebiegu. Zachowano 128/128 z CI 48734521947. Następny przyrost to przenośne pakiety produkcyjne na `feature/stage-11`.
+Punkt wejściowy `63964f80ef618234c6578ad6dc8f3cf9cb973895`. Z raportem CI porównano SHA-256 ZIP i EXE, źródło, SDK oraz numer przebiegu. Zachowano 128/128 z CI 48734521947. Rozpoczęto prace nad przenośnymi pakietami produkcyjnymi na `feature/stage-11`.
 
 ## Historyczny pakiet po 07D · 11 grudnia 2026
 
