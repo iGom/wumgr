@@ -1,6 +1,7 @@
 name: WuMgr Stage 10 Windows x64
 on:
   push:
+    branches: [feature/stage-10]
     paths:
       - '.github/workflows/stage-10-windows.yml'
       - 'build/stage-10/**'
